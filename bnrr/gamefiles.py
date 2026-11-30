@@ -7,10 +7,14 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import winreg
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+
+try:
+    import winreg
+except ImportError:  # the game ships for Windows only; elsewhere (CI runners) there is no Steam registry
+    winreg = None
 
 STEAM_APP_ID = 251670
 GAME_DATA_DIR = "BattleNations_Data"
@@ -63,6 +67,9 @@ def parse_appmanifest(text: str) -> SteamManifest:
 
 
 def _steam_install_dirs() -> List[Path]:
+    """Steam client folders to search: the ones the registry names, then the default location."""
+    if winreg is None:
+        return []
     roots = []
     for hive, key_path in (
         (winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam"),
