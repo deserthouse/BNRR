@@ -131,7 +131,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     p = commands.add_parser("serve", help="serve a built site locally for review")
     p.add_argument("--dir", type=Path, default=DEFAULT_OUT)
-    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--port", type=int, default=8787)
     p.set_defaults(run=_cmd_serve)
 
     args = parser.parse_args(argv)

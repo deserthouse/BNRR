@@ -169,6 +169,12 @@ def test_rebuild_recovers_from_a_crashed_build(tmp_path, snapshot_dir):
     assert json.loads((out / ".build-manifest.json").read_text(encoding="utf-8"))["status"] == "complete"
 
 
+def test_url_prefix_normalization(model, tmp_path):
+    """A project-pages sub-path like /bnrr must be accepted with or without slashes."""
+    for raw, expected in (("/bnrr", "/bnrr"), ("bnrr", "/bnrr"), ("/bnrr/", "/bnrr"), ("", ""), ("/", "")):
+        assert SiteBuilder(model, tmp_path / raw.strip("/") / "out", raw, []).prefix == expected
+
+
 def test_output_directory_that_is_not_ours_is_refused(tmp_path):
     (tmp_path / "precious.txt").write_text("keep", encoding="utf-8")
     with pytest.raises(OutputError, match="not empty and was not written by this tool"):

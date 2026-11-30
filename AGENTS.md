@@ -1,0 +1,57 @@
+# BNRR 项目规范
+
+本文件放长期有效的约束和真实入口。当前进度、待办与验证边界在 `project_status.md`。
+
+## 定位
+
+BNRR 是由本机游戏客户端文件自动生成的 Battle Nations（Madrona Games 重制版）资料库。它是纯信息展示，不修改、不注入、不自动化游戏，也不提供任何改变游戏进程的功能。
+
+## 不可变约束
+
+1. **数据只来自客户端。** 配置表、本地化文本、代码枚举是唯一数据源。不引入 wiki、攻略站或社区实测数值；项目所有者明确要求过这一点。
+2. **不解释无法从数据确定的东西。** 字段含义不能仅从配置判定时，页面显示原始值并保留字段名，不写成机制结论。已知例子：类别倍率表中的近战/抛射/炮弹三种伤害类型没有任何技能使用；`spawn_percent` 在表内合计不等于 100，因此不换算成概率。
+3. **站点自己写的标签必须可辨认。** 枚举成员在游戏内没有显示名时，用站点标签代替并在页面上注明；伤害类型、单位标签、前置条件描述属于这一类。
+4. **快照保真。** `data/builds/*/configs/*.json` 与游戏文件逐字节一致，`.gitattributes` 已关闭这些文件的换行转换。建模层是快照的纯函数，提取器只做搬运。
+5. **对游戏目录只读。** 任何命令都不得写入 Steam 安装目录。
+6. **只清理自己生成的文件。** 站点输出目录靠 `.build-manifest.json` 识别归属：没有清单的非空目录拒绝写入；完整构建后只删上次清单里列出而本次不再生成的文件；上次构建崩溃时才清扫全部残留。
+7. **不擅自发布。** 推送、建 Release、开 GitHub Pages、对外公开，都需要项目所有者先验收并明确要求。游戏数据的权利归 Madrona Games；代码 MIT。
+
+## 命令
+
+```bash
+# 环境：项目独立虚拟环境
+uv venv .venv --python 3.12      # 3.12 或更高；本机验证环境为 3.14
+.venv/Scripts/python -m pip install -r requirements-dev.txt
+
+python -m bnrr extract            # 快照本机游戏 → data/builds/<版本>-steam-<构建号>/
+python -m bnrr check              # 校验最新快照的引用完整性，并比对已安装游戏
+python -m bnrr build              # 生成站点 → dist/
+python -m bnrr serve --port 8787  # 本地预览
+python -m bnrr diff <旧快照目录> <新快照目录>
+python -m pytest                  # 约 3 分钟：会完整构建一次站点并爬取全部链接
+```
+
+## 流程要点
+
+- **游戏更新后**：`extract` → `check` → `build` → `pytest`。测试里钉住了实体数量和若干已知数值（`tests/test_model.py`、`tests/test_site.py`），快照更新导致断言失败时，先核对新数值是否合理，再连同快照一起更新断言，不许为了通过而放宽断言。
+- **元数据布局**：`bnrr/metadata.py` 只在 IL2CPP 元数据版本 108 上验证过（Unity 6000.6.8f1，Steam 构建 26921030）。版本号变化会直接报错；需要重新推导布局，并用合成样本和真实文件两组测试重新钉住。
+- **快照里发现游戏数据的悬空引用**（键存在但文本表没有对应条目）属于数据事实：页面兜底显示，`check` 以警告报告，不算项目缺陷。
+- **视觉改动**：模板或样式有变化时，必须本地构建后用浏览器截图复核桌面与窄屏两种宽度。内置浏览器的整页截图和裁剪截图会拼接错乱，只能用普通视口截图；精确文本以 DOM 为准，截图只用来判断版式。
+- **提交**：阶段性功能通过自测后做原子提交，语义化提交信息；不夹带无关改动，不自动推送。
+- **Git Bash 下验证子路径**：`--url-prefix /bnrr` 会被 shell 转换成 `C:/Program Files/Git/bnrr`。本地验证时用 `MSYS_NO_PATHCONV=1`，此时 `--out` 必须写显式 Windows 路径，否则输出会落到 `C:\c\…`。GitHub Actions 上没有这个问题。
+
+## 文件拓扑
+
+```
+bnrr/gamefiles.py        Steam 库发现、资源包与 PlayerSettings 读取
+bnrr/metadata.py         IL2CPP 元数据 v108 读取器（枚举）
+bnrr/extract.py          快照提取
+bnrr/model.py            实体、反向索引、校验
+bnrr/diff.py             快照差异
+bnrr/site/               站点生成：views.py（行列构造）、labels.py（界面文案与格式化）、templates/、static/
+bnrr/cli.py              命令行
+data/builds/<build>/     快照：meta.json、configs/、localization/、enums.json
+tests/                   pytest
+```
+
+状态入口：`project_status.md`。变更记录：`CHANGELOG.md`。
