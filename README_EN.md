@@ -15,7 +15,7 @@ An unofficial reference database for Battle Nations (Madrona Games remake), gene
 
 </div>
 
-BNRR is a read-only reference: units, abilities, status effects, damage types, encounters, spawn tables, missions, player levels and global settings, all extracted from the locally installed game client and shown with the game's own icons. It does not modify, inject into or automate the game, and it offers nothing that changes how the game plays.
+Everything here is unpacked from the latest version of the game files: **4.21.0** (Steam build 26921030, released 2026-11-26), extracted on 2026-11-30 — units, abilities, status effects, damage types, encounters, spawn tables, missions, player levels and global settings, shown with the game's own icons. After a game update the files are unpacked again.
 
 ## 📸 Screenshots
 
@@ -111,7 +111,7 @@ This project contains no human ingredients. Code, tests and documentation were w
 > - **Unofficial and unaffiliated**: not affiliated with or endorsed by Madrona Games. Battle Nations and related trademarks belong to their respective owners.
 > - **Accuracy and timeliness are not guaranteed**: the content is a snapshot of one game build's client data (see the version in every page footer) and may no longer match the game after an update. Whatever the client configs lack is lacking here too.
 > - **No commitment to further development**: the maintainer makes no promise about future updates, schedules or continued maintenance.
-> - **Use at your own risk**: the project does not modify game files or attach to the game process, and the maintainer is not liable for any consequence of using its content.
+> - **Use at your own risk**: the maintainer is not liable for any consequence of using this content.
 > - **Use is your own decision**: the maintainer is not responsible for any misuse.
 
 ## 📄 Copyright
