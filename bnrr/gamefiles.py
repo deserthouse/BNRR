@@ -33,10 +33,11 @@ ICON_PACKS = (
     "uniticons_assets", "abilities_assets", "statuseffects_assets", "damageicons_assets",
     "encountericons_assets", "missionicons_assets", "resources_assets", "unitstats_assets",
 )
-LARGE_ICON_PACKS = ("buildingicons_assets", "npcicons_assets", "uniticonsback_assets", "jobicons_assets")
+LARGE_ICON_PACKS = ("buildingicons_assets", "npcicons_assets", "uniticonsback_assets", "jobicons_assets",
+                    "/ui_assets_all_")  # the leading slash pins the file name: "vectorui_assets" also matches
 ICON_CONFIGS = ("battle_units", "battle_abilities", "status_effect_families_config", "battle_encounters",
-                "battle_config")  # configs whose icons the site shows (mission objective icons are not)
-ICON_KEYS = {"icon", "ui_icon", "effect_icon"}  # config fields naming a sprite
+                "battle_config", "boss_strike_config", "compositions", "job_info")  # configs whose icons the site shows
+ICON_KEYS = {"icon", "ui_icon", "effect_icon", "reward_image", "mission_icon", "status_effect_icon"}  # fields naming a sprite
 ICON_SIZE = 96  # icons are centred on a square canvas of this size, in pixels
 WEBP_OPTIONS = {"quality": 85, "method": 4}  # method 6 is ~50x slower for a ~2% smaller file
 
@@ -145,7 +146,9 @@ class GameFiles:
                 self.manifest = None
 
     def _bundle(self, fragment: str) -> Path:
-        matches = sorted(self.aa_dir.glob(f"*{fragment}*.bundle"))
+        """The one bundle whose file name contains fragment; a leading "/" anchors it to the start of the name."""
+        pattern = f"{fragment.lstrip('/')}*.bundle" if fragment.startswith("/") else f"*{fragment}*.bundle"
+        matches = sorted(self.aa_dir.glob(pattern))
         if len(matches) != 1:
             raise FileNotFoundError(f"expected exactly one bundle matching {fragment!r} in {self.aa_dir}, found {len(matches)}")
         return matches[0]

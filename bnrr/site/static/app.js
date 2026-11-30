@@ -85,7 +85,7 @@
       .catch(function () { done([]); });
   }
 
-  var KIND_RANK = { unit: 0, ability: 1, status: 2, encounter: 3, mission: 4, spawn_table: 5 };
+  var KIND_RANK = { unit: 0, ability: 1, status: 2, building: 3, encounter: 4, boss_strike: 5, mission: 6, spawn_table: 7 };
 
   function matches(entries, query) {
     var terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);

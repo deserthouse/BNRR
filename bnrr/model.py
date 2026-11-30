@@ -131,6 +131,7 @@ class Unit:
     transformation_table: Dict[str, int]
     army_ids: List[int] = field(default_factory=list)   # encounters that field this unit
     mission_reward_ids: List[int] = field(default_factory=list)  # missions that grant this unit
+    trainer_ids: List[int] = field(default_factory=list)  # buildings whose project list trains this unit
 
     @property
     def max_rank(self) -> int:
@@ -163,6 +164,60 @@ class Mission:
     giver: Optional[str]
     objectives: List[Dict[str, Any]]
     rewards: Dict[str, Any]  # {"resources": {name: amount}, "units": {unit id: count}}
+
+
+@dataclass
+class BossStrike:
+    id: int
+    title_key: str
+    short_desc_key: str
+    long_desc_key: str
+    top_prize_key: str
+    icon: Optional[str]  # mission_icon sprite
+    status_icon: Optional[str]  # status_effect_icon sprite
+    tiers: List[Dict[str, Any]]  # raw tier_info: required_completion_points, reward_image, rewards, tier_progress_cost
+    guild_weights: List[Dict[str, Any]]
+
+
+@dataclass
+class Job:
+    """A production or tax job (job_info): pay a cost, wait, collect the rewards."""
+    id: int
+    name_key: Optional[str]
+    icon: Optional[str]
+    cost: Dict[str, Any]
+    rewards: Dict[str, Any]
+    build_time: Optional[int]
+    prereqs: List[Dict[str, Any]]
+    building_level: Optional[int]
+
+
+@dataclass
+class Building:
+    """A structure the player can place: the components of its composition, keyed by their ``_t``."""
+    id: int
+    menu: Dict[str, Any]  # structure_menu_config: name, description, icon, cost, group, prereqs, role texts
+    categories: List[int]  # build-menu ids that list it
+    components: Dict[str, Dict[str, Any]]
+
+    @property
+    def size(self) -> Optional[Tuple[int, int]]:
+        placeable = self.components.get("placeable_config")
+        return (placeable["width"], placeable["height"]) if placeable and "width" in placeable else None
+
+    @property
+    def upgrade_levels(self) -> List[Dict[str, Any]]:
+        return list(self.components.get("building_upgrade_config", {}).get("levels") or [])
+
+    @property
+    def job_ids(self) -> List[int]:
+        """Production and tax jobs this building offers (job_list_config)."""
+        return [int(j) for j in self.components.get("job_list_config", {}).get("jobs") or []]
+
+    @property
+    def unit_ids(self) -> List[int]:
+        """Units this building trains. A training building's "project list" names them by unit id."""
+        return [int(j) for j in self.components.get("project_list_config", {}).get("jobs") or []]
 
 
 class Model:
@@ -204,6 +259,11 @@ class Model:
         self.status_effects = self._load_status_effects(c["status_effects_config"])
         self.units = self._load_units(c["battle_units"])
         self.missions = self._load_missions(c["missions"])
+        self.build_menus = self._load_build_menus(c.get("structure_menu"))
+        self.jobs = self._load_jobs(c.get("job_info"))
+        listed = {option for menu in self.build_menus.values() for option in menu["options"]}
+        self.buildings = self._load_buildings(c.get("compositions"), listed)
+        self.boss_strikes = self._load_boss_strikes(c.get("boss_strike_config"))
         self._link()
         self.encounter_groups = self._group_encounters()
         self.unit_groups = self._group_units()
@@ -288,7 +348,52 @@ class Model:
         return missions
 
     # -- linking --------------------------------------------------------------------------------
+    @staticmethod
+    def _load_build_menus(raw: Optional[Dict[str, Any]]) -> Dict[int, Dict[str, Any]]:
+        """Build-menu categories by id, each with the structure ids it offers."""
+        if not raw:
+            return {}
+        menus = {}
+        for menu in raw.get("menus") or []:
+            menus[int(menu["id"])] = {**menu, "options": [int(o) for o in menu.get("options") or []]}
+        return menus
+
+    @staticmethod
+    def _load_jobs(raw: Optional[Dict[str, Any]]) -> Dict[int, Job]:
+        return {int(k): Job(int(k), v.get("name"), v.get("icon"), dict(v.get("cost") or {}), dict(v.get("rewards") or {}),
+                            v.get("build_time"), list(v.get("prereqs") or []), v.get("building_level"))
+                for k, v in (raw or {}).items()}
+
+    @staticmethod
+    def _load_buildings(raw: Optional[Dict[str, Any]], listed: Set[int]) -> Dict[int, Building]:
+        """The structures the build menus offer; later components of one type replace earlier ones."""
+        buildings: Dict[int, Building] = {}
+        for key, parts in (raw or {}).items():
+            if int(key) not in listed:
+                continue
+            components: Dict[str, Dict[str, Any]] = {}
+            for part in parts:
+                components[part.get("_t", "")] = part
+            buildings[int(key)] = Building(int(key), components.get("structure_menu_config") or {}, [], components)
+        return buildings
+
+    @staticmethod
+    def _load_boss_strikes(raw: Optional[Dict[str, Any]]) -> Dict[int, BossStrike]:
+        strikes = {}
+        for key, value in (raw or {}).items():
+            ui = value.get("ui_config") or {}
+            strikes[int(key)] = BossStrike(
+                int(key), ui.get("event_title") or "", ui.get("event_short_desc") or "", ui.get("event_long_desc") or "",
+                ui.get("top_prize_desc") or "", ui.get("mission_icon"), ui.get("status_effect_icon"),
+                [dict(tier) for tier in value.get("tier_info") or []], list(value.get("guild_weights") or []))
+        return strikes
+
     def _link(self) -> None:
+        for building in self.buildings.values():
+            building.categories = sorted(mid for mid, menu in self.build_menus.items() if building.id in menu["options"])
+            for uid in building.unit_ids:
+                if uid in self.units:
+                    self.units[uid].trainer_ids.append(building.id)
         for unit in self.units.values():
             for weapon in unit.weapons:
                 for ability_id in weapon.ability_ids + weapon.pvp_ability_ids:
@@ -524,10 +629,25 @@ class Model:
         lost = sorted((set(DAMAGE_TYPE_ICONS.values()) | set(STAT_ICONS.values())) - exported)
         if lost:
             warnings.append(f"site-assigned icon sprites missing from the exported icon set: {lost}")
+        for strike in self.boss_strikes.values():
+            for tier in strike.tiers:
+                for unit_key in (tier.get("rewards") or {}).get("units") or {}:
+                    check(int(unit_key) in self.units, f"boss strike {strike.id}: reward unit {unit_key} unknown")
+        # Buildings and jobs: dangling references inside the game's data are reported, not fatal.
+        missing_jobs = sorted({j for b in self.buildings.values() for j in b.job_ids if j not in self.jobs})
+        if missing_jobs:
+            warnings.append(f"{len(missing_jobs)} building job(s) missing from job_info: {missing_jobs[:8]}")
+        missing_units = sorted({j for b in self.buildings.values() for j in b.unit_ids if j not in self.units})
+        if missing_units:
+            warnings.append(f"{len(missing_units)} trained unit(s) missing from battle_units: {missing_units[:8]}")
+        unlisted = sorted(o for menu in self.build_menus.values() for o in menu["options"] if o not in self.buildings)
+        if unlisted:
+            warnings.append(f"{len(unlisted)} build-menu entries have no composition: {unlisted[:8]}")
         counts = {"units": len(self.units), "unit_groups": len(self.unit_groups), "abilities": len(self.abilities),
                   "status_effects": len(self.status_effects), "encounters": len(self.encounters),
                   "encounter_groups": len(self.encounter_groups), "spawn_tables": len(self.spawn_tables),
-                  "missions": len(self.missions), "levels": len(self.levels)}
+                  "missions": len(self.missions), "levels": len(self.levels),
+                  "buildings": len(self.buildings), "jobs": len(self.jobs), "boss_strikes": len(self.boss_strikes)}
         summary = (f"{'OK' if not errors else 'FAILED'}: {len(errors)} errors, {len(warnings)} warnings; "
                    + ", ".join(f"{v} {k}" for k, v in counts.items()))
         if errors:

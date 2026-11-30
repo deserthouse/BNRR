@@ -28,6 +28,8 @@ UI: Dict[str, Dict[str, str]] = {
     "nav_levels": {"zh-hans": "玩家等级", "en": "Player levels"},
     "nav_missions": {"zh-hans": "任务", "en": "Missions"},
     "nav_settings": {"zh-hans": "全局参数", "en": "Global settings"},
+    "nav_buildings": {"zh-hans": "建筑", "en": "Buildings"},
+    "nav_boss_strike": {"zh-hans": "Boss Strike", "en": "Boss Strike"},
     "nav_changelog": {"zh-hans": "版本对比", "en": "Version diff"},
     "nav_about": {"zh-hans": "关于", "en": "About"},
     "search_placeholder": {"zh-hans": "搜索名称或编号…", "en": "Search names or ids…"},
@@ -131,6 +133,9 @@ UI: Dict[str, Dict[str, str]] = {
     },
     "col_variant": {"zh-hans": "版本", "en": "Version"},
     "col_encounter_level": {"zh-hans": "遭遇等级", "en": "Encounter level"},
+    "wave_label": {"zh-hans": "第 {n} 波", "en": "Wave {n}"},
+    "wave_unlabelled": {"zh-hans": "未标注波次（wave_number）", "en": "No wave number (wave_number)"},
+    "col_waves": {"zh-hans": "波次", "en": "Waves"},
     "status_mod_hp": {"zh-hans": "对生命值", "en": "To HP"},
     "status_mod_armor": {"zh-hans": "对护甲", "en": "To armor"},
     "status_mods_note": {
@@ -244,6 +249,8 @@ UI: Dict[str, Dict[str, str]] = {
     "kind_setting": {"zh-hans": "全局参数", "en": "Setting"},
     "kind_level": {"zh-hans": "玩家等级", "en": "Player level"},
     "kind_spawn_table": {"zh-hans": "刷新表", "en": "Spawn table"},
+    "kind_building": {"zh-hans": "建筑", "en": "Building"},
+    "kind_boss_strike": {"zh-hans": "Boss Strike", "en": "Boss Strike"},
     "kind_encounter": {"zh-hans": "遭遇战", "en": "Encounter"},
     "about_title": {"zh-hans": "关于本站", "en": "About this site"},
     "about_data_title": {"zh-hans": "数据范围", "en": "What is covered"},
@@ -290,6 +297,46 @@ UI: Dict[str, Dict[str, str]] = {
     "home_missions": {"zh-hans": "任务", "en": "Missions"},
     "home_missions_text": {"zh-hans": "目标、完成条件与奖励", "en": "Objectives, completion requirements and rewards"},
     "home_source_title": {"zh-hans": "数据来源", "en": "Data source"},
+    "home_buildings": {"zh-hans": "建筑", "en": "Buildings"},
+    "home_buildings_text": {"zh-hans": "造价、升级、收税、生产任务与训练的单位", "en": "Costs, upgrades, taxes, production jobs and the units trained there"},
+    "home_boss_strike": {"zh-hans": "Boss Strike", "en": "Boss Strike"},
+    "home_boss_strike_text": {"zh-hans": "每期各档的积分要求与奖励", "en": "Point requirements and rewards of every tier"},
+    "bs_tiers_title": {"zh-hans": "各档奖励", "en": "Tiers"},
+    "col_tier": {"zh-hans": "档位", "en": "Tier"},
+    "bs_required_points": {"zh-hans": "所需完成积分", "en": "Required completion points"},
+    "bs_progress_cost": {"zh-hans": "进度点数（tier_progress_cost）", "en": "Progress points (tier_progress_cost)"},
+    "bs_awarded_points": {"zh-hans": "awarded_points", "en": "awarded_points"},
+    "bs_top_prize": {"zh-hans": "最高档奖励说明", "en": "Top prize"},
+    "bs_guild_weights_title": {"zh-hans": "按公会规模的积分权重（guild_weights）", "en": "Point weights by guild size (guild_weights)"},
+    "bs_note": {
+        "zh-hans": "来自 boss_strike_config 的 tier_info；奖励为该档发放的内容。游戏当前配置里有 {n} 期活动，更早的活动不在这份配置里。",
+        "en": "From boss_strike_config's tier_info; a tier's rewards are what it grants. The game's current config holds {n} events; earlier ones are not in it.",
+    },
+    "col_category": {"zh-hans": "分类", "en": "Category"},
+    "col_level": {"zh-hans": "等级", "en": "Level"},
+    "building_cost": {"zh-hans": "建造费用", "en": "Build cost"},
+    "building_facts_title": {"zh-hans": "基本信息", "en": "Facts"},
+    "building_size": {"zh-hans": "占地", "en": "Footprint"},
+    "building_build_time": {"zh-hans": "建造时间（build_time）", "en": "Build time (build_time)"},
+    "building_upgrades_title": {"zh-hans": "升级（building_upgrade_config）", "en": "Upgrades (building_upgrade_config)"},
+    "building_upgrade_cost": {"zh-hans": "升级费用", "en": "Upgrade cost"},
+    "building_upgrade_time": {"zh-hans": "升级时间", "en": "Upgrade time"},
+    "building_taxes_title": {"zh-hans": "收税（taxes_config）", "en": "Taxes (taxes_config)"},
+    "building_tax_interval": {"zh-hans": "间隔（payment_interval）", "en": "Interval (payment_interval)"},
+    "building_tax_rewards": {"zh-hans": "每次收益（rewards）", "en": "Each payment (rewards)"},
+    "building_sell": {"zh-hans": "出售所得（sellable_config.amount）", "en": "Sell value (sellable_config.amount)"},
+    "building_workers": {"zh-hans": "工人（require_workers_config.workers）", "en": "Workers (require_workers_config.workers)"},
+    "building_requirements": {"zh-hans": "解锁条件", "en": "Requirements"},
+    "building_jobs_title": {"zh-hans": "生产与收租任务（job_list_config）", "en": "Production and tax jobs (job_list_config)"},
+    "col_job_time": {"zh-hans": "耗时", "en": "Time"},
+    "building_units_title": {"zh-hans": "训练的单位（project_list_config）", "en": "Units trained here (project_list_config)"},
+    "building_trained_in": {"zh-hans": "训练于", "en": "Trained at"},
+    "building_note": {
+        "zh-hans": "来自 compositions、job_info 与 structure_menu 配置。含义无法仅从数据确定的字段以原字段名显示。",
+        "en": "From the compositions, job_info and structure_menu configs. Fields whose meaning cannot be determined from the data alone are shown under their field names.",
+    },
+    "prereq_population": {"zh-hans": "需要 {n} 点人口上限余额", "en": "Needs {n} spare population limit"},
+    "prereq_structures": {"zh-hans": "需拥有其一：{names}", "en": "Needs one of: {names}"},
     "home_source_text": {
         "zh-hans": "全部内容由本机安装的游戏客户端文件提取：配置表、本地化文本、代码中的枚举与游戏自带的图标。不含任何来自 wiki 或其他网站的资料。",
         "en": "Everything is extracted from the locally installed game client: config tables, localized text, code enums and the game's own icons. No wiki or other website is used as a source.",
@@ -531,6 +578,15 @@ class Formatter:
         member = self.m.by_name(self.m.status_types, tid) or str(tid)
         return self.l(f"status_type_{member}") if f"status_type_{member}" in UI else member
 
+    def building(self, ident: int) -> str:
+        """A building's name; its id when the game gives it none."""
+        menu = self.m.buildings[ident].menu if ident in self.m.buildings else {}
+        return self.t(menu.get("name")) if menu.get("name") else f"#{ident}"
+
+    def job(self, ident: int) -> str:
+        job = self.m.jobs.get(ident)
+        return self.t(job.name_key) if job and job.name_key else f"#{ident}"
+
     def resource(self, key: str) -> str:
         key = RESOURCE_ALIASES.get(key, key)
         return self.m.text(key, self.lang, fallback="") or key.replace("_", " ")
@@ -612,6 +668,10 @@ class Formatter:
             return self.l("prereq_finish_battle", n=config.get("count", 1), ident=config.get("encounter_id"))
         if kind == "impossible_prereq_config":
             return self.l("prereq_impossible")
+        if kind == "enough_population_limit_prereq_config":
+            return self.l("prereq_population", n=config.get("additional_population"))
+        if kind == "have_any_of_these_structures_prereq_config":
+            return self.l("prereq_structures", names=", ".join(self.building(int(i)) for i in config.get("composition_ids") or []))
         missions = config.get("mission_ids")
         if isinstance(missions, list):
             return self.l("prereq_missions", kind=kind.removesuffix("_prereq_config").replace("_", " "),

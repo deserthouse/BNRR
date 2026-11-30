@@ -175,6 +175,9 @@ table.data td.num, table.data th.num { text-align: right; }
 table.data td:not(:has(.chips)) { white-space: nowrap; }
 table.data td.wrap { white-space: normal; min-width: 16rem; }
 .chip.test { border: 1px dashed var(--muted); color: var(--muted); }
+/* waves of a multi-wave encounter: one line each, the wave number leading */
+.chips.wave { margin: 0.2rem 0; }
+.chip.wave-label { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
 small.key { display: block; color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
 .mods td.resist { background: var(--resist-bg); color: var(--resist-fg); font-weight: 600; }
 .mods td.weak { background: var(--weak-bg); color: var(--weak-fg); font-weight: 600; }

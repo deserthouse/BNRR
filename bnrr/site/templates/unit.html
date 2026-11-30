@@ -135,6 +135,7 @@
     <div><dt>{{ l('unit_build_time') }}</dt><dd>{{ f.seconds(unit.requirements.get('build_time')) }}</dd></div>
     <div><dt>{{ l('col_cost') }}</dt><dd>{{ mac.rewards(unit.requirements.cost) }}</dd></div>
     {% endif %}
+    {% if unit.trainer_ids %}<div><dt>{{ l('building_trained_in') }}</dt><dd><span class="chips">{% for bid in unit.trainer_ids %}<a class="chip with-icon" href="{{ base }}/buildings/{{ bid }}/">{{ mac.icon(m.buildings[bid].menu.get('icon'), 'xs') }}{{ f.building(bid) }}</a>{% endfor %}</span></dd></div>{% endif %}
     {% if unit.requirements.get('building_level') %}<div><dt>{{ l('unit_building_level') }}</dt><dd>{{ unit.requirements.building_level }}</dd></div>{% endif %}
     {% for p in unit.requirements.get('prereqs') or [] %}<div><dt>{{ l('col_requirement') }}</dt><dd>{{ f.prereq(p) }}</dd></div>{% endfor %}
     {% if unit.healing.get('heal_cost') %}

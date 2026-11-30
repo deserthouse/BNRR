@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ f.t(strike.title_key) }} · {{ l('nav_boss_strike') }}{% endblock %}
+{% block content %}
+{% set rows = boss_strike_rows(strike, m, f) %}
+<article class="entity">
+<header class="entity-head">
+  <div class="head-row">
+    {{ mac.icon(strike.icon, 'l', l('nav_boss_strike')) }}
+    <div>
+      <h1>{{ f.t(strike.title_key) }} <span class="muted">{{ l('nav_boss_strike') }}</span></h1>
+      <p class="chips">
+        {% if strike.status_icon %}<span class="chip with-icon">{{ mac.icon(strike.status_icon, 'xs') }}{{ f.t(strike.short_desc_key) }}</span>{% else %}<span class="chip">{{ f.t(strike.short_desc_key) }}</span>{% endif %}
+        <span class="chip">{{ l('bs_tiers_title') }} {{ rows|length }}</span>
+      </p>
+    </div>
+  </div>
+</header>
+{% if strike.long_desc_key in m.strings[lang] %}
+<p class="lead">{{ f.t(strike.long_desc_key) }}</p>
+{% endif %}
+{% if strike.top_prize_key in m.strings[lang] %}
+<p class="note">{{ l('bs_top_prize') }}: {{ f.t(strike.top_prize_key) }}</p>
+{% endif %}
+
+<section id="tiers">
+  <h2>{{ l('bs_tiers_title') }}</h2>
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr>
+      <th scope="col">{{ l('col_tier') }}</th><th scope="col" class="num">{{ l('bs_required_points') }}</th>
+      <th scope="col">{{ l('mission_rewards') }}</th>
+      <th scope="col" class="num">{{ l('bs_progress_cost') }} · {{ l('bs_awarded_points') }}</th>
+      <th scope="col">{{ l('bs_progress_cost') }} · cost</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr id="t{{ r.n }}">
+      <th scope="row">{{ r.n }}</th>
+      <td class="num">{{ r.points }}</td>
+      <td>
+        <span class="chips">
+          {{ mac.icon(r.reward_image, 's') }}
+          {{ mac.rewards(r.resources) }}
+          {% for uid, n in r.units.items() %}<a class="chip reward with-icon" href="{{ base }}/units/{{ uid }}/">{{ mac.icon(m.units[uid].icon, 'xs') }}{{ f.unit(uid) }} ×{{ n }}</a>{% endfor %}
+          {% if not r.resources and not r.units and not r.reward_image %}<span class="muted">—</span>{% endif %}
+        </span>
+      </td>
+      <td class="num">{{ r.awarded if r.awarded is not none else '—' }}</td>
+      <td>{% if r.cost %}<span class="chips">{{ mac.rewards(r.cost) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="note">{{ l('bs_note')|replace('{n}', m.boss_strikes|length) }}</p>
+</section>
+
+{% if strike.guild_weights %}
+<section id="guild">
+  <h2>{{ l('bs_guild_weights_title') }}</h2>
+  <div class="table-wrap">
+  <table class="data numeric">
+    <thead><tr><th scope="col">min_guild_size</th><th scope="col">max_guild_size</th><th scope="col">percent</th></tr></thead>
+    <tbody>
+    {% for w in strike.guild_weights %}
+    <tr><td class="num">{{ w.get('min_guild_size') }}</td><td class="num">{{ w.get('max_guild_size') }}</td><td class="num">{{ w.get('percent') }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+</article>
+{% endblock %}

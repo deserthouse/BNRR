@@ -36,10 +36,13 @@ SECTIONS: List[Tuple[str, str, str]] = [
     ("/missions/", "nav_missions", "missions_index.html"),
     ("/levels/", "nav_levels", "levels.html"),
     ("/settings/", "nav_settings", "settings.html"),
+    ("/buildings/", "nav_buildings", "buildings_index.html"),
+    ("/boss-strike/", "nav_boss_strike", "boss_strikes.html"),
 ]
 KIND_LABEL_KEYS = {
     "unit": "nav_units", "ability": "nav_abilities", "status": "nav_status", "encounter": "nav_encounters",
-    "spawn_table": "nav_tables", "mission": "nav_missions",
+    "spawn_table": "nav_tables", "mission": "nav_missions", "building": "nav_buildings",
+    "boss_strike": "nav_boss_strike",
 }
 ICON_PX = {"xs": 20, "s": 28, "m": 48, "l": 96}  # rendered icon sizes; files are 96 px squares
 
@@ -127,7 +130,8 @@ class SiteBuilder:
         from . import views  # noqa: E402 - local import avoids a cycle at module load
         for name in ("rank_table", "mod_grid", "promotion_table", "weapon_view", "ability_view", "status_view",
                      "encounter_groups", "army_units", "army_waves", "mission_objectives", "settings_rows", "interval_text",
-                     "diff_field_label", "diff_value", "variant_label", "unit_group_rows", "unit_group_list"):
+                     "diff_field_label", "diff_value", "variant_label", "unit_group_rows", "unit_group_list",
+                     "boss_strike_rows", "boss_strike_list", "building_list", "building_facts", "building_upgrade_rows", "job_rows"):
             self.env.globals[name] = getattr(views, name)
         self.env.globals["unit_group_path"] = lambda name_key: f"/units/{self.unit_slugs[name_key]}/" if name_key in self.unit_slugs else f"/units/{model.unit_groups[name_key][0].id}/"
         self.formatters = {lang: Formatter(model, lang) for lang in (DEFAULT_LANG, OTHER_LANG)}
@@ -186,13 +190,15 @@ class SiteBuilder:
             here, there = self.formatters[lang], self.formatters[other]
             title = {"unit": lambda: here.unit(ident), "ability": lambda: here.ability(ident),
                      "status": lambda: here.status(ident), "spawn_table": lambda: here.l("nav_tables") + f" #{ident}",
-                     "mission": lambda: here.mission_title(ident)}
+                     "mission": lambda: here.mission_title(ident), "building": lambda: here.building(ident)}
             alt = {"unit": lambda: there.unit(ident), "ability": lambda: there.ability(ident),
                    "status": lambda: there.status(ident), "spawn_table": lambda: there.l("nav_tables") + f" #{ident}",
-                   "mission": lambda: there.mission_title(ident)}
+                   "mission": lambda: there.mission_title(ident), "building": lambda: there.building(ident)}
             icon = {"unit": lambda: self.m.icon(self.m.units[ident].icon),
                     "ability": lambda: self.m.icon(self.m.abilities[ident].icon),
-                    "status": lambda: self.m.icon(self.m.status_icon(ident))}
+                    "status": lambda: self.m.icon(self.m.status_icon(ident)),
+                    "building": lambda: self.m.icon(self.m.buildings[ident].menu.get("icon")) if ident in self.m.buildings else None,
+                    "boss_strike": lambda: self.m.icon(self.m.boss_strikes[ident].icon) if ident in self.m.boss_strikes else None}
             self.search[lang].append({"k": kind, "u": path, "i": ident,
                                       "t": title[kind]() if kind in title else here.t(name_key),
                                       "a": alt[kind]() if kind in alt else there.t(name_key),
@@ -261,6 +267,16 @@ class SiteBuilder:
                 self.page(lang, path, "mission.html", f.mission_title(mission.id), "/missions/", mission=mission)
                 if register:
                     self.entry("mission", path, mission.id, mission.title_key)
+            for building in sorted(m.buildings.values(), key=lambda b: b.id):
+                path = f"/buildings/{building.id}/"
+                self.page(lang, path, "building.html", f.building(building.id), "/buildings/", building=building)
+                if register:
+                    self.entry("building", path, building.id, building.menu.get("name"))
+            for strike in sorted(m.boss_strikes.values(), key=lambda s: s.id):
+                path = f"/boss-strike/{strike.id}/"
+                self.page(lang, path, "boss_strike.html", f.t(strike.title_key), "/boss-strike/", strike=strike)
+                if register:
+                    self.entry("boss_strike", path, strike.id, strike.title_key)
 
         for lang in (DEFAULT_LANG, OTHER_LANG):
             payload = {"entries": sorted(self.search[lang], key=lambda e: (e["k"], e["i"]))}

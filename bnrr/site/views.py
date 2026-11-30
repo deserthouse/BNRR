@@ -186,12 +186,14 @@ def encounter_groups(m, f: Formatter) -> List[Dict[str, Any]]:
         levels = [a["level"] for a in armies if a.get("level") is not None]
         placements = Counter(m.placement_kind(a) for a in armies)
         icons = Counter(a["icon"] for a in armies if a.get("icon"))
+        wave_counts = [army_wave_count(a) for a in armies]
         rows.append({
             "name_key": name_key, "name": f.t(name_key), "count": len(army_ids), "test": is_test_data(name_key),
             "named": name_key in m.strings.get(f.lang, {}),
             "icon": icons.most_common(1)[0][0] if icons else None,  # variants mostly share one icon
             "level_min": min(levels) if levels else None, "level_max": max(levels) if levels else None,
             "placements": dict(placements),
+            "waves": (min(wave_counts), max(wave_counts)),
             "tables": len({tid for i in army_ids for tid, _ in m.army_tables(i)}),
             "missions": len({mid for i in army_ids for mid, _, _ in m.mission_references(i)}),
         })
@@ -226,6 +228,12 @@ def army_waves(m, army: dict, f: Formatter, key: str = "units") -> List[Dict[str
                        for uid, n in units.items()), key=lambda item: (item[1], item[0]))
         waves.append({"wave": wave, "units": rows})
     return waves
+
+
+def army_wave_count(army: dict) -> int:
+    """How many waves an encounter fields; 1 when the game gives its units no wave numbers."""
+    numbers = [e.get("wave_number") for e in army.get("units") or [] if isinstance(e.get("wave_number"), int)]
+    return max(numbers) if numbers else 1
 
 
 def variant_label(unit: Unit, group: List[Unit], f: Formatter) -> str:
@@ -335,3 +343,87 @@ def diff_value(value: Any, f: Formatter) -> str:
     if isinstance(value, bool):
         return f.l("yes") if value else f.l("no")
     return f"{value:g}" if isinstance(value, float) else str(value)
+
+
+def boss_strike_rows(strike, m, f: Formatter) -> List[Dict[str, Any]]:
+    """One row per tier: its point requirement, rewards and the raw progress-point cost."""
+    rows = []
+    for number, tier in enumerate(strike.tiers, 1):
+        cost = tier.get("tier_progress_cost") or {}
+        rewards = tier.get("rewards") or {}
+        rows.append({
+            "n": number, "points": tier.get("required_completion_points"), "reward_image": tier.get("reward_image"),
+            "resources": dict(rewards.get("resources") or {}), "units": {int(k): v for k, v in (rewards.get("units") or {}).items()},
+            "awarded": cost.get("awarded_points"), "cost": dict(cost.get("cost") or {}),
+        })
+    return rows
+
+
+def building_list(m, f: Formatter) -> List[Dict[str, Any]]:
+    """Rows of the buildings index, grouped by build menu in the game's own order."""
+    rows = []
+    for menu_id, menu in sorted(m.build_menus.items()):
+        for ident in menu["options"]:
+            building = m.buildings.get(ident)
+            if building is None:  # listed in the menu but the game ships no composition for it (validate() warns)
+                continue
+            rows.append({"id": ident, "name": f.building(ident), "icon": building.menu.get("icon"), "menu_id": menu_id,
+                         "cost": dict(building.menu.get("cost") or {}), "size": building.size,
+                         "jobs": len([j for j in building.job_ids if j in m.jobs]),
+                         "units": len([u for u in building.unit_ids if u in m.units])})
+    return rows
+
+
+def building_facts(building, m, f: Formatter) -> List[Tuple[str, Any]]:
+    """(label, value) pairs for a building page; values are strings or reward dicts the template renders."""
+    facts: List[Tuple[str, Any]] = [(f.l("building_cost"), dict(building.menu.get("cost") or {}))]
+    if building.size:
+        facts.append((f.l("building_size"), f"{building.size[0]} × {building.size[1]}"))
+    construction = building.components.get("construction_config") or {}
+    if "build_time" in construction:
+        facts.append((f.l("building_build_time"), f.seconds(construction["build_time"])))
+    sellable = building.components.get("sellable_config") or {}
+    if sellable.get("amount"):
+        facts.append((f.l("building_sell"), dict(sellable["amount"])))
+    workers = building.components.get("require_workers_config") or {}
+    if "workers" in workers:
+        facts.append((f.l("building_workers"), workers["workers"]))
+    taxes = building.components.get("taxes_config") or {}
+    if taxes:
+        facts.append((f.l("building_tax_interval"), taxes.get("payment_interval")))
+        facts.append((f.l("building_tax_rewards"), dict(taxes.get("rewards") or {})))
+    return facts
+
+
+def building_upgrade_rows(building, m, f: Formatter) -> Optional[Dict[str, Any]]:
+    """Upgrade levels as a table; the per-level fields vary by building kind and keep their config names."""
+    levels = building.upgrade_levels
+    if not levels:
+        return None
+    value_keys = [key for key in ("output", "input", "time", "xp_output", "maximum_healing_queue_size", "population_limit_increase")
+                  if any(key in level for level in levels)]
+    upgrade = building.components.get("building_upgrade_config") or {}
+    labels = {key: f.t(upgrade.get(f"{key}_label")) if upgrade.get(f"{key}_label") else key for key in value_keys}
+    headers = [f.l("col_level")] + [f"{labels[key]} ({key})" if labels[key] != key else key for key in value_keys] \
+        + [f.l("building_upgrade_cost"), f.l("building_upgrade_time")]
+    rows = [[f"L{i}"] + [level.get(key) for key in value_keys]
+            + [dict(level.get("upgrade_cost") or {}) or None, f.seconds(level["upgrade_time"]) if "upgrade_time" in level else None]
+            for i, level in enumerate(levels, 1)]
+    return {"headers": headers, "rows": rows}
+
+
+def job_rows(building, m, f: Formatter) -> List[List[Any]]:
+    rows = []
+    for ident in building.job_ids:
+        job = m.jobs.get(ident)
+        if job is None:
+            continue
+        prereqs = "; ".join(f.prereq(p) for p in job.prereqs)
+        rows.append([ident, job.icon, f.job(ident), dict(job.cost), f.seconds(job.build_time) if job.build_time is not None else "—",
+                     dict(job.rewards), job.building_level or "—", prereqs or "—"])
+    return rows
+
+
+def boss_strike_list(m, f: Formatter) -> List[Tuple[int, Any, List[Dict[str, Any]]]]:
+    """(id, strike, tier rows) of every configured event, newest id first."""
+    return [(strike.id, strike, boss_strike_rows(strike, m, f)) for strike in sorted(m.boss_strikes.values(), key=lambda s: -s.id)]

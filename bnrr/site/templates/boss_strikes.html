@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ l('nav_boss_strike') }}{% endblock %}
+{% block content %}
+{% set items = boss_strike_list(m, f) %}
+<h1>{{ l('nav_boss_strike') }} <span class="muted">{{ items|length }}</span></h1>
+<p class="note">{{ l('bs_note')|replace('{n}', items|length) }}</p>
+<section class="cards">
+  {% for sid, strike, rows in items %}
+  <a class="card" href="{{ base }}/boss-strike/{{ sid }}/">
+    <span class="card-title"><span class="name-cell">{{ mac.icon(strike.icon, 's') }}{{ f.t(strike.title_key) }}</span></span>
+    <span class="card-text">{{ f.t(strike.short_desc_key) }}</span>
+    <span class="card-text">{{ l('bs_tiers_title') }}: {{ rows|length }} · {{ l('bs_required_points') }}: {{ rows[0].points }} → {{ rows[-1].points }}</span>
+  </a>
+  {% endfor %}
+</section>
+{% endblock %}

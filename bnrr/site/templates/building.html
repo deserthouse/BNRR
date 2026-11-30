@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ f.building(building.id) }}{% endblock %}
+{% block content %}
+{% set facts = building_facts(building, m, f) %}
+{% set upgrades = building_upgrade_rows(building, m, f) %}
+{% set jobs = job_rows(building, m, f) %}
+{% set trained = [] %}
+{% for uid in building.unit_ids %}{% if uid in m.units %}{% set _ = trained.append(uid) %}{% endif %}{% endfor %}
+{% set items = [('facts', l('building_facts_title'))] %}
+{% if upgrades %}{% set _ = items.append(('upgrades', l('building_upgrades_title'))) %}{% endif %}
+{% if jobs %}{% set _ = items.append(('jobs', l('building_jobs_title'))) %}{% endif %}
+{% if trained %}{% set _ = items.append(('units', l('building_units_title'))) %}{% endif %}
+<article class="entity">
+<header class="entity-head">
+  <div class="head-row">
+    {{ mac.icon(building.menu.get('icon'), 'l', f.building(building.id)) }}
+    <div>
+      <h1>{{ f.building(building.id) }} <span class="muted">#{{ building.id }}</span></h1>
+      <p class="chips">
+        {% for cid in building.categories %}<a class="chip" href="{{ base }}/buildings/#cat-{{ cid }}">{{ f.t(m.build_menus[cid].title) }}</a>{% endfor %}
+        {% if building.menu.get('role_text') in m.strings[lang] %}<span class="chip">{{ f.t(building.menu.role_text) }}</span>{% endif %}
+        {% if trained %}<span class="chip">{{ l('building_units_title')|replace('（project_list_config）', '') }} {{ trained|length }}</span>{% endif %}
+      </p>
+    </div>
+  </div>
+</header>
+{{ mac.toc(items) }}
+
+{% if building.menu.get('description') in m.strings[lang] %}
+<p class="lead">{{ f.t(building.menu.description) }}</p>
+{% endif %}
+<p class="note">{{ l('building_note') }}</p>
+
+<section id="facts">
+  <h2>{{ l('building_facts_title') }}</h2>
+  <dl class="kv">
+    {% for label, value in facts %}
+    <div><dt>{{ label }}</dt><dd>{% if value is mapping %}<span class="chips">{{ mac.rewards(value) }}</span>{% else %}{{ value }}{% endif %}</dd></div>
+    {% endfor %}
+    {% if building.menu.get('prereqs') %}
+    <div><dt>{{ l('building_requirements') }}</dt><dd><span class="chips">{% for p in building.menu.prereqs %}<span class="chip">{{ f.prereq(p) }}</span>{% endfor %}</span></dd></div>
+    {% endif %}
+  </dl>
+</section>
+
+{% if upgrades %}
+<section id="upgrades">
+  <h2>{{ l('building_upgrades_title') }}</h2>
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr>{% for h in upgrades.headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in upgrades.rows %}
+    <tr>
+      <th scope="row">{{ row[0] }}</th>
+      {% for cell in row[1:-2] %}<td class="num">{{ cell if cell is not none else '—' }}</td>{% endfor %}
+      <td>{% if row[-2] %}<span class="chips">{{ mac.rewards(row[-2]) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{{ row[-1] or '—' }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% if jobs %}
+<section id="jobs">
+  <h2>{{ l('building_jobs_title') }}</h2>
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr>
+      <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('col_cost') }}</th><th scope="col">{{ l('col_job_time') }}</th>
+      <th scope="col">rewards</th><th scope="col">building_level</th><th scope="col">{{ l('col_requirement') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for jid, icon, name, cost, time, rewards, level, prereqs in jobs %}
+    <tr>
+      <th scope="row"><span class="name-cell">{{ mac.icon(icon, 's') }}<span>{{ name }} <span class="muted">#{{ jid }}</span></span></span></th>
+      <td>{% if cost %}<span class="chips">{{ mac.rewards(cost) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{{ time }}</td>
+      <td>{% if rewards %}<span class="chips">{{ mac.rewards(rewards) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num">{{ level }}</td>
+      <td class="wrap">{{ prereqs }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% if trained %}
+<section id="units">
+  <h2>{{ l('building_units_title') }}</h2>
+  <p class="chips">{% for uid in trained %}{{ mac.unit_chip(uid) }}{% endfor %}</p>
+</section>
+{% endif %}
+</article>
+{% endblock %}

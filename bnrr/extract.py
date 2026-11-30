@@ -15,7 +15,7 @@ from . import gamefiles
 from .gamefiles import ICON_SIZE, GameFiles, GameNotFoundError
 from .metadata import Metadata
 
-EXTRACTOR_VERSION = 5
+EXTRACTOR_VERSION = 6
 GAME_NAMESPACES = ("MadronaGames.BattleNations",)
 # Assets whose strings are presentation only (animation/sound/dialogue tables); they add thousands
 # of dialogue lines without anything the database shows.

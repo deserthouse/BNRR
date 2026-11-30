@@ -11,7 +11,7 @@ from bnrr.model import RANK_STATS, STAT_ICONS, Model, load_snapshot, snapshot_or
 
 EXPECTED_COUNTS = {
     "units": 932, "unit_groups": 494, "abilities": 588, "status_effects": 41, "encounters": 4817, "encounter_groups": 317,
-    "spawn_tables": 295, "missions": 1310, "levels": 70,
+    "spawn_tables": 295, "missions": 1310, "levels": 70, "buildings": 225, "jobs": 422, "boss_strikes": 3,
 }
 CONFIGS_BUNDLE = "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/configs_assets_all_62511d8383389ca43ef3410ea5c1ebc0.bundle"
 METADATA_FILE = "BattleNations_Data/il2cpp_data/Metadata/global-metadata.dat"
@@ -81,8 +81,10 @@ def test_validation_warns_about_dangling_text_keys(model):
 def test_icon_coverage(model):
     """Every icon a page can show resolves to a file in the snapshot; the gaps are the game's own."""
     exported = model.snapshot.icons
-    assert len(exported) == model.meta["counts"]["icons"] == 830
+    assert len(exported) == model.meta["counts"]["icons"] == 1515
     assert model.meta["icons"] == {"format": "webp", "size": 96}
+    for name in ("barracks_icon", "shelter_icon", "field_quinoa_icon", "event_reward_steel", "npc_infected_event_boss_mission"):
+        assert name in exported, name  # buildings, jobs and boss strike rewards export their icons too
     assert {u.id for u in model.units.values() if not u.icon} == {153, 212, 376, 505}  # config names none
     assert all(u.icon in exported for u in model.units.values() if u.icon)
     assert all(a.icon in exported for a in model.abilities.values())
@@ -150,3 +152,21 @@ def test_unit_groups_order_versions_and_report_encounter_levels(model):
     for units in model.unit_groups.values():
         ranks = [model.side_rank(u.side) for u in units]
         assert ranks == sorted(ranks)
+
+
+def test_buildings_jobs_and_boss_strikes_link_up(model):
+    """Buildings come from the build menus; training buildings name units, the rest name jobs."""
+    barracks = model.buildings[119]
+    assert (model.text(barracks.menu["name"], "en"), model.text(barracks.menu["name"], "zh-hans")) == ("Barracks", "练兵营")
+    assert barracks.categories == [3] and barracks.size == (4, 4) and len(barracks.upgrade_levels) == 15
+    assert 506 in barracks.unit_ids and model.units[506].trainer_ids == [119]  # the Trooper is trained here
+    assert sum(1 for u in model.units.values() if u.trainer_ids) == 188
+    assert sum(1 for b in model.buildings.values() if b.job_ids) == 42
+    job = model.jobs[3]
+    assert (job.name_key, job.cost, job.build_time, job.building_level) == ("job_bakery_05_name", {"gold": 1}, 5, None)
+    assert [28 for b in (model.buildings[28],) if 3 in b.job_ids] == [28]
+    assert sorted(model.boss_strikes) == [1, 2, 3]
+    tiers = model.boss_strikes[3].tiers
+    assert len(tiers) == 11 and tiers[0]["required_completion_points"] == 4675
+    assert tiers[2]["rewards"] == {"units": {"574": 3}}
+    assert model.validate()["ok"] is True

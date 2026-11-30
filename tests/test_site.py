@@ -57,7 +57,7 @@ def all_pages(site: Path) -> List[Path]:
 
 def test_every_page_links_to_an_existing_file_or_anchor(site):
     pages = all_pages(site)
-    assert len(pages) == 7358
+    assert len(pages) == 7818
     assert broken_links(site, pages) == set()
 
 
@@ -157,7 +157,7 @@ def test_search_index_covers_every_entity_and_resolves(site, model):
 
 def test_icons_are_shipped_and_placed_on_pages(site, model):
     shipped = {p.relative_to(site).as_posix() for p in (site / "icons").glob("*.webp")}
-    assert shipped == {f"icons/{name}.webp" for name in model.snapshot.icons} and len(shipped) == 830
+    assert shipped == {f"icons/{name}.webp" for name in model.snapshot.icons} and len(shipped) == 1515
     zh = (site / "units" / "299" / "index.html").read_text(encoding="utf-8")
     assert '<img class="icon icon-l" src="/icons/s_arctic_trooper_icon.webp" width="96" height="96"' in zh
     for src in ("/icons/unit_stat_hp_icon.webp", "/icons/damage_bullet.webp", "/icons/resource_gold.webp"):
@@ -327,3 +327,26 @@ def test_every_page_offers_the_theme_switch(site):
         assert 'id="theme-toggle"' in html and "localStorage.getItem('bnrr-theme')" in html, page
     script = (site / "app.js").read_text(encoding="utf-8")
     assert "THEME_ORDER = ['auto', 'light', 'dark']" in script
+
+
+def test_boss_strike_building_and_wave_pages(site, model):
+    for lang, folder in ((DEFAULT_LANG, ""), (OTHER_LANG, "en")):
+        assert (site / folder / "boss-strike" / "index.html").is_file()
+        assert (site / folder / "buildings" / "index.html").is_file()
+        for ident in model.boss_strikes:
+            assert (site / folder / "boss-strike" / str(ident) / "index.html").is_file()
+        for ident in model.buildings:
+            assert (site / folder / "buildings" / str(ident) / "index.html").is_file()
+    strike = (site / "boss-strike" / "3" / "index.html").read_text(encoding="utf-8")
+    assert "感染者部队" in strike and "4675" in strike and "12114304" in strike
+    assert 'id="t11"' in strike and 'src="/icons/event_reward_steel.webp"' in strike and 'href="/units/574/"' in strike
+    barracks = (site / "buildings" / "119" / "index.html").read_text(encoding="utf-8")
+    assert "练兵营" in barracks and 'href="/units/506/"' in barracks and "训练花费 (input)" in barracks and 'id="upgrades"' in barracks
+    trooper = (site / "units" / "506" / "index.html").read_text(encoding="utf-8")
+    assert "训练于" in trooper and 'href="/buildings/119/"' in trooper
+    # a multi-wave encounter shows each wave separately and never prints a bare None
+    page = (site / "encounters" / "bs-challenge-enc" / "index.html").read_text(encoding="utf-8")
+    for n in (1, 2, 3, 4):
+        assert f"第 {n} 波" in page
+    assert "第 None 波" not in page and "未标注波次" in page
+    assert "None<" not in page

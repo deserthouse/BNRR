@@ -49,9 +49,18 @@
           {% if army.regen is defined and not army.regen %}<br><span class="chip">{{ l('encounter_no_regen') }}</span>{% endif %}
         </td>
         <td>
-          {% for uid, name, n, icon in army_units(m, army, f) %}
-          <a class="chip with-icon" href="{{ base }}/units/{{ uid }}/" title="{{ f_alt.unit(uid) }}">{{ mac.icon(icon, 'xs') }}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</a>
-          {% endfor %}
+          {% set waves = army_waves(m, army, f) %}
+          {% if waves|length > 1 %}{#- multi-wave encounters: the composition of each wave, in wave order -#}
+            {% for w in waves %}
+            <div class="chips wave"><span class="chip wave-label">{{ l('wave_label')|replace('{n}', w.wave) if w.wave is not none else l('wave_unlabelled') }}</span>
+              {% for uid, name, n, icon in w.units %}<a class="chip with-icon" href="{{ base }}/units/{{ uid }}/" title="{{ f_alt.unit(uid) }}">{{ mac.icon(icon, 'xs') }}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</a>{% endfor %}
+            </div>
+            {% endfor %}
+          {% else %}
+            {% for uid, name, n, icon in (waves[0].units if waves else []) %}
+            <a class="chip with-icon" href="{{ base }}/units/{{ uid }}/" title="{{ f_alt.unit(uid) }}">{{ mac.icon(icon, 'xs') }}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</a>
+            {% endfor %}
+          {% endif %}
           {% if army.get('player_units') %}
           <div class="muted">{{ l('encounter_player_units') }}:
             {% for uid, name, n, icon in army_units(m, army, f, 'player_units') %}<span class="name-cell">{{ mac.icon(icon, 'xs') }}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</span> {% endfor %}</div>
