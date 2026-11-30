@@ -19,6 +19,7 @@
     ('/levels/', 'home_levels', 'home_levels_text', m.levels|length),
     ('/buildings/', 'home_buildings', 'home_buildings_text', m.buildings|length),
     ('/boss-strike/', 'home_boss_strike', 'home_boss_strike_text', m.boss_strikes|length),
+    ('/promotions/', 'nav_promotions', 'promotions_note', promotion_rows(m, f)[0]|length),
     ('/settings/', 'home_settings', 'home_settings_text', m.settings|length),
   ] %}
   <a class="card" href="{{ base }}{{ path }}">

@@ -7,8 +7,10 @@
 {% set side_options = [] %}
 {% for name, sid in m.sides|dictsort %}{% if sid %}{% set _ = side_options.append((sid, f.side(sid))) %}{% endif %}{% endfor %}
 {% set rows = unit_group_list(m, f) %}
+{% set status_options = [] %}
+{% for sid in m.status_effects|sort %}{% set _ = status_options.append((sid, f.status(sid))) %}{% endfor %}
 <h1>{{ l('nav_units') }} <span class="muted">{{ l('unit_index_count')|replace('{names}', rows|length)|replace('{units}', m.units|length) }}</span></h1>
-{{ mac.filters('tbl-units', [('text', none), ('class', class_options), ('side', side_options)]) }}
+{{ mac.filters('tbl-units', [('text', none), ('class', class_options), ('side', side_options), ('status', status_options), ('immunity', status_options)]) }}
 <div class="table-wrap">
 <table id="tbl-units" class="data filterable">
   <thead><tr>
@@ -24,7 +26,8 @@
     {% set r1 = p.ranks[0] if p.ranks else {} %}
     {% set ids = r.ids|map('string')|join(' #') %}
     <tr data-text="{{ (r.name ~ ' ' ~ f_alt.t(r.name_key) ~ ' #' ~ ids)|lower }}"
-        data-class="{{ p.class_id }}" data-side="{% for side, n in r.side_labels %}{{ side }} {% endfor %}">
+        data-class="{{ p.class_id }}" data-side="{% for side, n in r.side_labels %}{{ side }} {% endfor %}"
+        data-status="{{ r.statuses|join(' ') }}" data-immunity="{{ r.immunities|join(' ') }}">
       <th scope="row"><span class="name-cell">{{ mac.icon(p.icon, 's') }}<span><a href="{{ base }}{{ unit_group_path(r.name_key) }}">{{ r.name }}</a></span></span></th>
       <td><span class="chips">
         {% for side, n in r.side_labels %}<span class="chip side-{{ side }}">{{ f.side(side) }}{% if n > 1 %} ×{{ n }}{% endif %}</span>{% endfor %}

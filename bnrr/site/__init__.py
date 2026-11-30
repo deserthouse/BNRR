@@ -38,6 +38,7 @@ SECTIONS: List[Tuple[str, str, str]] = [
     ("/settings/", "nav_settings", "settings.html"),
     ("/buildings/", "nav_buildings", "buildings_index.html"),
     ("/boss-strike/", "nav_boss_strike", "boss_strikes.html"),
+    ("/promotions/", "nav_promotions", "promotions.html"),
 ]
 KIND_LABEL_KEYS = {
     "unit": "nav_units", "ability": "nav_abilities", "status": "nav_status", "encounter": "nav_encounters",
@@ -131,7 +132,8 @@ class SiteBuilder:
         for name in ("rank_table", "mod_grid", "promotion_table", "weapon_view", "ability_view", "status_view",
                      "encounter_groups", "army_units", "army_waves", "mission_objectives", "settings_rows", "interval_text",
                      "diff_field_label", "diff_value", "variant_label", "unit_group_rows", "unit_group_list",
-                     "boss_strike_rows", "boss_strike_list", "building_list", "building_facts", "building_upgrade_rows", "job_rows"):
+                     "boss_strike_rows", "boss_strike_list", "building_list", "building_facts", "building_upgrade_rows", "job_rows",
+                     "promotion_rows", "unit_statuses"):
             self.env.globals[name] = getattr(views, name)
         self.env.globals["unit_group_path"] = lambda name_key: f"/units/{self.unit_slugs[name_key]}/" if name_key in self.unit_slugs else f"/units/{model.unit_groups[name_key][0].id}/"
         self.formatters = {lang: Formatter(model, lang) for lang in (DEFAULT_LANG, OTHER_LANG)}

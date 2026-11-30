@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from ..model import Ability, StatusEffect, Unit, Weapon
 from .labels import ABILITY_FIELDS, Formatter
@@ -269,6 +269,7 @@ def unit_group_list(m, f: Formatter) -> List[Dict[str, Any]]:
             "name_key": name_key, "name": f.t(name_key), "primary": primary, "count": len(group),
             "side_labels": [(f.side(side), n) for side, n in sorted(sides.items(), key=lambda kv: m.side_rank(kv[0]))],
             "ids": [u.id for u in group],
+            "statuses": unit_statuses(m, primary), "immunities": list(primary.immunities),
         })
     return sorted(rows, key=lambda r: r["primary"].id)
 
@@ -427,3 +428,38 @@ def job_rows(building, m, f: Formatter) -> List[List[Any]]:
 def boss_strike_list(m, f: Formatter) -> List[Tuple[int, Any, List[Dict[str, Any]]]]:
     """(id, strike, tier rows) of every configured event, newest id first."""
     return [(strike.id, strike, boss_strike_rows(strike, m, f)) for strike in sorted(m.boss_strikes.values(), key=lambda s: -s.id)]
+
+
+def promotion_rows(m, f: Formatter) -> Tuple[List[Dict[str, Any]], List[Tuple[str, int]]]:
+    """Every rank-up in the game, one row per (unit, promotion), and the selectable target ranks.
+
+    The per-unit table already shows this on each unit page; this one puts all units side by side so
+    "what does the next promotion cost" can be read across units.
+    """
+    rows: List[Dict[str, Any]] = []
+    targets: Set[int] = set()
+    for unit in sorted(m.units.values(), key=lambda u: u.id):
+        for number, rank in enumerate(unit.ranks, 1):
+            if not any(rank.get(k) for k in PROMOTION_KEYS):
+                continue
+            targets.add(number + 1)
+            rows.append({
+                "uid": unit.id, "name": f.unit(unit.id), "icon": unit.icon, "from": number, "to": number + 1,
+                "sp": rank.get("level_cutoff"), "cost": dict(rank.get("level_up_cost") or {}),
+                "time": f.seconds(rank["level_up_time"]) if rank.get("level_up_time") else None,
+                "rewards": dict(rank.get("level_up_rewards") or {}),
+                "prereqs": "; ".join(f.prereq(p) for p in rank.get("prereqs_for_level") or []) or None,
+                "min_drop": rank.get("min_drop_level"),
+            })
+    return rows, [(f"R{number}", number) for number in sorted(targets)]
+
+
+def unit_statuses(m, unit: Unit) -> List[int]:
+    """Status effects any of the unit's abilities can apply, in id order."""
+    ids: Set[int] = set()
+    for weapon in unit.weapons:
+        for ability_id in weapon.ability_ids + weapon.pvp_ability_ids:
+            ability = m.abilities.get(ability_id)
+            if ability:
+                ids.update(int(sid) for sid in (ability.stats.get("status_effects") or {}) if int(sid) in m.status_effects)
+    return sorted(ids)

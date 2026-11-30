@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ l('promotions_title') }}{% endblock %}
+{% block content %}
+{% set rows, targets = promotion_rows(m, f) %}
+<h1>{{ l('promotions_title') }} <span class="muted">{{ rows|length }}</span></h1>
+<p class="note">{{ l('promotions_note') }}</p>
+{{ mac.filters('tbl-promotions', [('text', none), ('to', targets)]) }}
+<div class="table-wrap">
+<table id="tbl-promotions" class="data filterable">
+  <thead><tr>
+    <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('col_promotion') }}</th>
+    <th scope="col" class="num">{{ f.stat_label('level_cutoff') }}</th><th scope="col">{{ f.stat_label('level_up_cost') }}</th>
+    <th scope="col">{{ f.stat_label('level_up_time') }}</th><th scope="col">{{ f.stat_label('level_up_rewards') }}</th>
+    <th scope="col">{{ f.stat_label('prereqs_for_level') }}</th><th scope="col" class="num">{{ f.stat_label('min_drop_level') }}</th>
+  </tr></thead>
+  <tbody>
+  {#- The unit's name opens its block of rows only; the following rows leave the cell empty. -#}
+  {% for r in rows %}
+    <tr data-text="{{ (r.name ~ ' ' ~ f_alt.unit(r.uid) ~ ' #' ~ r.uid)|lower }}" data-to="{{ r.to }}">
+      <th scope="row">{% if loop.first or loop.previtem.uid != r.uid %}<span class="name-cell">{{ mac.icon(r.icon, 's') }}<a href="{{ base }}/units/{{ r.uid }}/#promotion">{{ r.name }}</a></span>{% endif %}</th>
+      <td class="num">R{{ r.from }} → R{{ r.to }}</td>
+      <td class="num">{{ r.sp if r.sp is not none else '—' }}</td>
+      <td>{% if r.cost %}<span class="chips nowrap">{{ mac.rewards(r.cost) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{{ r.time or '—' }}</td>
+      <td>{% if r.rewards %}<span class="chips nowrap">{{ mac.rewards(r.rewards) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="wrap">{{ r.prereqs or '—' }}</td>
+      <td class="num">{{ r.min_drop if r.min_drop is not none else '—' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -81,6 +81,31 @@ def _cmd_check(args) -> int:
     return 0 if report["ok"] else 1
 
 
+def _cmd_update(args) -> int:
+    """The whole after-a-game-update routine in one go: extract, check, build, test; stops at the first failure."""
+    steps = [("extract", lambda: _update_extract(args)), ("check", lambda: _cmd_check(args)), ("build", lambda: _cmd_build(args))]
+    if not args.no_tests:
+        steps.append(("test", lambda: _run_pytest()))
+    for name, step in steps:
+        code = step()
+        if code:
+            print(f"update stopped: {name} failed (exit {code})")
+            return code
+    return 0
+
+
+def _update_extract(args) -> int:
+    out = extract(gamefiles.resolve_game_dir(args.game_dir), DEFAULT_BUILDS)
+    print(f"extracted -> {out}")
+    return 0
+
+
+def _run_pytest() -> int:
+    import pytest
+
+    return int(pytest.main([str(REPO_ROOT / "tests"), "-q", "-p", "no:cacheprovider"]))
+
+
 def _cmd_serve(args) -> int:
     if not (args.dir / "index.html").is_file():
         raise SystemExit(f"{args.dir} has no index.html; run: python -m bnrr build")
@@ -128,6 +153,13 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     p = commands.add_parser("check", help="validate the latest snapshot and compare it with the installed game")
     p.set_defaults(run=_cmd_check)
+
+    p = commands.add_parser("update", help="after a game update: extract, check, build and test in one go")
+    p.add_argument("--game-dir", help="game install directory (default: auto-detect via Steam)")
+    p.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output directory")
+    p.add_argument("--url-prefix", default="", help="path between the site root and this site, e.g. /bnrr")
+    p.add_argument("--no-tests", action="store_true", help="skip the test suite")
+    p.set_defaults(build=None, run=_cmd_update)
 
     p = commands.add_parser("serve", help="serve a built site locally for review")
     p.add_argument("--dir", type=Path, default=DEFAULT_OUT)

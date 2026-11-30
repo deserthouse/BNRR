@@ -57,7 +57,7 @@ def all_pages(site: Path) -> List[Path]:
 
 def test_every_page_links_to_an_existing_file_or_anchor(site):
     pages = all_pages(site)
-    assert len(pages) == 7818
+    assert len(pages) == 7820
     assert broken_links(site, pages) == set()
 
 
@@ -89,7 +89,8 @@ def test_every_page_has_a_well_formed_skeleton(site):
 
 def test_structure_and_languages(site, model):
     for section in ("", "units/", "abilities/", "status-effects/", "damage-types/", "encounters/", "spawn-tables/",
-                    "missions/", "levels/", "settings/", "changelog/", "about/", "search/"):
+                    "missions/", "levels/", "settings/", "buildings/", "boss-strike/", "promotions/", "changelog/",
+                    "about/", "search/"):
         assert (site / section / "index.html").is_file(), section
         assert (site / OTHER_LANG / section / "index.html").is_file(), section
     for unit_id in model.units:
@@ -350,3 +351,22 @@ def test_boss_strike_building_and_wave_pages(site, model):
         assert f"第 {n} 波" in page
     assert "第 None 波" not in page and "未标注波次" in page
     assert "None<" not in page
+
+
+def test_promotion_overview_and_unit_filters(site, model):
+    """The promotions page lists every rank-up across units; the units index filters by status and immunity."""
+    page = (site / "promotions" / "index.html").read_text(encoding="utf-8")
+    rows = re.findall(r"<tr data-text=", page)
+    expected = sum(1 for u in model.units.values() for r in u.ranks
+                   if any(r.get(k) for k in ("level_cutoff", "level_up_cost", "level_up_time", "level_up_rewards", "prereqs_for_level", "min_drop_level")))
+    assert len(rows) == expected > 1000
+    trooper_block = page[page.index('href="/units/299/#promotion"'):]
+    assert "R1 → R2" in trooper_block[:400] and "5460" in trooper_block[:600]
+    assert "<td class=\"num\">None</td>" not in page
+    index = (site / "units" / "index.html").read_text(encoding="utf-8")
+    for key in ("data-key=\"status\"", "data-key=\"immunity\""):
+        assert key in index, key
+    with_status = index.count('data-status="')
+    flagged = len(re.findall(r'data-status="[0-9]', index))
+    assert with_status == len(model.unit_groups) and flagged > 150
+    assert len(re.findall(r'data-immunity="[0-9]', index)) > 50
