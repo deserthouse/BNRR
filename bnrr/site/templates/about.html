@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ l('nav_about') }}{% endblock %}
+{% block content %}
+<h1>{{ l('about_title') }}</h1>
+<p class="lead">{{ l('site_tagline') }}</p>
+
+<h2>{{ l('about_data_title') }}</h2>
+<p>{{ l('about_data_text') }}</p>
+
+<h2>{{ l('about_method_title') }}</h2>
+<p>{{ l('about_method_text') }}</p>
+
+<h2>{{ l('about_limits_title') }}</h2>
+<p>{{ l('about_limits_text') }}</p>
+
+<h2>{{ l('about_unofficial_title') }}</h2>
+<p>{{ l('about_unofficial_text') }}</p>
+<p>{{ l('footer_disclaimer') }}</p>
+{% endblock %}

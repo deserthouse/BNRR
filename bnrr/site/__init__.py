@@ -1,0 +1,260 @@
+"""Static site generator: model in, HTML out.
+
+The site is plain HTML plus one stylesheet and one script. Every page exists in both site languages
+(zh-Hans at the root, English under /en/) and is written as ``<path>/index.html`` so that clean URLs
+work on any static host, including GitHub Pages under a sub-path.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+from collections import Counter
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import jinja2
+
+from ..diff import diff_models
+from ..model import Model, load_snapshot, snapshot_order
+from .labels import Formatter
+
+TEMPLATES = Path(__file__).parent / "templates"
+STATIC = Path(__file__).parent / "static"
+DEFAULT_LANG = "zh-hans"
+OTHER_LANG = "en"
+MANIFEST_NAME = ".build-manifest.json"
+
+# (url path, navigation label key, template)
+SECTIONS: List[Tuple[str, str, str]] = [
+    ("/units/", "nav_units", "units_index.html"),
+    ("/abilities/", "nav_abilities", "abilities_index.html"),
+    ("/status-effects/", "nav_status", "status_index.html"),
+    ("/damage-types/", "nav_damage", "damage_types.html"),
+    ("/encounters/", "nav_encounters", "encounters_index.html"),
+    ("/spawn-tables/", "nav_tables", "tables_index.html"),
+    ("/missions/", "nav_missions", "missions_index.html"),
+    ("/levels/", "nav_levels", "levels.html"),
+    ("/settings/", "nav_settings", "settings.html"),
+]
+KIND_LABEL_KEYS = {
+    "unit": "nav_units", "ability": "nav_abilities", "status": "nav_status", "encounter": "nav_encounters",
+    "spawn_table": "nav_tables", "mission": "nav_missions",
+}
+
+
+class OutputError(RuntimeError):
+    pass
+
+
+class SiteWriter:
+    """Writes the site into an output directory it owns, tracked by a manifest file.
+
+    Ownership is recorded before anything else is written, so a build that crashes half-way can never
+    leave a directory the next build refuses to touch. Rebuilding removes only what this tool wrote:
+    after a complete build, files the new build no longer produces; after a crashed one, every leftover.
+    """
+
+    def __init__(self, out_dir: Path):
+        self.out = out_dir
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.root = out_dir.resolve()
+        manifest = self.out / MANIFEST_NAME
+        self.previous_status: Optional[str] = None
+        if manifest.exists():
+            with open(manifest, encoding="utf-8") as f:
+                data = json.load(f)
+            self.previous = set(data.get("files") or [])
+            self.previous_status = data.get("status", "complete")  # "in-progress" means the last build crashed
+        else:
+            self.previous = set()
+            if any(p.name != ".git" for p in self.out.iterdir()):
+                raise OutputError(f"{self.out} is not empty and was not written by this tool; choose an empty --out")
+        self.written: set = set()
+        self.bytes = 0
+
+    def write(self, relative: str, content: Any) -> None:
+        path = self.out / relative
+        path.resolve().relative_to(self.root)  # never write outside the output directory
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = content if isinstance(content, bytes) else content.encode("utf-8")
+        with open(path, "wb") as f:
+            f.write(data)
+        self.written.add(relative.replace("\\", "/"))
+        self.bytes += len(data)
+
+    def begin(self) -> None:
+        """Claim the directory before the first page is written."""
+        with open(self.out / MANIFEST_NAME, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"status": "in-progress", "files": sorted(self.previous)}) + "\n")
+
+    def finish(self) -> int:
+        """Remove leftovers from the previous build, then record everything this build wrote."""
+        crashed = self.previous_status == "in-progress"
+        removed = 0
+        if crashed:  # the last run died mid-build and listed nothing reliable: sweep the whole directory
+            candidates = [p for p in self.out.rglob("*") if p.is_file()]
+        else:
+            candidates = [self.out / relative for relative in self.previous]
+        for path in sorted(candidates, key=lambda p: len(p.parts), reverse=True):
+            relative = path.relative_to(self.out).as_posix()
+            if relative in self.written or relative == MANIFEST_NAME or not path.is_file():
+                continue
+            path.unlink()
+            removed += 1
+            for parent in path.parents:  # drop directories this build left empty
+                if parent == self.out or any(parent.iterdir()):
+                    break
+                parent.rmdir()
+        with open(self.out / MANIFEST_NAME, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"status": "complete", "files": sorted(self.written)}, indent=1) + "\n")
+        return removed
+
+
+def slugify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "x"
+
+
+class SiteBuilder:
+    def __init__(self, model: Model, out_dir: Path, url_prefix: str, builds: List[Model]):
+        self.m = model
+        self.builds = builds
+        self.prefix = "/" + url_prefix.strip("/") if url_prefix.strip("/") else ""
+        self.writer = SiteWriter(out_dir)
+        self.env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(TEMPLATES)), autoescape=True,
+                                      trim_blocks=True, lstrip_blocks=True, undefined=jinja2.StrictUndefined)
+        from . import views  # noqa: E402 - local import avoids a cycle at module load
+        for name in ("rank_table", "mod_grid", "promotion_table", "weapon_view", "ability_view", "status_view",
+                     "encounter_groups", "army_units", "mission_objectives", "settings_rows", "interval_text",
+                     "diff_field_label", "diff_value"):
+            self.env.globals[name] = getattr(views, name)
+        self.formatters = {lang: Formatter(model, lang) for lang in (DEFAULT_LANG, OTHER_LANG)}
+        self.pages = 0
+        self.search: Dict[str, List[dict]] = {DEFAULT_LANG: [], OTHER_LANG: []}
+        self.group_slugs: Dict[str, str] = {}
+        used = set()
+        for name_key in sorted(model.encounter_groups):
+            slug = slugify(name_key.removesuffix("_name"))
+            while slug in used:
+                slug += "-x"
+            used.add(slug)
+            self.group_slugs[name_key] = slug
+
+    @property
+    def other(self) -> Dict[str, str]:
+        return {DEFAULT_LANG: OTHER_LANG, OTHER_LANG: DEFAULT_LANG}
+
+    # -- rendering ------------------------------------------------------------------------------
+    def page(self, lang: str, path: str, template: str, title: str, active: str, **extra: Any) -> None:
+        base = self.prefix + ("" if lang == DEFAULT_LANG else "/" + OTHER_LANG)
+        other_base = self.prefix + ("" if lang == OTHER_LANG else "/" + OTHER_LANG)
+        nav = [{"path": p, "key": key, "active": active == p} for p, key, _ in SECTIONS]
+        context = {
+            "m": self.m, "f": self.formatters[lang], "l": self.formatters[lang].l, "lang": lang,
+            "f_alt": self.formatters[self.other[lang]],
+            "base": base, "prefix": self.prefix, "switch": other_base + path, "path": path, "title": title, "nav": nav,
+            "slugs": self.group_slugs,
+            **extra,
+        }
+        html = self.env.get_template(template).render(**context)
+        relative = (path.lstrip("/") if lang == DEFAULT_LANG else OTHER_LANG + path) + "index.html"
+        self.writer.write(relative, html)
+        self.pages += 1
+
+    def entry(self, kind: str, path: str, ident: int, name_key: Optional[str]) -> None:
+        """Add an entity to both language indexes (called once per entity, in either language)."""
+        for lang, other in self.other.items():
+            here, there = self.formatters[lang], self.formatters[other]
+            title = {"unit": lambda: here.unit(ident), "ability": lambda: here.ability(ident),
+                     "status": lambda: here.status(ident), "spawn_table": lambda: here.l("nav_tables") + f" #{ident}",
+                     "mission": lambda: here.mission_title(ident)}
+            alt = {"unit": lambda: there.unit(ident), "ability": lambda: there.ability(ident),
+                   "status": lambda: there.status(ident), "spawn_table": lambda: there.l("nav_tables") + f" #{ident}",
+                   "mission": lambda: there.mission_title(ident)}
+            self.search[lang].append({"k": kind, "u": path, "i": ident,
+                                      "t": title[kind]() if kind in title else here.t(name_key),
+                                      "a": alt[kind]() if kind in alt else there.t(name_key)})
+
+    def changelog(self) -> List[dict]:
+        """Differences between each pair of consecutive builds, newest first."""
+        pairs = []
+        for older, newer in zip(self.builds, self.builds[1:]):
+            changes = diff_models(older, newer)
+            pairs.append({"older": older.meta["build_id"], "newer": newer.meta["build_id"], "changes": changes,
+                          "by_kind": dict(sorted(Counter(c["kind"] for c in changes).items()))})
+        return pairs[::-1]
+
+    # -- pages ----------------------------------------------------------------------------------
+    def build(self) -> Dict[str, Any]:
+        m = self.m
+        self.writer.begin()
+        diffs = self.changelog() if len(self.builds) > 1 else []
+        for lang in (DEFAULT_LANG, OTHER_LANG):
+            f = self.formatters[lang]
+            register = lang == DEFAULT_LANG  # every entity goes into both search indexes exactly once
+            self.page(lang, "/", "home.html", f.l("site_title"), "/")
+            for path, key, template in SECTIONS:
+                self.page(lang, path, template, f.l(key), path)
+            self.page(lang, "/changelog/", "changelog.html", f.l("nav_changelog"), "/changelog/", diffs=diffs,
+                      builds=[b.meta for b in self.builds][::-1])
+            self.page(lang, "/about/", "about.html", f.l("nav_about"), "/about/")
+            self.page(lang, "/search/", "search.html", f.l("search_placeholder"), "/search/")
+
+            for unit in sorted(m.units.values(), key=lambda u: u.id):
+                path = f"/units/{unit.id}/"
+                self.page(lang, path, "unit.html", f.unit(unit.id), "/units/", unit=unit)
+                if register:
+                    self.entry("unit", path, unit.id, unit.name_key)
+            for ability in sorted(m.abilities.values(), key=lambda a: a.id):
+                path = f"/abilities/{ability.id}/"
+                self.page(lang, path, "ability.html", f.ability(ability.id), "/abilities/", ability=ability)
+                if register:
+                    self.entry("ability", path, ability.id, ability.name_key)
+            for status in sorted(m.status_effects.values(), key=lambda s: s.id):
+                path = f"/status-effects/{status.id}/"
+                self.page(lang, path, "status.html", f.status(status.id), "/status-effects/", status=status)
+                if register:
+                    self.entry("status", path, status.id, None)
+            for name_key, army_ids in sorted(m.encounter_groups.items(), key=lambda kv: f.t(kv[0])):
+                path = f"/encounters/{self.group_slugs[name_key]}/"
+                self.page(lang, path, "encounter.html", f.t(name_key), "/encounters/", name_key=name_key,
+                          army_ids=sorted(army_ids))
+                if register:
+                    self.entry("encounter", path, min(army_ids), name_key)
+            for table_id in sorted(m.spawn_tables):
+                path = f"/spawn-tables/{table_id}/"
+                self.page(lang, path, "table.html", f.l("nav_tables") + f" #{table_id}", "/spawn-tables/", table_id=table_id)
+                if register:
+                    self.entry("spawn_table", path, table_id, None)
+            for mission in sorted(m.missions.values(), key=lambda x: x.id):
+                path = f"/missions/{mission.id}/"
+                self.page(lang, path, "mission.html", f.mission_title(mission.id), "/missions/", mission=mission)
+                if register:
+                    self.entry("mission", path, mission.id, mission.title_key)
+
+        for lang in (DEFAULT_LANG, OTHER_LANG):
+            payload = {"entries": sorted(self.search[lang], key=lambda e: (e["k"], e["i"]))}
+            self.writer.write("search-index.json" if lang == DEFAULT_LANG else f"{OTHER_LANG}/search-index.json",
+                              json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+        for static in sorted(STATIC.iterdir()):
+            self.writer.write(static.name, static.read_bytes())
+        removed = self.writer.finish()
+        return {"pages": self.pages, "bytes": self.writer.bytes, "removed_stale": removed,
+                "search_entries": {lang: len(entries) for lang, entries in self.search.items()}}
+
+
+def build_site(snapshot_dir: Path, out_dir: Path, url_prefix: str = "", builds_root: Optional[Path] = None) -> Dict[str, Any]:
+    """Generate the site for ``snapshot_dir``; ``builds_root`` (default: its parent) supplies older builds for the diff page."""
+    snapshot_dir = Path(snapshot_dir)
+    model = Model(load_snapshot(snapshot_dir))
+    root = builds_root or snapshot_dir.parent
+    builds = []
+    for candidate in sorted((p for p in root.iterdir() if (p / "meta.json").is_file()), key=snapshot_order):
+        if candidate == snapshot_dir:
+            builds.append(model)
+        else:
+            try:
+                builds.append(Model(load_snapshot(candidate)))
+            except Exception:  # an unreadable older snapshot must not block the current site
+                continue
+    return SiteBuilder(model, out_dir, url_prefix, builds).build()

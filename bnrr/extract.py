@@ -15,11 +15,13 @@ from . import gamefiles
 from .gamefiles import GameFiles, GameNotFoundError
 from .metadata import Metadata
 
-EXTRACTOR_VERSION = 1
+EXTRACTOR_VERSION = 4
 GAME_NAMESPACES = ("MadronaGames.BattleNations",)
 # Assets whose strings are presentation only (animation/sound/dialogue tables); they add thousands
 # of dialogue lines without anything the database shows.
 KEY_SCAN_EXCLUDES = frozenset({"dialogues", "animation_file_map", "damage_anim_config"})
+# UI strings the site uses as labels although no config carries them verbatim: the game's own names.
+EXTRA_KEYS = ("accuracy", "armor", "bravery", "critical", "defense", "dodge", "power", "skillpoints", "depthcharge")
 
 
 def dump_json(path: Path, obj: Any) -> None:
@@ -30,10 +32,12 @@ def dump_json(path: Path, obj: Any) -> None:
 
 
 def _string_values(value: Any) -> Iterator[str]:
+    """Every string in a config, dict keys included: damage types and resources appear as keys."""
     if isinstance(value, str):
         yield value
     elif isinstance(value, dict):
-        for item in value.values():
+        for key, item in value.items():
+            yield key
             yield from _string_values(item)
     elif isinstance(value, list):
         for item in value:
@@ -41,8 +45,8 @@ def _string_values(value: Any) -> Iterator[str]:
 
 
 def referenced_keys(configs: List[tuple], known: Set[str]) -> List[str]:
-    """Localization keys used as values by the scanned configs."""
-    used = set()
+    """Localization keys used as values by the scanned configs, plus the site's label allowlist."""
+    used = set(EXTRA_KEYS) & known
     for name, raw in configs:
         if name in KEY_SCAN_EXCLUDES:
             continue

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ l('nav_status') }}{% endblock %}
+{% block content %}
+{% set type_options = [] %}
+{% for name, value in m.status_types|dictsort %}{% if value %}{% set _ = type_options.append((value, f.status_type(value))) %}{% endif %}{% endfor %}
+<h1>{{ l('nav_status') }} <span class="muted">{{ m.status_effects|length }}</span></h1>
+{{ mac.filters('tbl-status', [('text', none), ('type', type_options)]) }}
+<div class="table-wrap">
+<table id="tbl-status" class="data filterable">
+  <thead><tr>
+    <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('status_family') }}</th><th scope="col">{{ l('col_type') }}</th>
+    <th scope="col">{{ l('col_duration') }}</th><th scope="col">{{ l('col_applied_by') }}</th>
+    <th scope="col">{{ l('stat_immunities') }}</th><th scope="col">{{ l('col_id') }}</th>
+  </tr></thead>
+  <tbody>
+  {% for s in m.status_effects.values()|sort(attribute='id') %}
+    {% set family = m.families.get(s.config.family) %}
+    {% set effects = [] %}
+    {% if s.config.get('stun_block_action') %}{% set _ = effects.append(f.l('status_block_action')) %}{% endif %}
+    {% if s.config.get('stun_block_movement') %}{% set _ = effects.append(f.l('status_block_move')) %}{% endif %}
+    <tr data-text="{{ (f.status(s.id) ~ ' #' ~ s.id)|lower }}" data-type="{{ s.config.status_effect_type }}">
+      <th scope="row"><a href="{{ base }}/status-effects/{{ s.id }}/">{{ f.status(s.id) }}</a>
+        {% if effects %}<span class="muted"> · {{ effects|join(' · ') }}</span>{% endif %}</th>
+      <td>{% if family %}<span class="swatch" style="--sw: #{{ family.color_hex }}"></span>{{ family.display_name }}{% endif %}</td>
+      <td>{{ f.status_type(s.config.status_effect_type) }}</td>
+      <td class="num">{{ s.config.duration }}</td>
+      <td class="num">{{ s.applier_ids|length }}</td>
+      <td class="num">{{ s.immune_unit_ids|length }}</td>
+      <td class="num">{{ s.id }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

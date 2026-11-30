@@ -1,0 +1,602 @@
+"""UI strings, field labels and value formatting for the generated site.
+
+Names in the data (units, abilities, classes, resources, ...) come from the game's own localization
+tables through the model. The strings here are only the site's own chrome and the labels of raw
+config fields, written for the two site languages.
+"""
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+
+from ..model import Model
+
+LANG_CODE = {"zh-hans": "zh-Hans", "en": "en"}
+
+UI: Dict[str, Dict[str, str]] = {
+    "site_title": {"zh-hans": "Battle Nations 资料库", "en": "Battle Nations Database"},
+    "site_tagline": {
+        "zh-hans": "由游戏客户端文件自动生成的非官方资料库",
+        "en": "Unofficial reference generated from the game's client files",
+    },
+    "nav_home": {"zh-hans": "首页", "en": "Home"},
+    "nav_units": {"zh-hans": "兵种", "en": "Units"},
+    "nav_abilities": {"zh-hans": "技能", "en": "Abilities"},
+    "nav_status": {"zh-hans": "状态效果", "en": "Status effects"},
+    "nav_damage": {"zh-hans": "伤害类型", "en": "Damage types"},
+    "nav_encounters": {"zh-hans": "遭遇战", "en": "Encounters"},
+    "nav_tables": {"zh-hans": "刷新表", "en": "Spawn tables"},
+    "nav_levels": {"zh-hans": "玩家等级", "en": "Player levels"},
+    "nav_missions": {"zh-hans": "任务", "en": "Missions"},
+    "nav_settings": {"zh-hans": "全局参数", "en": "Global settings"},
+    "nav_changelog": {"zh-hans": "版本对比", "en": "Version diff"},
+    "nav_about": {"zh-hans": "关于", "en": "About"},
+    "search_placeholder": {"zh-hans": "搜索名称或编号…", "en": "Search names or ids…"},
+    "search_none": {"zh-hans": "没有匹配的结果", "en": "No matches"},
+    "search_more": {"zh-hans": "查看全部结果", "en": "Show all results"},
+    "search_results_for": {"zh-hans": "“{q}”的搜索结果", "en": "Results for “{q}”"},
+    "switch_lang": {"zh-hans": "English", "en": "简体中文"},
+    "filter_placeholder": {"zh-hans": "筛选…", "en": "Filter…"},
+    "filter_all": {"zh-hans": "全部", "en": "All"},
+    "rows_shown": {"zh-hans": "显示 {n} / {total} 行", "en": "Showing {n} of {total}"},
+    "col_name": {"zh-hans": "名称", "en": "Name"},
+    "col_id": {"zh-hans": "编号", "en": "Id"},
+    "col_class": {"zh-hans": "类别", "en": "Class"},
+    "col_side": {"zh-hans": "阵营", "en": "Side"},
+    "col_ranks": {"zh-hans": "阶数", "en": "Ranks"},
+    "col_tags": {"zh-hans": "标签", "en": "Tags"},
+    "col_level": {"zh-hans": "等级", "en": "Level"},
+    "col_value": {"zh-hans": "数值", "en": "Value"},
+    "col_field": {"zh-hans": "字段", "en": "Field"},
+    "col_count": {"zh-hans": "数量", "en": "Count"},
+    "col_type": {"zh-hans": "类型", "en": "Type"},
+    "col_duration": {"zh-hans": "持续回合", "en": "Duration"},
+    "col_damage_type": {"zh-hans": "伤害类型", "en": "Damage type"},
+    "col_attack": {"zh-hans": "攻击力", "en": "Attack"},
+    "col_range": {"zh-hans": "射程", "en": "Range"},
+    "col_cooldown": {"zh-hans": "冷却", "en": "Cooldown"},
+    "col_status": {"zh-hans": "附加状态", "en": "Status effects"},
+    "col_used_by": {"zh-hans": "使用单位", "en": "Used by"},
+    "col_applied_by": {"zh-hans": "施加技能", "en": "Applied by"},
+    "col_variants": {"zh-hans": "变体数", "en": "Variants"},
+    "col_placements": {"zh-hans": "出现方式", "en": "Placement"},
+    "col_tables": {"zh-hans": "刷新表", "en": "Spawn tables"},
+    "col_missions": {"zh-hans": "关联任务", "en": "Missions"},
+    "col_enemies": {"zh-hans": "敌方编成", "en": "Enemy units"},
+    "col_rewards": {"zh-hans": "固定奖励", "en": "Fixed rewards"},
+    "col_unit": {"zh-hans": "单位", "en": "Unit"},
+    "col_requirement": {"zh-hans": "条件", "en": "Requirement"},
+    "col_time": {"zh-hans": "时间", "en": "Time"},
+    "col_cost": {"zh-hans": "费用", "en": "Cost"},
+    "col_bonus": {"zh-hans": "加成", "en": "Bonus"},
+    "col_chance": {"zh-hans": "概率", "en": "Chance"},
+    "side_Player": {"zh-hans": "玩家", "en": "Player"},
+    "side_Hostile": {"zh-hans": "敌对", "en": "Hostile"},
+    "side_Neutral": {"zh-hans": "中立", "en": "Neutral"},
+    "side_Hero": {"zh-hans": "英雄", "en": "Hero"},
+    "side_Villain": {"zh-hans": "反派", "en": "Villain"},
+    "side_Test": {"zh-hans": "测试", "en": "Test"},
+    "def_style_Passive": {"zh-hans": "被动", "en": "Passive"},
+    "def_style_Active": {"zh-hans": "主动", "en": "Active"},
+    "def_style_None": {"zh-hans": "无", "en": "—"},
+    "weapon_type_Primary": {"zh-hans": "主武器", "en": "Primary"},
+    "weapon_type_Secondary": {"zh-hans": "副武器", "en": "Secondary"},
+    "weapon_type_Special": {"zh-hans": "特殊", "en": "Special"},
+    "weapon_type_Melee": {"zh-hans": "近战", "en": "Melee"},
+    "status_type_Dot": {"zh-hans": "持续伤害", "en": "Damage over time"},
+    "status_type_Stun": {"zh-hans": "控制", "en": "Control"},
+    "placement_random": {"zh-hans": "随机出现", "en": "Random"},
+    "placement_location": {"zh-hans": "固定地点", "en": "Fixed location"},
+    "placement_building": {"zh-hans": "由建筑生成", "en": "From building"},
+    "dir_Front": {"zh-hans": "正面", "en": "Front"},
+    "dir_Back": {"zh-hans": "背面", "en": "Back"},
+    "stat_hp": {"zh-hans": "生命值", "en": "HP"},
+    "stat_armor_hp": {"zh-hans": "护甲值", "en": "Armor"},
+    "stat_pv": {"zh-hans": "PV", "en": "PV"},
+    "stat_ability_slots": {"zh-hans": "技能槽", "en": "Ability slots"},
+    "stat_armor_def_style": {"zh-hans": "防御方式", "en": "Defense style"},
+    "stat_blocking": {"zh-hans": "阻挡", "en": "Blocking"},
+    "stat_level_cutoff": {"zh-hans": "晋升所需 SP", "en": "SP to rank up"},
+    "stat_level_up_cost": {"zh-hans": "晋升费用", "en": "Rank-up cost"},
+    "stat_level_up_time": {"zh-hans": "晋升时间", "en": "Rank-up time"},
+    "stat_level_up_rewards": {"zh-hans": "晋升奖励", "en": "Rank-up reward"},
+    "stat_rewards": {"zh-hans": "击杀奖励", "en": "Kill rewards"},
+    "stat_min_drop_level": {"zh-hans": "最低掉落玩家等级", "en": "Min drop player level"},
+    "stat_prereqs_for_level": {"zh-hans": "前置条件", "en": "Prerequisites"},
+    "stat_immunities": {"zh-hans": "状态免疫", "en": "Status immunities"},
+    "unit_ranks_title": {"zh-hans": "属性（按军阶）", "en": "Stats by rank"},
+    "unit_pvp_ranks_title": {"zh-hans": "PvP 属性", "en": "PvP stats"},
+    "unit_mods_title": {"zh-hans": "伤害倍率", "en": "Damage modifiers"},
+    "unit_mods_dealt": {"zh-hans": "造成的伤害", "en": "Damage dealt"},
+    "unit_mods_taken": {"zh-hans": "受到的伤害", "en": "Damage taken"},
+    "unit_mods_note": {
+        "zh-hans": "数值为倍率：1.0 为标准，低于 1 为减免，高于 1 为易伤。来自单位配置的 damage_mods / armor_damage_mods 字段。",
+        "en": "Values are multipliers: 1.0 is normal, below 1 is resistance, above 1 is vulnerability. From the unit config's damage_mods / armor_damage_mods.",
+    },
+    "unit_mods_same_ranks": {"zh-hans": "所有军阶相同", "en": "Same at every rank"},
+    "unit_promotion_title": {"zh-hans": "晋升", "en": "Rank-up"},
+    "unit_weapons_title": {"zh-hans": "武器与技能", "en": "Weapons and abilities"},
+    "unit_obtain_title": {"zh-hans": "获得与治疗", "en": "Obtaining and healing"},
+    "unit_build_time": {"zh-hans": "训练时间", "en": "Training time"},
+    "unit_building_level": {"zh-hans": "所需建筑等级", "en": "Required building level"},
+    "unit_heal_cost": {"zh-hans": "治疗费用", "en": "Healing cost"},
+    "unit_heal_time": {"zh-hans": "治疗时间", "en": "Healing time"},
+    "unit_encounters_title": {"zh-hans": "出现于遭遇战", "en": "Appears in encounters"},
+    "unit_missions_title": {"zh-hans": "作为任务奖励", "en": "Granted by missions"},
+    "unit_other_title": {"zh-hans": "其他配置", "en": "Other config"},
+    "unit_death_spawn": {"zh-hans": "死亡时生成", "en": "Spawns on death"},
+    "unit_transformation": {"zh-hans": "转化表", "en": "Transformation table"},
+    "unit_unlock": {"zh-hans": "解锁条件", "en": "Unlock"},
+    "none": {"zh-hans": "无", "en": "—"},
+    "not_applicable": {"zh-hans": "—", "en": "—"},
+    "ability_stats_title": {"zh-hans": "技能参数", "en": "Ability stats"},
+    "ability_target_area": {"zh-hans": "目标范围", "en": "Target area"},
+    "ability_damage_area": {"zh-hans": "伤害分布", "en": "Damage distribution"},
+    "ability_area_note": {
+        "zh-hans": "以目标格为中心的相对位置。单元格内为 damage_percent；带 weight 的为随机落点的权重。",
+        "en": "Positions relative to the target tile. Cells show damage_percent; cells with a weight are random drop positions.",
+    },
+    "ability_raw_title": {"zh-hans": "其他原始参数", "en": "Other raw parameters"},
+    "ability_unlock_title": {"zh-hans": "解锁条件（按单位）", "en": "Unlock requirements (by unit)"},
+    "ability_users_title": {"zh-hans": "使用该技能的单位", "en": "Units using this ability"},
+    "crit_vs_tags": {"zh-hans": "对以下标签的目标额外暴击", "en": "Extra crit chance against tagged targets"},
+    "target_tags": {"zh-hans": "限定目标标签", "en": "Restricted to target tags"},
+    "status_family": {"zh-hans": "状态族", "en": "Family"},
+    "status_params_title": {"zh-hans": "配置参数", "en": "Config parameters"},
+    "status_immunities_title": {"zh-hans": "免疫该状态的单位", "en": "Units immune to this status"},
+    "status_appliers_title": {"zh-hans": "施加该状态的技能", "en": "Abilities applying this status"},
+    "status_block_action": {"zh-hans": "不能行动", "en": "Cannot act"},
+    "status_block_move": {"zh-hans": "不能移动", "en": "Cannot move"},
+    "status_damage_break": {"zh-hans": "受到伤害后解除", "en": "Breaks on damage"},
+    "status_damage_mods": {"zh-hans": "期间受到的伤害倍率（对生命值 / 对护甲）", "en": "Damage taken while active (to HP / to armor)"},
+    "status_dot_damage_type": {"zh-hans": "持续伤害类型", "en": "Damage type of the ticks"},
+    "damage_matrix_title": {"zh-hans": "类别受击倍率表", "en": "Damage modifiers by unit class"},
+    "damage_list_title": {"zh-hans": "全部伤害类型", "en": "All damage types"},
+    "damage_matrix_note": {
+        "zh-hans": "来自 battle_config 的 classes.class_types[].damage_mods。技能的伤害类型只会取穿甲到深水炸弹七种；表中出现的近战、抛射、炮弹没有任何技能直接使用，其生效方式无法仅从数据确定。",
+        "en": "From battle_config classes.class_types[].damage_mods. Abilities only use the seven types from Piercing to Depth Charge; Melee, Projectile and Shell appear here but are not used by any ability, and how they apply cannot be determined from the data alone.",
+    },
+    "damage_cutoffs": {"zh-hans": "克制 / 被克标记阈值", "en": "Good-versus / weak-versus thresholds"},
+    "damage_no_name": {"zh-hans": "（游戏内无显示名）", "en": "(no display name in game)"},
+    "encounter_title": {"zh-hans": "遭遇战", "en": "Encounters"},
+    "encounter_variants_title": {"zh-hans": "变体", "en": "Variants"},
+    "encounter_level": {"zh-hans": "遭遇等级", "en": "Encounter level"},
+    "encounter_attacker_slots": {"zh-hans": "进攻方可用格位", "en": "Attacker slots"},
+    "encounter_regen": {"zh-hans": "可重复挑战", "en": "Regenerates"},
+    "encounter_no_regen": {"zh-hans": "不可重复", "en": "Does not regenerate"},
+    "encounter_player_units": {"zh-hans": "预置己方单位", "en": "Pre-placed player units"},
+    "encounter_env_status": {"zh-hans": "环境状态效果", "en": "Environmental status effect"},
+    "encounter_ai": {"zh-hans": "敌方 AI 类型", "en": "Enemy AI type"},
+    "encounter_size": {"zh-hans": "区域尺寸", "en": "Area size"},
+    "encounter_tables_title": {"zh-hans": "所属刷新表", "en": "Spawn tables"},
+    "encounter_missions_title": {"zh-hans": "需要该遭遇的任务目标", "en": "Mission objectives requiring this encounter"},
+    "encounter_count": {"zh-hans": "次数", "en": "Count"},
+    "encounter_show_units": {"zh-hans": "展开编成", "en": "Show units"},
+    "table_levels": {"zh-hans": "适用玩家等级", "en": "Player levels"},
+    "table_max": {"zh-hans": "同时存在上限", "en": "Max concurrent"},
+    "table_interval": {"zh-hans": "刷新间隔（分钟）", "en": "Spawn interval (minutes)"},
+    "table_prereqs": {"zh-hans": "前置条件", "en": "Prerequisites"},
+    "table_tag": {"zh-hans": "标签", "en": "Tag"},
+    "table_npc": {"zh-hans": "NPC 编号", "en": "NPC ids"},
+    "table_note": {
+        "zh-hans": "spawn_percent 为配置原值。同一张表内的数值合计并不等于 100，因此这里不把它换算成概率。",
+        "en": "spawn_percent is the raw config value. Values in one table do not add up to 100, so they are not presented as probabilities.",
+    },
+    "level_xp": {"zh-hans": "升至下一级所需经验", "en": "XP to next level"},
+    "level_population": {"zh-hans": "人口上限", "en": "Population limit"},
+    "level_encounters": {"zh-hans": "主城遭遇数上限（最小–最大）", "en": "Main land encounter limit (min–max)"},
+    "level_attack_zones": {"zh-hans": "可攻击区域数", "en": "Attack zones"},
+    "level_awards": {"zh-hans": "升级奖励", "en": "Level-up awards"},
+    "settings_title": {"zh-hans": "战斗与遭遇的全局参数", "en": "Global battle and encounter settings"},
+    "settings_note": {"zh-hans": "来自 battle_config.settings 的原始键值。", "en": "Raw keys from battle_config.settings."},
+    "settings_zones": {"zh-hans": "攻击区域类型", "en": "Attack zone types"},
+    "settings_tag_meta": {"zh-hans": "单位标签元数据", "en": "Unit tag metadata"},
+    "settings_tag_deploy": {"zh-hans": "每次战斗部署上限", "en": "Per-battle deploy limit"},
+    "settings_tag_ui": {"zh-hans": "界面中显示", "en": "Shown in UI"},
+    "yes": {"zh-hans": "是", "en": "Yes"},
+    "no": {"zh-hans": "否", "en": "No"},
+    "mission_objectives": {"zh-hans": "任务目标", "en": "Objectives"},
+    "mission_giver": {"zh-hans": "发布者", "en": "Given by"},
+    "mission_rewards": {"zh-hans": "任务奖励", "en": "Rewards"},
+    "mission_requires": {"zh-hans": "完成条件", "en": "Completion requirement"},
+    "changelog_title": {"zh-hans": "版本对比", "en": "Version diff"},
+    "changelog_single": {
+        "zh-hans": "目前只有一个快照（{build}），没有更早的版本可以比较。游戏更新后重新提取并构建，这里会列出所有数值变化。",
+        "en": "There is only one snapshot ({build}) so far, so there is nothing to compare yet. After the game updates, extract and build again and every numeric change will be listed here.",
+    },
+    "changelog_empty": {"zh-hans": "两个版本之间没有检测到数值变化。", "en": "No numeric changes between these builds."},
+    "changelog_added": {"zh-hans": "新增", "en": "Added"},
+    "changelog_removed": {"zh-hans": "移除", "en": "Removed"},
+    "changelog_old": {"zh-hans": "旧值", "en": "Old"},
+    "changelog_new": {"zh-hans": "新值", "en": "New"},
+    "kind_unit": {"zh-hans": "兵种", "en": "Unit"},
+    "kind_ability": {"zh-hans": "技能", "en": "Ability"},
+    "kind_status_effect": {"zh-hans": "状态效果", "en": "Status effect"},
+    "kind_class": {"zh-hans": "类别", "en": "Class"},
+    "kind_setting": {"zh-hans": "全局参数", "en": "Setting"},
+    "kind_level": {"zh-hans": "玩家等级", "en": "Player level"},
+    "kind_spawn_table": {"zh-hans": "刷新表", "en": "Spawn table"},
+    "kind_encounter": {"zh-hans": "遭遇战", "en": "Encounter"},
+    "about_title": {"zh-hans": "关于本站", "en": "About this site"},
+    "about_data_title": {"zh-hans": "数据范围", "en": "What is covered"},
+    "about_data_text": {
+        "zh-hans": "兵种各阶属性与技能、状态效果、单位类别的受击倍率、遭遇战编成与固定奖励、刷新表、任务目标与奖励、玩家等级，以及战斗的全局参数。",
+        "en": "Unit stats and abilities by rank, status effects, damage modifiers by unit class, encounter compositions and fixed rewards, spawn tables, mission objectives and rewards, player levels, and global battle settings.",
+    },
+    "about_method_title": {"zh-hans": "生成方式", "en": "How it is made"},
+    "about_method_text": {
+        "zh-hans": "提取器只读地读取本机安装的游戏客户端文件，按游戏版本归档为数据快照；网站由快照确定性生成，同一份快照总是得到相同的页面。游戏更新后重新提取并构建，版本对比页会列出所有数值变化。",
+        "en": "An extractor reads the locally installed game client (read-only) and archives a data snapshot per game version. The site is generated deterministically from a snapshot, so the same snapshot always yields the same pages. After a game update, extract and build again and the version diff page lists every numeric change.",
+    },
+    "about_limits_title": {"zh-hans": "已知边界", "en": "Known limits"},
+    "about_limits_text": {
+        "zh-hans": "配置文件里没有的内容不会出现在这里：伤害公式的运算顺序、服务端结算的掉落概率、单位的长篇描述文本都不在客户端配置中。少数枚举成员在游戏内没有显示名，本站用自己的标签标注并在页面上说明。带“配置值”字样的字段含义无法仅从数据确定，只呈现原始数值。",
+        "en": "Anything absent from the config files is absent here: the order of operations in the damage formula, drop probabilities settled by the server, and long unit descriptions are not in the client configs. A few enum members have no display name in the game; the site labels them itself and says so on the page. Fields marked as config values cannot be interpreted from the data alone and are shown raw.",
+    },
+    "about_unofficial_title": {"zh-hans": "非官方", "en": "Unofficial"},
+    "about_unofficial_text": {
+        "zh-hans": "本站与 Madrona Games 无关，未获其认可。游戏数据的权利归其各自所有者。",
+        "en": "This site is not affiliated with or endorsed by Madrona Games. Rights in the game data belong to their respective owners.",
+    },
+    "footer_disclaimer": {
+        "zh-hans": "非官方资料库，与 Madrona Games 无关。Battle Nations 为其各自所有者的商标。",
+        "en": "Unofficial reference, not affiliated with Madrona Games. Battle Nations is a trademark of its respective owner.",
+    },
+    "footer_build": {"zh-hans": "游戏版本", "en": "Game version"},
+    "home_units": {"zh-hans": "兵种", "en": "Units"},
+    "home_units_text": {"zh-hans": "各军阶属性、伤害倍率、晋升费用、武器与技能", "en": "Stats by rank, damage modifiers, rank-up costs, weapons and abilities"},
+    "home_abilities": {"zh-hans": "技能", "en": "Abilities"},
+    "home_abilities_text": {"zh-hans": "伤害类型、射程、冷却、作用范围与附加状态", "en": "Damage type, range, cooldown, area of effect and status effects"},
+    "home_status": {"zh-hans": "状态效果", "en": "Status effects"},
+    "home_status_text": {"zh-hans": "持续回合、控制效果与伤害倍率参数", "en": "Duration, control effects and damage multiplier parameters"},
+    "home_damage": {"zh-hans": "伤害类型", "en": "Damage types"},
+    "home_damage_text": {"zh-hans": "各类别对每种伤害类型的受击倍率", "en": "Damage taken by unit class and damage type"},
+    "home_encounters": {"zh-hans": "遭遇战", "en": "Encounters"},
+    "home_encounters_text": {"zh-hans": "敌方编成、等级、固定奖励与关联任务", "en": "Enemy composition, level, fixed rewards and related missions"},
+    "home_tables": {"zh-hans": "刷新表", "en": "Spawn tables"},
+    "home_tables_text": {"zh-hans": "各等级段的遭遇构成、刷新间隔与同时上限", "en": "Encounter mix by player level, spawn interval and concurrency"},
+    "home_levels": {"zh-hans": "玩家等级", "en": "Player levels"},
+    "home_levels_text": {"zh-hans": "经验、人口上限、遭遇数上限与奖励", "en": "XP, population, encounter limits and awards"},
+    "home_settings": {"zh-hans": "全局参数", "en": "Global settings"},
+    "home_settings_text": {"zh-hans": "拾取冷却、遭遇存活时间、PvP 规则等", "en": "Loot cooldown, encounter lifetime, PvP rules and more"},
+    "home_missions": {"zh-hans": "任务", "en": "Missions"},
+    "home_missions_text": {"zh-hans": "目标、完成条件与奖励", "en": "Objectives, completion requirements and rewards"},
+    "home_source_title": {"zh-hans": "数据来源", "en": "Data source"},
+    "home_source_text": {
+        "zh-hans": "全部内容由本机安装的游戏客户端文件提取：配置表、本地化文本与代码中的枚举。不含任何来自 wiki 或其他网站的资料。",
+        "en": "Everything is extracted from the locally installed game client: config tables, localized text and code enums. No wiki or other website is used as a source.",
+    },
+    "kind_units": {"zh-hans": "兵种", "en": "unit"},
+    "kind_abilities": {"zh-hans": "技能", "en": "ability"},
+    "kind_status": {"zh-hans": "状态效果", "en": "status effect"},
+    "kind_encounters": {"zh-hans": "遭遇战", "en": "encounter"},
+    "kind_spawn_tables": {"zh-hans": "刷新表", "en": "spawn table"},
+    "kind_missions": {"zh-hans": "任务", "en": "mission"},
+}
+
+# Display names of UnitTag enum members where the game ships no string for the tag.
+TAG_LABELS: Dict[str, Dict[str, str]] = {
+    "None": {"zh-hans": "无", "en": "None"},
+    "SeaDefense": {"zh-hans": "海上防御", "en": "Sea defense"},
+    "Legend": {"zh-hans": "传奇", "en": "Legend"},
+    "Artillery": {"zh-hans": "火炮", "en": "Artillery"},
+    "Bigfoot": {"zh-hans": "大脚野人", "en": "Bigfoot"},
+    "Vrb": {"zh-hans": "VRB", "en": "VRB"},
+    "Soldier": {"zh-hans": "士兵", "en": "Soldier"},
+    "MechArtillery": {"zh-hans": "机械火炮", "en": "Mech artillery"},
+    "Sub": {"zh-hans": "潜艇", "en": "Sub"},
+    "Lta": {"zh-hans": "LTA", "en": "LTA"},
+    "Ani": {"zh-hans": "动物", "en": "Animal"},
+    "Vehicle": {"zh-hans": "车辆", "en": "Vehicle"},
+    "Hunter": {"zh-hans": "猎手", "en": "Hunter"},
+    "Submersible": {"zh-hans": "潜航", "en": "Submersible"},
+    "Ancient": {"zh-hans": "远古", "en": "Ancient"},
+    "Sea": {"zh-hans": "海上", "en": "Sea"},
+    "Srb": {"zh-hans": "SRB", "en": "SRB"},
+    "Battleship": {"zh-hans": "战列舰", "en": "Battleship"},
+    "Defense": {"zh-hans": "防御物", "en": "Defense"},
+    "Sol": {"zh-hans": "SOL", "en": "SOL"},
+    "Tank": {"zh-hans": "坦克", "en": "Tank"},
+    "Sealife": {"zh-hans": "海洋生物", "en": "Sea life"},
+    "Grouper": {"zh-hans": "石斑鱼", "en": "Grouper"},
+    "Helicopter": {"zh-hans": "直升机", "en": "Helicopter"},
+    "Ground": {"zh-hans": "地面", "en": "Ground"},
+    "FlyingCritter": {"zh-hans": "飞行生物", "en": "Flying critter"},
+    "Metal": {"zh-hans": "金属", "en": "Metal"},
+    "Ignorable": {"zh-hans": "可忽略", "en": "Ignorable"},
+    "Crossover2": {"zh-hans": "联动 2", "en": "Crossover 2"},
+    "Ship": {"zh-hans": "舰船", "en": "Ship"},
+    "I17Ancient": {"zh-hans": "I17 远古", "en": "I17 Ancient"},
+    "Wimp": {"zh-hans": "Wimp", "en": "Wimp"},
+    "Fast": {"zh-hans": "快速", "en": "Fast"},
+    "Zombie": {"zh-hans": "僵尸", "en": "Zombie"},
+    "Spiderwasp": {"zh-hans": "蜘蛛蜂", "en": "Spiderwasp"},
+    "Inf": {"zh-hans": "感染者", "en": "Infected"},
+    "Fighter": {"zh-hans": "战斗机", "en": "Fighter"},
+    "Destroyer": {"zh-hans": "驱逐舰", "en": "Destroyer"},
+    "Critter": {"zh-hans": "动物", "en": "Critter"},
+    "Air": {"zh-hans": "空中", "en": "Air"},
+    "Unicorn": {"zh-hans": "独角兽", "en": "Unicorn"},
+    "Civilian": {"zh-hans": "平民", "en": "Civilian"},
+    "ZombieCandidate": {"zh-hans": "僵尸候选", "en": "Zombie candidate"},
+    "Airc": {"zh-hans": "飞行器", "en": "Aircraft"},
+    "Veh": {"zh-hans": "载具", "en": "Vehicle"},
+    "MissileStrike": {"zh-hans": "导弹打击", "en": "Missile strike"},
+    "Sniper": {"zh-hans": "狙击", "en": "Sniper"},
+    "Gunboat": {"zh-hans": "炮艇", "en": "Gunboat"},
+    "Crossover": {"zh-hans": "联动", "en": "Crossover"},
+    "Hospital": {"zh-hans": "医院", "en": "Hospital"},
+    "Personnel": {"zh-hans": "人员", "en": "Personnel"},
+    "Unit": {"zh-hans": "单位", "en": "Unit"},
+    "Aircraft": {"zh-hans": "飞机", "en": "Aircraft"},
+    "Drone": {"zh-hans": "无人机", "en": "Drone"},
+    "Bomber": {"zh-hans": "轰炸机", "en": "Bomber"},
+    "Structure": {"zh-hans": "建筑", "en": "Structure"},
+    "SeaStructure": {"zh-hans": "海上建筑", "en": "Sea structure"},
+    "NonCom": {"zh-hans": "非战斗", "en": "Non-combat"},
+    "Wall": {"zh-hans": "墙", "en": "Wall"},
+    "SeaWall": {"zh-hans": "海墙", "en": "Sea wall"},
+    "Armored": {"zh-hans": "装甲", "en": "Armored"},
+    "Biological": {"zh-hans": "生物", "en": "Biological"},
+    "Elite": {"zh-hans": "精英", "en": "Elite"},
+    "Immobile": {"zh-hans": "不可移动", "en": "Immobile"},
+    "Mechanical": {"zh-hans": "机械", "en": "Mechanical"},
+    "Raider": {"zh-hans": "掠夺者", "en": "Raider"},
+    "Slow": {"zh-hans": "缓慢", "en": "Slow"},
+    "Stealth": {"zh-hans": "隐身", "en": "Stealth"},
+    "UsesCover": {"zh-hans": "利用掩体", "en": "Uses cover"},
+    "Mauler": {"zh-hans": "重锤", "en": "Mauler"},
+}
+
+# Enum members without a game string get a site label in the same style.
+DAMAGE_TYPE_LABELS: Dict[str, Dict[str, str]] = {
+    "None": {"zh-hans": "无", "en": "None"},
+    "Melee": {"zh-hans": "近战", "en": "Melee"},
+    "Projectile": {"zh-hans": "抛射", "en": "Projectile"},
+    "Shell": {"zh-hans": "炮弹", "en": "Shell"},
+}
+RESOURCE_KEYS = {"BpPoints": "bp_points", "PvpEnergy": "pvp_energy_name"}
+# Config resource keys whose display string lives under a different localization key.
+RESOURCE_ALIASES = {"sp": "skillpoints"}
+
+ABILITY_FIELDS: List = [
+    # (config key, label key, format)
+    ("damage_type", "col_damage_type", "damage"),
+    ("attack", "col_attack", "int"),
+    ("damage", "col_value", "int"),
+    ("armor_piercing_percent", "abil_ap", "frac_pct"),
+    ("critical_hit_percent", "abil_crit", "pct"),
+    ("shots_per_attack", "abil_shots", "int"),
+    ("attacks_per_use", "abil_attacks", "int"),
+    ("attack_direction", "abil_direction", "direction"),
+    ("min_range", "abil_min_range", "int"),
+    ("max_range", "col_range", "int"),
+    ("max_range_mod_atk", "abil_range_mod", "int"),
+    ("line_of_fire", "abil_lof", "int"),
+    ("charge_time", "abil_charge", "int"),
+    ("ability_cooldown", "col_cooldown", "int"),
+    ("global_cooldown", "abil_gcd", "int"),
+    ("ammo_required", "abil_ammo", "int"),
+    ("secondary_damage_percent", "abil_secondary", "pct"),
+    ("min_hp_percent", "abil_min_hp", "pct"),
+    ("capture", "abil_capture", "bool"),
+]
+UI.update({
+    "abil_ap": {"zh-hans": "穿甲", "en": "Armor piercing"},
+    "abil_crit": {"zh-hans": "暴击率", "en": "Crit chance"},
+    "abil_shots": {"zh-hans": "每次攻击弹数", "en": "Shots per attack"},
+    "abil_attacks": {"zh-hans": "每次使用攻击次数", "en": "Attacks per use"},
+    "abil_direction": {"zh-hans": "攻击方向", "en": "Attack direction"},
+    "abil_min_range": {"zh-hans": "最小射程", "en": "Min range"},
+    "abil_range_mod": {"zh-hans": "射程修正", "en": "Range modifier"},
+    "abil_lof": {"zh-hans": "射线类型（配置值）", "en": "Line of fire (config value)"},
+    "abil_charge": {"zh-hans": "蓄力回合", "en": "Charge time"},
+    "abil_gcd": {"zh-hans": "全局冷却", "en": "Global cooldown"},
+    "abil_ammo": {"zh-hans": "每次消耗弹药", "en": "Ammo used"},
+    "abil_secondary": {"zh-hans": "次要伤害比例", "en": "Secondary damage"},
+    "abil_min_hp": {"zh-hans": "目标生命下限", "en": "Min target HP"},
+    "abil_capture": {"zh-hans": "可抓捕", "en": "Capture"},
+})
+
+STAT_LABEL_KEYS = {  # stat field -> game localization key with the game's own stat name
+    "accuracy": "accuracy", "dodge": "dodge", "bravery": "bravery", "critical": "critical", "defense": "defense",
+    "power": "power", "armor_hp": "armor",
+}
+RANK_STAT_ORDER = ["hp", "armor_hp", "accuracy", "dodge", "bravery", "critical", "defense", "power", "pv", "ability_slots"]
+
+WEAPON_FIELDS = [
+    ("ammo", "stat_ammo"), ("base_atk", "stat_base_atk"), ("base_damage_min", "stat_dmg_min"),
+    ("base_damage_max", "stat_dmg_max"), ("base_crit_percent", "stat_base_crit"), ("range_bonus", "stat_range_bonus"),
+    ("reload_time", "stat_reload"),
+]
+UI.update({
+    "stat_ammo": {"zh-hans": "弹匣", "en": "Ammo"},
+    "stat_base_atk": {"zh-hans": "基础攻击", "en": "Base attack"},
+    "stat_dmg_min": {"zh-hans": "最小伤害", "en": "Min damage"},
+    "stat_dmg_max": {"zh-hans": "最大伤害", "en": "Max damage"},
+    "stat_base_crit": {"zh-hans": "基础暴击率", "en": "Base crit"},
+    "stat_range_bonus": {"zh-hans": "射程加成", "en": "Range bonus"},
+    "stat_reload": {"zh-hans": "装填回合", "en": "Reload time"},
+})
+
+
+def ui(lang: str, key: str, **kwargs: Any) -> str:
+    text = UI.get(key, {}).get(lang) or key
+    return text.format(**kwargs) if kwargs else text
+
+
+class Formatter:
+    """Resolves names through the model and formats raw config values for display."""
+
+    def __init__(self, model: Model, lang: str):
+        self.m = model
+        self.lang = lang
+
+    def l(self, key: str, **kwargs: Any) -> str:
+        return ui(self.lang, key, **kwargs)
+
+    def t(self, key: Optional[str]) -> str:
+        """Localized text of a key; a key the game does not localize is shown as a readable identifier."""
+        text = self.m.text(key, self.lang, fallback="")
+        if text:
+            return text
+        return (key or "").removesuffix("_name").removesuffix("_title").replace("_", " ")
+
+    def unit(self, uid: int) -> str:
+        return self.t(self.m.units[uid].name_key) if uid in self.m.units else f"#{uid}"
+
+    def ability(self, aid: int) -> str:
+        return self.t(self.m.abilities[aid].name_key) if aid in self.m.abilities else f"#{aid}"
+
+    def status(self, sid: int) -> str:
+        effect = self.m.status_effects.get(int(sid))
+        if effect is None:
+            return f"#{sid}"
+        family = self.m.families.get(effect.config.get("family"))
+        return self.t(family["display_name"]) if family else f"#{sid}"
+
+    def mission_title(self, mid: int) -> str:
+        """Mission title; a few missions ship without one and are named by id."""
+        mission = self.m.missions.get(mid)
+        return (self.t(mission.title_key) if mission else "") or f"{self.l('nav_missions')} #{mid}"
+
+    def class_name(self, cid: int) -> str:
+        cls = self.m.classes.get(cid)
+        if cls:
+            text = self.m.text(cls["display_name"], self.lang, fallback="")
+            if text:
+                return text
+        return self.m.by_name(self.m.classes_enum, cid) or f"#{cid}"
+
+    def damage_type(self, did: int) -> str:
+        member = self.m.by_name(self.m.damage_types, did) or str(did)
+        key = self.m.damage_type_name_key(member)
+        text = self.m.text(key, self.lang, fallback="") if key else ""
+        return text or DAMAGE_TYPE_LABELS.get(member, {}).get(self.lang, member)
+
+    def damage_type_has_game_name(self, did: int) -> bool:
+        member = self.m.by_name(self.m.damage_types, did) or ""
+        key = self.m.damage_type_name_key(member)
+        return bool(key) and key in self.m.strings[self.lang]
+
+    def tag(self, tid: int) -> str:
+        member = self.m.by_name(self.m.tags, tid) or str(tid)
+        meta = self.m.settings.get("unit_tag_metadata", {}).get(str(tid)) or {}
+        return self.m.text(meta.get("unit_tag_string_id"), self.lang, fallback="") or \
+            TAG_LABELS.get(member, {}).get(self.lang, member)
+
+    def side(self, sid: int) -> str:
+        member = self.m.by_name(self.m.sides, sid) or str(sid)
+        return self.l(f"side_{member}") if f"side_{member}" in UI else member
+
+    def def_style(self, style: Optional[int]) -> str:
+        if style is None or style == 0:
+            return self.l("def_style_None")
+        member = self.m.by_name(self.m.def_styles, style) or str(style)
+        return self.l(f"def_style_{member}") if f"def_style_{member}" in UI else member
+
+    def weapon_type(self, tid: int) -> str:
+        member = self.m.by_name(self.m.weapon_types, tid) or str(tid)
+        return self.l(f"weapon_type_{member}") if f"weapon_type_{member}" in UI else member
+
+    def status_type(self, tid: int) -> str:
+        member = self.m.by_name(self.m.status_types, tid) or str(tid)
+        return self.l(f"status_type_{member}") if f"status_type_{member}" in UI else member
+
+    def resource(self, key: str) -> str:
+        key = RESOURCE_ALIASES.get(key, key)
+        return self.m.text(key, self.lang, fallback="") or key.replace("_", " ")
+
+    def resource_of_enum(self, member: str) -> str:
+        return self.resource(RESOURCE_KEYS.get(member, member.lower()))
+
+    def stat_label(self, field: str) -> str:
+        game_key = STAT_LABEL_KEYS.get(field)
+        if game_key:
+            text = self.m.text(game_key, self.lang, fallback="")
+            if text and "{" not in text:
+                return text
+        return self.l(f"stat_{field}")
+
+    def direction(self, value: Any) -> str:
+        member = self.m.by_name(self.m.attack_directions, value) if isinstance(value, int) else None
+        return self.l(f"dir_{member}") if member else str(value)
+
+    def seconds(self, value: Any) -> str:
+        if value is None:
+            return self.l("not_applicable")
+        if not isinstance(value, (int, float)):
+            return str(value)
+        seconds = int(value)
+        days, rest = divmod(seconds, 86400)
+        hours, rest = divmod(rest, 3600)
+        minutes, rest = divmod(rest, 60)
+        parts = []
+        if days:
+            parts.append(f"{days}d")
+        if hours:
+            parts.append(f"{hours}h")
+        if minutes:
+            parts.append(f"{minutes}m")
+        if rest or not parts:
+            parts.append(f"{rest}s")
+        return " ".join(parts)
+
+    @staticmethod
+    def frac_pct(value: Any) -> str:
+        return f"{value * 100:g}%"
+
+    @staticmethod
+    def pct(value: Any) -> str:
+        return f"{value:g}%"
+
+    def ability_value(self, kind: str, value: Any) -> str:
+        if kind == "damage":
+            return self.damage_type(value)
+        if kind == "direction":
+            return self.direction(value)
+        if kind == "frac_pct":
+            return self.frac_pct(value)
+        if kind == "pct":
+            return self.pct(value)
+        if kind == "bool":
+            return self.l("yes") if value else self.l("no")
+        return f"{value:g}" if isinstance(value, float) else str(value)
+
+    def rewards(self, resources: Dict[str, Any]) -> List[str]:
+        return [f"{self.resource(k)} × {v}" for k, v in sorted(resources.items())]
+
+    def prereq(self, config: Dict[str, Any]) -> str:
+        """One-line description of a prerequisite config; unknown types are shown raw."""
+        kind = config.get("_t", "")
+        m = self.m
+        if kind == "player_level_prereq_config":
+            lo, hi = config.get("min_level"), config.get("max_level")
+            if lo is not None and hi is not None:
+                return self.l("prereq_level_between", lo=lo, hi=hi)
+            return self.l("prereq_level_min", n=lo) if lo is not None else self.l("prereq_level_max", n=hi)
+        if kind == "unit_level_prereq_config":
+            return self.l("prereq_unit_rank", unit=self.unit(int(config["unit_type"])), n=config["level"])
+        if kind == "defeat_encounter_set_prereq_config":
+            return self.l("prereq_defeat_set", n=config.get("count", 1),
+                          ids=", ".join(str(i) for i in config.get("encounter_ids", [])[:12]))
+        if kind == "finish_battle_prereq_config":
+            return self.l("prereq_finish_battle", n=config.get("count", 1), ident=config.get("encounter_id"))
+        if kind == "impossible_prereq_config":
+            return self.l("prereq_impossible")
+        missions = config.get("mission_ids")
+        if isinstance(missions, list):
+            return self.l("prereq_missions", kind=kind.removesuffix("_prereq_config").replace("_", " "),
+                          n=len(missions))
+        return f"{kind} " + ", ".join(f"{k}={v}" for k, v in config.items() if k != "_t")
+
+
+UI.update({
+    "prereq_level_between": {"zh-hans": "玩家等级 {lo}–{hi}", "en": "Player level {lo}–{hi}"},
+    "prereq_level_min": {"zh-hans": "玩家等级 ≥ {n}", "en": "Player level ≥ {n}"},
+    "prereq_level_max": {"zh-hans": "玩家等级 ≤ {n}", "en": "Player level ≤ {n}"},
+    "prereq_unit_rank": {"zh-hans": "{unit} 达到 R{n}", "en": "{unit} at R{n}"},
+    "prereq_defeat_set": {"zh-hans": "击败指定遭遇 {n} 次（{ids}）", "en": "Defeat the listed encounters {n} times ({ids})"},
+    "prereq_finish_battle": {"zh-hans": "完成遭遇 #{ident} 的战斗 {n} 次", "en": "Finish battle #{ident} {n} times"},
+    "prereq_impossible": {"zh-hans": "不可达成", "en": "Impossible"},
+    "prereq_missions": {"zh-hans": "{kind}：{n} 个任务", "en": "{kind}: {n} missions"},
+})

@@ -1,0 +1,261 @@
+"""View builders: turn model entities into plain rows and cells that the templates only lay out.
+
+Keeping this logic out of the templates makes it testable in Python and keeps the HTML thin.
+"""
+from __future__ import annotations
+
+import re
+from collections import Counter
+from typing import Any, Dict, List, Optional, Tuple
+
+from ..model import Ability, StatusEffect, Unit, Weapon
+from .labels import ABILITY_FIELDS, Formatter
+
+RANK_STAT_FIELDS = ["hp", "armor_hp", "accuracy", "dodge", "bravery", "critical", "defense", "power", "pv", "ability_slots"]
+# Ability fields that are shown even when they are zero; everything else appears only when set.
+ALWAYS_SHOWN = {
+    "damage_type", "attack", "armor_piercing_percent", "critical_hit_percent", "shots_per_attack", "attacks_per_use",
+    "attack_direction", "min_range", "max_range", "ability_cooldown", "ammo_required",
+}
+MULTIPLIER_FIELDS = {
+    "attack_from_unit", "attack_from_weapon", "damage_from_unit", "damage_from_weapon", "crit_from_unit",
+    "crit_from_weapon", "damage_distraction", "damage_distraction_bonus",
+}
+AREA_RADIUS = 5  # config coordinates observed within -5..5 of the target tile
+
+
+def rank_table(ranks: List[dict], f: Formatter, label: str = "R") -> Dict[str, Any]:
+    """Stats per rank, plus a kill-rewards column when any rank carries one."""
+    headers = [f.l("col_ranks")] + [f.stat_label(s) for s in RANK_STAT_FIELDS] + [f.stat_label("armor_def_style")]
+    rows = [[f"{label}{i}"] + [r.get(s, 0) for s in RANK_STAT_FIELDS] + [f.def_style(r.get("armor_def_style"))]
+            for i, r in enumerate(ranks, 1)]
+    if any(r.get("rewards") for r in ranks):
+        headers.append(f.stat_label("rewards"))
+        for row, r in zip(rows, ranks):
+            row.append(", ".join(f.rewards(r.get("rewards") or {})))
+    return {"headers": headers, "rows": rows}
+
+
+def mod_grid(ranks: List[dict], field: str, m, f: Formatter) -> Optional[Dict[str, Any]]:
+    """Damage modifier table: one column per damage type, one row per rank unless every rank is the same."""
+    per_rank = [m.damage_mod_rows(r.get(field) or {}, f.lang) for r in ranks]
+    type_ids = sorted({did for rows in per_rank for did, _, _ in rows})
+    if not type_ids:
+        return None
+    same = all(rows == per_rank[0] for rows in per_rank)
+    shown = per_rank[:1] if same else per_rank
+    labels = [f.l("unit_mods_same_ranks")] if same else [f"R{i}" for i in range(1, len(ranks) + 1)]
+    rows = [[label] + [dict((d, v) for d, _, v in rows_value).get(did) for did in type_ids]
+            for label, rows_value in zip(labels, shown)]
+    return {"headers": [f.l("col_ranks")] + [f.damage_type(did) for did in type_ids], "rows": rows}
+
+
+PROMOTION_KEYS = ("level_cutoff", "level_up_cost", "level_up_time", "level_up_rewards", "prereqs_for_level",
+                  "min_drop_level")
+
+
+def promotion_table(unit: Unit, f: Formatter) -> Optional[Dict[str, Any]]:
+    """Per-rank rank-up requirements; None when the unit has nothing to rank up."""
+    none = f.l("not_applicable")
+    rows = []
+    for i, r in enumerate(unit.ranks, 1):
+        if not any(r.get(k) for k in PROMOTION_KEYS):
+            continue
+        prereqs = "; ".join(f.prereq(p) for p in r.get("prereqs_for_level") or [])
+        rows.append([
+            f"R{i}", r.get("level_cutoff") or none, ", ".join(f.rewards(r.get("level_up_cost") or {})) or none,
+            f.seconds(r["level_up_time"]) if r.get("level_up_time") else none,
+            ", ".join(f.rewards(r.get("level_up_rewards") or {})) or none, prereqs or none,
+            r.get("min_drop_level") or none,
+        ])
+    if not rows:
+        return None
+    headers = [f.l("col_ranks"), f.stat_label("level_cutoff"), f.stat_label("level_up_cost"), f.stat_label("level_up_time"),
+               f.stat_label("level_up_rewards"), f.stat_label("prereqs_for_level"), f.stat_label("min_drop_level")]
+    return {"headers": headers, "rows": rows}
+
+
+def weapon_view(weapon: Weapon, f: Formatter) -> Dict[str, Any]:
+    from .labels import WEAPON_FIELDS
+
+    stats = [(f.l(label_key), f.ability_value("pct" if key == "base_crit_percent" else "int", weapon.stats.get(key)))
+             for key, label_key in WEAPON_FIELDS if key in weapon.stats]
+    name = f.t(weapon.name_key) if weapon.name_key else f.weapon_type(weapon.type_id)
+    return {"slot": weapon.slot, "type": f.weapon_type(weapon.type_id), "name": name, "stats": stats,
+            "abilities": weapon.ability_ids, "pvp_abilities": weapon.pvp_ability_ids,
+            "pvp_stats": [(f.l(label_key), weapon.pvp_stats.get(key)) for key, label_key in WEAPON_FIELDS
+                          if key in weapon.pvp_stats]}
+
+
+def area_grid(entries: List[dict]) -> Optional[Dict[str, Any]]:
+    """Grid of positions relative to the target; entries without a position are ignored here."""
+    positioned = [e for e in entries if "pos" in e]
+    if not positioned:
+        return None
+    xs = [max(-AREA_RADIUS, min(AREA_RADIUS, e["pos"].get("x", 0))) for e in positioned]
+    ys = [max(-AREA_RADIUS, min(AREA_RADIUS, e["pos"].get("y", 0))) for e in positioned]
+    cells = {}
+    for e in positioned:
+        x, y = e["pos"].get("x", 0), e["pos"].get("y", 0)
+        parts = []
+        if "damage_percent" in e:
+            parts.append(f"{e['damage_percent']}%")
+        if "weight" in e:
+            parts.append(f"w{e['weight']}")
+        if "order" in e:
+            parts.append(f"#{e['order']}")
+        cells[(x, y)] = " ".join(parts)
+    rows = [[cells.get((x, y)) for x in range(min(xs), max(xs) + 1)] for y in range(max(ys), min(ys) - 1, -1)]
+    return {"rows": rows, "x0": min(xs), "y_top": max(ys)}
+
+
+def ability_view(ability: Ability, m, f: Formatter) -> Dict[str, Any]:
+    stats = ability.stats
+    fields = [(f.l(label_key), f.ability_value(kind, stats[key])) for key, label_key, kind in ABILITY_FIELDS
+              if key in stats and (key in ALWAYS_SHOWN or stats[key])]
+    statuses = [(int(sid), f.status(int(sid)), f.pct(chance)) for sid, chance in (stats.get("status_effects") or {}).items()
+                if int(sid) in m.status_effects]
+    area = stats.get("target_area") or {}
+    grid = area_grid(area.get("data") or [])
+    splash = area_grid(stats.get("damage_area") or [])
+    crit = [(int(tag), f.tag(int(tag)), f.pct(bonus)) for tag, bonus in (stats.get("critical_bonuses") or {}).items()]
+    targets = [(int(tag), f.tag(int(tag))) for tag in stats.get("targets") or []]
+    raw = [(key, stats[key]) for key in sorted(stats) if key in MULTIPLIER_FIELDS and stats[key]]
+    unlocks = sorted((uid, req) for uid, req in ability.unlocks.items() if uid in m.units)
+    return {
+        "fields": fields, "statuses": statuses, "grid": grid, "splash": splash, "crit": crit, "targets": targets,
+        "raw": raw, "area_random": bool(area.get("random")), "area_delay": area.get("aoe_order_delay"),
+        "area_target_type": area.get("target_type"), "unlocks": unlocks,
+        "users": sorted(set(ability.user_unit_ids)),
+    }
+
+
+def status_view(status: StatusEffect, m, f: Formatter) -> Dict[str, Any]:
+    cfg = status.config
+    family = m.families.get(cfg.get("family")) or {}
+    skip = {"family", "status_effect_type", "duration"}
+    params = []
+    for key in sorted(cfg):
+        if key in skip or key.startswith("stun_"):
+            continue
+        if key == "dot_damage_type":
+            params.append((f.l("status_dot_damage_type"), f.damage_type(cfg[key])))
+        elif isinstance(cfg[key], bool):
+            params.append((key, f.l("yes") if cfg[key] else f.l("no")))
+        else:
+            params.append((key, cfg[key]))
+    effects = []
+    if cfg.get("status_effect_type") == 2:  # Stun-type statuses carry their behaviour as stun_* flags
+        if cfg.get("stun_block_action"):
+            effects.append(f.l("status_block_action"))
+        if cfg.get("stun_block_movement"):
+            effects.append(f.l("status_block_move"))
+        if cfg.get("stun_damage_break"):
+            effects.append(f.l("status_damage_break"))
+    mods = []
+    hp_mods = m.damage_mod_rows(cfg.get("stun_damage_mods") or {}, f.lang)
+    armor_mods = m.damage_mod_rows(cfg.get("stun_armor_damage_mods") or {}, f.lang)
+    for did, _, value in hp_mods:
+        armor_value = next((v for d, _, v in armor_mods if d == did), None)
+        mods.append((f.damage_type(did), f"{value:g}", None if armor_value is None else f"{armor_value:g}"))
+    return {
+        "name": f.status(status.id), "family_name": f.t(family.get("display_name")) if family else None,
+        "color": family.get("color_hex"), "type": f.status_type(cfg.get("status_effect_type")),
+        "duration": cfg.get("duration"), "params": params, "effects": effects, "mods": mods,
+        "appliers": sorted(status.applier_ids), "immunes": sorted(status.immune_unit_ids),
+    }
+
+
+def encounter_groups(m, f: Formatter) -> List[Dict[str, Any]]:
+    """One summary row per encounter name (a group of army variants)."""
+    rows = []
+    for name_key, army_ids in m.encounter_groups.items():
+        armies = [m.encounters[i] for i in army_ids]
+        levels = [a["level"] for a in armies if a.get("level") is not None]
+        placements = Counter(m.placement_kind(a) for a in armies)
+        rows.append({
+            "name_key": name_key, "name": f.t(name_key), "count": len(army_ids),
+            "level_min": min(levels) if levels else None, "level_max": max(levels) if levels else None,
+            "placements": dict(placements),
+            "tables": len({tid for i in army_ids for tid, _ in m.army_tables(i)}),
+            "missions": len({mid for i in army_ids for mid, _, _ in m.mission_references(i)}),
+        })
+    return sorted(rows, key=lambda r: (r["name"], r["name_key"]))
+
+
+def army_units(m, army: dict, f: Formatter, key: str = "units") -> List[Tuple[int, str, int]]:
+    """(unit id, name, count) of an army's unit list, aggregated and sorted by name."""
+    counts = Counter(int(e["unit_id"]) for e in army.get(key) or [])
+    return sorted(((uid, f.unit(uid), n) for uid, n in counts.items()), key=lambda item: (item[1], item[0]))
+
+
+def mission_objectives(m, mission, f: Formatter) -> List[Dict[str, Any]]:
+    rows = []
+    for objective in mission.objectives:
+        components = objective.get("objective_components") or []
+        text_key = next((c.get("objective_text") for c in components if c.get("_t") == "objective_identity_config"), None)
+        prereq = next((c["prereq"] for c in components if c.get("_t") == "objective_completion_config" and "prereq" in c), None)
+        army_ids = []
+        if prereq:
+            army_ids = [int(x) for x in prereq.get("encounter_ids") or []]
+            if prereq.get("encounter_id") is not None:
+                army_ids.append(int(prereq["encounter_id"]))
+        rows.append({"text": f.t(text_key) if text_key else None, "requirement": f.prereq(prereq) if prereq else None,
+                     "army_ids": army_ids, "raw": prereq})
+    return rows
+
+
+def interval_text(interval: Any) -> str:
+    """"min–max" for an interval config; some tables carry a single number or only one bound."""
+    if isinstance(interval, dict):
+        low, high = interval.get("min"), interval.get("max")
+        if low is None and high is None:
+            return "—"
+        if low is None or high is None or low == high:
+            return f"{(low if low is not None else high):g}"
+        return f"{low:g}–{high:g}"
+    return f"{interval:g}" if isinstance(interval, (int, float)) else "—"
+
+
+def settings_rows(m, f: Formatter) -> List[Tuple[str, Any, str]]:
+    """(path, raw value, human-readable time or empty) for battle_config.settings without the tag metadata."""
+    rows: List[Tuple[str, Any, str]] = []
+
+    def walk(prefix: str, value: Any) -> None:
+        if isinstance(value, dict):
+            for key in sorted(value, key=str):
+                walk(f"{prefix}.{key}" if prefix else str(key), value[key])
+        else:
+            human = f.seconds(value) if isinstance(value, (int, float)) and prefix.endswith(("_seconds", "_secs")) else ""
+            rows.append((prefix, value, human))
+
+    walk("", {k: v for k, v in m.settings.items() if k != "unit_tag_metadata"})
+    return rows
+
+
+def diff_field_label(kind: str, field: str, f: Formatter) -> str:
+    """Readable label for a flattened diff path such as ``rank3.hp`` or ``stats.ability_cooldown``."""
+    path = field.split(".")
+    head = path[0]
+    rank_prefix = ""
+    match = re.match(r"(pvp_)?rank(\d+)$", head)
+    if match:
+        rank_prefix = ("PvP R" if match.group(1) else "R") + match.group(2) + " · "
+        path = path[1:]
+    if path and path[0] in ("stats", "config", "base"):
+        path = path[1:]
+    name = path[0] if path else ""
+    label = f.stat_label(name) if name else ""
+    if label == f"stat_{name}":  # no label defined for this raw config field: show the field name itself
+        label = name
+    if name in ("weapons", "unlocks") or len(path) > 1:
+        return rank_prefix + ".".join(path)
+    return rank_prefix + label
+
+
+def diff_value(value: Any, f: Formatter) -> str:
+    if value is None:
+        return f.l("not_applicable")
+    if isinstance(value, bool):
+        return f.l("yes") if value else f.l("no")
+    return f"{value:g}" if isinstance(value, float) else str(value)

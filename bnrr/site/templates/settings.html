@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ l('nav_settings') }}{% endblock %}
+{% block content %}
+<h1>{{ l('nav_settings') }}</h1>
+
+<h2>{{ l('settings_title') }}</h2>
+<p class="note">{{ l('settings_note') }}</p>
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th scope="col">{{ l('col_field') }}</th><th scope="col">{{ l('col_value') }}</th><th scope="col">{{ l('col_time') }}</th></tr></thead>
+  <tbody>
+  {% for path, value, human in settings_rows(m, f) %}
+    <tr><th scope="row"><code>{{ path }}</code></th><td>{{ value if value is string else value|tojson }}</td><td class="muted">{{ human }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>{{ l('settings_zones') }}</h2>
+<div class="table-wrap">
+<table class="data">
+  <thead><tr>
+    <th scope="col">#</th><th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('col_value') }}</th>
+    <th scope="col">layout</th><th scope="col">{{ l('encounter_size') }}</th><th scope="col">{{ l('encounter_attacker_slots') }}</th>
+  </tr></thead>
+  <tbody>
+  {% for zid, zone in m.zones|dictsort %}
+    <tr>
+      <th scope="row">{{ zid }}</th>
+      <td>{{ f.t(zone.name) }}</td>
+      <td>{{ f.t(zone.description) }}</td>
+      <td class="num">{{ zone.layout if zone.layout is defined else '—' }}</td>
+      <td class="num">{{ (zone.size.x ~ '×' ~ zone.size.y) if zone.size is defined else '—' }}</td>
+      <td class="num">{% if zone.unit_slots is defined %}{{ zone.unit_slots.attacker.basic|default(0) }} / {{ zone.unit_slots.defender.basic|default(0) }}{% if zone.unit_slots.defender.buildings is defined %} (+{{ zone.unit_slots.defender.buildings }}){% endif %}{% else %}—{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>{{ l('settings_tag_meta') }}</h2>
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th scope="col">#</th><th scope="col">{{ l('col_tags') }}</th><th scope="col">{{ l('settings_tag_deploy') }}</th><th scope="col">{{ l('settings_tag_ui') }}</th></tr></thead>
+  <tbody>
+  {% for tid, meta in m.settings.unit_tag_metadata|dictsort %}
+    <tr>
+      <th scope="row">{{ tid }}</th><td>{{ f.tag(tid|int) }}</td>
+      <td class="num">{{ meta.get('deploy_limit', '—') }}</td>
+      <td>{{ l('yes') if meta.get('show_in_ui') else l('no') }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

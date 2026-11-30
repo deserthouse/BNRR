@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ l('nav_encounters') }}{% endblock %}
+{% block content %}
+{% set rows = encounter_groups(m, f) %}
+{% set placement_options = [('random', l('placement_random')), ('location', l('placement_location')), ('building', l('placement_building'))] %}
+<h1>{{ l('nav_encounters') }} <span class="muted">{{ m.encounters|length }} · {{ rows|length }} {{ l('col_name')|lower }}</span></h1>
+{{ mac.filters('tbl-encounters', [('text', none), ('placement', placement_options)]) }}
+<div class="table-wrap">
+<table id="tbl-encounters" class="data filterable">
+  <thead><tr>
+    <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('col_variants') }}</th><th scope="col">{{ l('col_level') }}</th>
+    <th scope="col">{{ l('col_placements') }}</th><th scope="col">{{ l('col_tables') }}</th><th scope="col">{{ l('col_missions') }}</th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr data-text="{{ (r.name ~ ' ' ~ f_alt.t(r.name_key) ~ ' ' ~ r.name_key)|lower }}"
+        data-placement="{{ r.placements|list|join(' ') }}">
+      <th scope="row"><a href="{{ base }}/encounters/{{ slugs[r.name_key] }}/">{{ r.name }}</a></th>
+      <td class="num">{{ r.count }}</td>
+      <td class="num">{{ r.level_min if r.level_min == r.level_max else '%s–%s'|format(r.level_min, r.level_max) }}</td>
+      <td>{% for kind, n in r.placements|dictsort %}<span class="chip">{{ l('placement_' ~ kind) }} {{ n }}</span>{% endfor %}</td>
+      <td class="num">{{ r.tables }}</td>
+      <td class="num">{{ r.missions }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

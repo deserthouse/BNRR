@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ f.mission_title(mission.id) }}{% endblock %}
+{% block content %}
+{% set objectives = mission_objectives(m, mission, f) %}
+{% set rewards = mission.rewards %}
+<article class="entity">
+<header class="entity-head">
+  <h1>{{ f.mission_title(mission.id) }} <span class="muted">#{{ mission.id }}</span></h1>
+  {% if mission.giver %}<p class="chips"><span class="chip">{{ l('mission_giver') }}: {{ mission.giver }}</span></p>{% endif %}
+</header>
+
+{% if mission.description_key and mission.description_key in m.strings[lang] %}
+<p class="lead">{{ f.t(mission.description_key) }}</p>
+{% endif %}
+
+<section>
+  <h2>{{ l('mission_objectives') }}</h2>
+  <ol class="objectives">
+    {% for o in objectives %}
+    <li>
+      <span>{{ o.text or l('not_applicable') }}</span>
+      {% if o.requirement %}<div class="muted">{{ l('mission_requires') }}: {{ o.requirement }}</div>{% endif %}
+      {% set groups = {} %}
+      {% for aid in o.army_ids %}{% if aid in m.encounters %}{% set key = m.encounters[aid].name %}{% set _ = groups.setdefault(key, []).append(aid) %}{% endif %}{% endfor %}
+      {% if groups %}
+      <div class="chips">
+        {% for key, ids in groups|dictsort %}
+        <a class="chip" href="{{ base }}/encounters/{{ slugs[key] }}/#e{{ ids[0] }}">{{ f.t(key) }}{% if ids|length > 1 %} ×{{ ids|length }}{% endif %}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+{% if rewards and (rewards.resources or rewards.units) %}
+<section>
+  <h2>{{ l('mission_rewards') }}</h2>
+  <p class="chips">
+    {{ mac.rewards(rewards.resources) }}
+    {% for uid, n in rewards.units.items() %}<a class="chip reward" href="{{ base }}/units/{{ uid }}/">{{ f.unit(uid) }} ×{{ n }}</a>{% endfor %}
+  </p>
+</section>
+{% endif %}
+</article>
+{% endblock %}

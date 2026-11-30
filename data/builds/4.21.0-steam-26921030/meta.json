@@ -4,13 +4,13 @@
  "counts": {
   "configs": 31,
   "localization_keys": {
-   "en": 6308,
-   "zh-hans": 6307
+   "en": 6374,
+   "zh-hans": 6373
   }
  },
  "depot_manifest": "7674372511074281694",
- "extracted_at_utc": "2026-11-30T06:42:46+00:00",
- "extractor_version": 1,
+ "extracted_at_utc": "2026-11-30T07:06:33+00:00",
+ "extractor_version": 4,
  "game_version": "4.21.0",
  "product_name": "Battle Nations",
  "source_sha256": {

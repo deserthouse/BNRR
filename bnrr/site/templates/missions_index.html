@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ l('nav_missions') }}{% endblock %}
+{% block content %}
+<h1>{{ l('nav_missions') }} <span class="muted">{{ m.missions|length }}</span></h1>
+{{ mac.filters('tbl-missions', [('text', none)]) }}
+<div class="table-wrap">
+<table id="tbl-missions" class="data filterable">
+  <thead><tr>
+    <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('mission_objectives') }}</th>
+    <th scope="col">{{ l('nav_encounters') }}</th><th scope="col">{{ l('mission_rewards') }}</th><th scope="col">{{ l('col_id') }}</th>
+  </tr></thead>
+  <tbody>
+  {% for mission in m.missions.values()|sort(attribute='id') %}
+    {% set objectives = mission_objectives(m, mission, f) %}
+    {% set army_ids = [] %}
+    {% for o in objectives %}{% for aid in o.army_ids %}{% if aid not in army_ids %}{% set _ = army_ids.append(aid) %}{% endif %}{% endfor %}{% endfor %}
+    {% set rewards = mission.rewards %}
+    <tr data-text="{{ (f.mission_title(mission.id) ~ ' ' ~ f_alt.mission_title(mission.id) ~ ' #' ~ mission.id)|lower }}">
+      <th scope="row"><a href="{{ base }}/missions/{{ mission.id }}/">{{ f.mission_title(mission.id) }}</a></th>
+      <td class="num">{{ objectives|length }}</td>
+      <td class="num">{{ army_ids|length }}</td>
+      <td>{{ mac.rewards(rewards.resources) }}</td>
+      <td class="num">{{ mission.id }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

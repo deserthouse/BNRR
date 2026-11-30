@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ f.t(name_key) }}{% endblock %}
+{% block content %}
+<article class="entity">
+<header class="entity-head">
+  <h1>{{ f.t(name_key) }} <span class="muted">{{ name_key }}</span></h1>
+  {% set levels = [] %}
+  {% for id in army_ids %}{% set _ = levels.append(m.encounters[id].level) %}{% endfor %}
+  <p class="chips">
+    <span class="chip">{{ army_ids|length }} {{ l('col_variants')|lower }}</span>
+    <span class="chip">{{ l('col_level') }} {{ levels|min }}–{{ levels|max }}</span>
+  </p>
+</header>
+
+<section>
+  <h2>{{ l('encounter_variants_title') }}</h2>
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr>
+      <th scope="col">#</th><th scope="col">{{ l('col_level') }}</th><th scope="col">{{ l('col_placements') }}</th>
+      <th scope="col">{{ l('col_enemies') }}</th><th scope="col">{{ l('col_rewards') }}</th>
+      <th scope="col">{{ l('col_tables') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for id in army_ids %}
+      {% set army = m.encounters[id] %}
+      {% set rewards = m.army_rewards(army) %}
+      <tr id="e{{ id }}">
+        <th scope="row">{{ id }}</th>
+        <td class="num">{{ army.level }}</td>
+        <td>{{ l('placement_' ~ m.placement_kind(army)) }}
+          {% if army.placement.pos is defined %} <span class="muted">({{ army.placement.pos.x|default(0) }}, {{ army.placement.pos.y|default(0) }})</span>{% endif %}
+          {% if army.placement.composition_ids is defined %} <span class="muted">#{{ army.placement.composition_ids|join(', #') }}</span>{% endif %}
+          {% if army.regen is defined and not army.regen %}<br><span class="chip">{{ l('encounter_no_regen') }}</span>{% endif %}
+        </td>
+        <td>
+          {% for uid, name, n in army_units(m, army, f) %}
+          <a class="chip" href="{{ base }}/units/{{ uid }}/" title="{{ f_alt.unit(uid) }}">{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</a>
+          {% endfor %}
+          {% if army.get('player_units') %}
+          <div class="muted">{{ l('encounter_player_units') }}:
+            {% for uid, name, n in army_units(m, army, f, 'player_units') %}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %} {% endfor %}</div>
+          {% endif %}
+          {% if army.environmental_status_effect is defined %}
+          <div class="muted">{{ l('encounter_env_status') }}: {{ mac.status_chip(army.environmental_status_effect) }}</div>
+          {% endif %}
+        </td>
+        <td>
+          {{ mac.rewards(rewards.resources) }}
+          {% for uid, n in rewards.units.items() %}<a class="chip reward" href="{{ base }}/units/{{ uid }}/">{{ f.unit(uid) }} ×{{ n }}</a>{% endfor %}
+          {% if not rewards.resources and not rewards.units %}<span class="muted">—</span>{% endif %}
+        </td>
+        <td>{% for tid, value in m.army_tables(id) %}<a class="chip" href="{{ base }}/spawn-tables/{{ tid }}/">#{{ tid }} <span class="muted">{{ value }}</span></a>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+{% set mission_ids = [] %}
+{% for id in army_ids %}
+  {% for mid, text_key, count in m.mission_references(id) %}
+    {% if mid not in mission_ids %}{% set _ = mission_ids.append(mid) %}{% endif %}
+  {% endfor %}
+{% endfor %}
+{% if mission_ids %}
+<section>
+  <h2>{{ l('encounter_missions_title') }}</h2>
+  <ul class="two-col">
+    {% for mid in mission_ids|sort %}<li><a href="{{ base }}/missions/{{ mid }}/">{{ f.mission_title(mid) }}</a></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+</article>
+{% endblock %}

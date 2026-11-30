@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ l('site_title') }}{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>{{ l('site_title') }}</h1>
+  <p class="tagline">{{ l('site_tagline') }}</p>
+  <p class="meta">{{ l('footer_build') }} {{ m.meta.game_version }} · Steam {{ m.meta.steam_build_id }}</p>
+</section>
+
+<section class="cards">
+  {% for path, key, text_key, count in [
+    ('/units/', 'home_units', 'home_units_text', m.units|length),
+    ('/abilities/', 'home_abilities', 'home_abilities_text', m.abilities|length),
+    ('/status-effects/', 'home_status', 'home_status_text', m.status_effects|length),
+    ('/damage-types/', 'home_damage', 'home_damage_text', m.classes|length),
+    ('/encounters/', 'home_encounters', 'home_encounters_text', m.encounter_groups|length),
+    ('/spawn-tables/', 'home_tables', 'home_tables_text', m.spawn_tables|length),
+    ('/missions/', 'home_missions', 'home_missions_text', m.missions|length),
+    ('/levels/', 'home_levels', 'home_levels_text', m.levels|length),
+    ('/settings/', 'home_settings', 'home_settings_text', m.settings|length),
+  ] %}
+  <a class="card" href="{{ base }}{{ path }}">
+    <span class="card-count">{{ count }}</span>
+    <span class="card-title">{{ l(key) }}</span>
+    <span class="card-text">{{ l(text_key) }}</span>
+  </a>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <h2>{{ l('home_source_title') }}</h2>
+  <p>{{ l('home_source_text') }}</p>
+  <p><a href="{{ base }}/about/">{{ l('nav_about') }} →</a></p>
+</section>
+{% endblock %}

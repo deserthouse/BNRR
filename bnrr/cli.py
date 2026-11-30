@@ -4,13 +4,13 @@ from __future__ import annotations
 import argparse
 import functools
 import http.server
-import re
 import sys
 from pathlib import Path
 from typing import List, Optional
 
 from . import gamefiles
 from .extract import dump_json, extract
+from .model import snapshot_order
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_BUILDS = REPO_ROOT / "data" / "builds"
@@ -19,15 +19,10 @@ DEFAULT_OUT = REPO_ROOT / "dist"
 
 def latest_build(builds_root: Path) -> Path:
     """The newest snapshot directory, ordered by game version then Steam build id."""
-    builds = sorted((p for p in builds_root.iterdir() if (p / "meta.json").is_file()), key=_build_sort_key)
+    builds = sorted((p for p in builds_root.iterdir() if (p / "meta.json").is_file()), key=snapshot_order)
     if not builds:
         raise SystemExit(f"no build snapshots under {builds_root}; run: python -m bnrr extract")
     return builds[-1]
-
-
-def _build_sort_key(path: Path):
-    numbers = re.findall(r"\d+", path.name)
-    return tuple(int(n) for n in numbers) if numbers else (0,)
 
 
 def _snapshot(path_text: str) -> Path:
@@ -64,12 +59,14 @@ def _cmd_diff(args) -> int:
 
 
 def _cmd_check(args) -> int:
-    from .model import load_snapshot, validate
+    from .model import Model, load_snapshot
 
     build = latest_build(DEFAULT_BUILDS)
     snapshot = load_snapshot(build)
-    report = validate(snapshot)
+    report = Model(snapshot).validate()
     print(f"snapshot {build.name}: {report['summary']}")
+    for warning in report["warnings"]:
+        print(f"  warning: {warning}")
     try:
         files = gamefiles.GameFiles(gamefiles.resolve_game_dir(None))
     except gamefiles.GameNotFoundError as exc:

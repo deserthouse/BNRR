@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ l('nav_levels') }}{% endblock %}
+{% block content %}
+<h1>{{ l('nav_levels') }}</h1>
+<div class="table-wrap">
+<table class="data numeric">
+  <thead><tr>
+    <th scope="col">{{ l('col_level') }}</th><th scope="col">{{ l('level_xp') }}</th><th scope="col">{{ l('level_population') }}</th>
+    <th scope="col">{{ l('level_encounters') }}</th><th scope="col">{{ l('level_attack_zones') }}</th><th scope="col">{{ l('level_awards') }}</th>
+  </tr></thead>
+  <tbody>
+  {% for level, row in m.levels|dictsort %}
+    <tr>
+      <th scope="row">{{ level }}</th>
+      <td>{{ row.get('next_level_xp', '—') }}</td>
+      <td>{{ row.get('population_limit', '—') }}</td>
+      <td>{% if row.encounter_limits is defined and row.encounter_limits.main_land is defined %}{{ row.encounter_limits.main_land.min_encounter_limit|default(0) }}–{{ row.encounter_limits.main_land.max_encounter_limit|default(0) }}{% else %}—{% endif %}</td>
+      <td>{{ row.get('attack_zones_count', '—') }}</td>
+      <td>{{ mac.rewards(row.get('awards') or {}) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

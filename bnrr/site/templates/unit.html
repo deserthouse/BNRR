@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ f.unit(unit.id) }}{% endblock %}
+{% block content %}
+<article class="entity">
+<header class="entity-head">
+  <h1>{{ f.unit(unit.id) }} <span class="muted">#{{ unit.id }}</span></h1>
+  <p class="chips">
+    <span class="chip class">{{ f.class_name(unit.class_id) }}</span>
+    <span class="chip side-{{ unit.side }}">{{ f.side(unit.side) }}</span>
+    {% if unit.short_name_key and unit.short_name_key in m.strings[lang] %}<span class="chip">{{ f.t(unit.short_name_key) }}</span>{% endif %}
+    {{ mac.tag_chips(unit.tags) }}
+  </p>
+</header>
+
+{% set first = unit.ranks[0] if unit.ranks else {} %}
+{% set last = unit.ranks[-1] if unit.ranks else {} %}
+<section class="stats-strip">
+  <div><span class="k">{{ l('col_ranks') }}</span><span class="v">{{ unit.max_rank }}</span></div>
+  <div><span class="k">{{ f.stat_label('hp') }}</span><span class="v">{{ first.get('hp', 0) }}{% if unit.max_rank > 1 %} → {{ last.get('hp', 0) }}{% endif %}</span></div>
+  <div><span class="k">{{ f.stat_label('armor_hp') }}</span><span class="v">{{ first.get('armor_hp', 0) }}{% if unit.max_rank > 1 %} → {{ last.get('armor_hp', 0) }}{% endif %}</span></div>
+  <div><span class="k">{{ f.stat_label('pv') }}</span><span class="v">{{ first.get('pv', 0) }}{% if unit.max_rank > 1 %} → {{ last.get('pv', 0) }}{% endif %}</span></div>
+  <div><span class="k">{{ l('unit_encounters_title') }}</span><span class="v">{{ unit.army_ids|length }}</span></div>
+</section>
+
+{% if unit.ranks %}
+<section>
+  <h2>{{ l('unit_ranks_title') }}</h2>
+  {{ mac.data_table(rank_table(unit.ranks, f)) }}
+  {% if unit.pvp_ranks %}
+  <h3>{{ l('unit_pvp_ranks_title') }}</h3>
+  {{ mac.data_table(rank_table(unit.pvp_ranks, f, 'PvP R')) }}
+  {% endif %}
+</section>
+{% endif %}
+
+{% set dealt = mod_grid(unit.ranks, 'damage_mods', m, f) %}
+{% set taken = mod_grid(unit.ranks, 'armor_damage_mods', m, f) %}
+{% if dealt or taken %}
+<section>
+  <h2>{{ l('unit_mods_title') }}</h2>
+  <p class="note">{{ l('unit_mods_note') }}</p>
+  <h3>{{ l('unit_mods_dealt') }}</h3>
+  {{ mac.mod_table(dealt) }}
+  <h3>{{ l('unit_mods_taken') }}</h3>
+  {{ mac.mod_table(taken) }}
+</section>
+{% endif %}
+
+{% set promo = promotion_table(unit, f) %}
+{% if promo %}
+<section>
+  <h2>{{ l('unit_promotion_title') }}</h2>
+  {{ mac.data_table(promo) }}
+</section>
+{% endif %}
+
+<section>
+  <h2>{{ l('unit_weapons_title') }}</h2>
+  {% for w in unit.weapons %}
+    {% set wv = weapon_view(w, f) %}
+    <div class="weapon">
+      <h3>{{ wv.name }} <span class="chip">{{ wv.type }}</span></h3>
+      <dl class="kv">
+        {% for key, value in wv.stats %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+      </dl>
+      {% if w.pvp_ability_ids or w.pvp_stats %}
+      <div class="muted">{{ l('unit_pvp_ranks_title') }}:
+        {% for key, value in wv.pvp_stats %}<span class="chip">{{ key }} {{ value }}</span>{% endfor %}
+        {% for aid in w.pvp_ability_ids %}<a class="chip" href="{{ base }}/abilities/{{ aid }}/">{{ f.ability(aid) }}</a>{% endfor %}
+      </div>
+      {% endif %}
+      <ul class="ability-list">
+        {% for aid in w.ability_ids %}{% set a = m.abilities.get(aid) %}{% if a %}
+        <li>
+          <a href="{{ base }}/abilities/{{ aid }}/">{{ f.ability(aid) }}</a>
+          <span class="muted">
+            {{ f.damage_type(a.stats.damage_type) }}
+            · {{ l('col_attack') }} {{ a.stats.attack }}
+            {%- if a.stats.get('armor_piercing_percent') %} · {{ l('abil_ap') }} {{ f.frac_pct(a.stats.armor_piercing_percent) }}{% endif %}
+            · {{ l('col_range') }} {{ a.stats.min_range }}–{{ a.stats.max_range }}
+            · {{ l('col_cooldown') }} {{ a.stats.ability_cooldown }}
+            {%- if a.stats.get('status_effects') %} · {{ l('col_status') }} {% for sid in a.stats.status_effects %}{{ f.status(sid) }}{% endfor %}{% endif %}
+          </span>
+          {% set unlock = a.unlocks.get(unit.id) %}
+          {% if unlock %}
+          <div class="unlock">{{ l('unit_unlock') }}:
+            {% for p in unlock.get('prereqs') or [] %}{{ f.prereq(p) }}{% if not loop.last %}; {% endif %}{% endfor %}
+            {% if unlock.get('cost') %} · {{ f.rewards(unlock.cost)|join(', ') }}{% endif %}
+            {% if unlock.get('build_time') %} · {{ f.seconds(unlock.build_time) }}{% endif %}
+          </div>
+          {% endif %}
+        </li>
+        {% endif %}{% endfor %}
+      </ul>
+    </div>
+  {% else %}
+    <p class="muted">{{ l('none') }}</p>
+  {% endfor %}
+</section>
+
+{% if unit.immunities %}
+<section>
+  <h2>{{ l('stat_immunities') }}</h2>
+  <p class="chips">{% for sid in unit.immunities %}{{ mac.status_chip(sid) }}{% endfor %}</p>
+</section>
+{% endif %}
+
+<section>
+  <h2>{{ l('unit_obtain_title') }}</h2>
+  <dl class="kv">
+    {% if unit.requirements.get('cost') %}
+    <div><dt>{{ l('unit_build_time') }}</dt><dd>{{ f.seconds(unit.requirements.get('build_time')) }}</dd></div>
+    <div><dt>{{ l('col_cost') }}</dt><dd>{{ mac.rewards(unit.requirements.cost) }}</dd></div>
+    {% endif %}
+    {% if unit.requirements.get('building_level') %}<div><dt>{{ l('unit_building_level') }}</dt><dd>{{ unit.requirements.building_level }}</dd></div>{% endif %}
+    {% for p in unit.requirements.get('prereqs') or [] %}<div><dt>{{ l('col_requirement') }}</dt><dd>{{ f.prereq(p) }}</dd></div>{% endfor %}
+    {% if unit.healing.get('heal_cost') %}
+    <div><dt>{{ l('unit_heal_cost') }}</dt><dd>{{ mac.rewards(unit.healing.heal_cost) }}</dd></div>
+    <div><dt>{{ l('unit_heal_time') }}</dt><dd>{{ f.seconds(unit.healing.get('heal_time')) }}</dd></div>
+    {% endif %}
+    {% if not unit.requirements.get('cost') and not unit.healing.get('heal_cost') %}<div><dd>{{ l('none') }}</dd></div>{% endif %}
+  </dl>
+</section>
+
+{% set groups = {} %}
+{% for army_id in unit.army_ids %}{% set key = m.encounters[army_id].name %}{% set _ = groups.setdefault(key, []).append(army_id) %}{% endfor %}
+{% if groups %}
+<section>
+  <h2>{{ l('unit_encounters_title') }}</h2>
+  <ul class="two-col">
+    {% for key, ids in groups|dictsort %}
+    <li><a href="{{ base }}/encounters/?q={{ f.t(key)|urlencode }}">{{ f.t(key) }}</a> <span class="muted">×{{ ids|length }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if unit.mission_reward_ids %}
+<section>
+  <h2>{{ l('unit_missions_title') }}</h2>
+  <p class="chips">
+    {% for mid in unit.mission_reward_ids %}<a class="chip" href="{{ base }}/missions/{{ mid }}/">{{ f.mission_title(mid) }}</a>{% endfor %}
+  </p>
+</section>
+{% endif %}
+
+{% if unit.blocking or unit.death_spawned_unit is not none or unit.transformation_table %}
+<section>
+  <h2>{{ l('unit_other_title') }}</h2>
+  <dl class="kv">
+    {% if unit.blocking %}<div><dt>{{ l('stat_blocking') }}</dt><dd>{{ unit.blocking }}</dd></div>{% endif %}
+    {% if unit.death_spawned_unit is not none %}<div><dt>{{ l('unit_death_spawn') }}</dt><dd>{{ mac.unit_chip(unit.death_spawned_unit) }}</dd></div>{% endif %}
+    {% if unit.transformation_table %}<div><dt>{{ l('unit_transformation') }}</dt>
+      <dd>{% for key, uid in unit.transformation_table|dictsort %}{{ key }} → {{ mac.unit_chip(uid) }}{% endfor %}</dd></div>{% endif %}
+  </dl>
+</section>
+{% endif %}
+</article>
+{% endblock %}

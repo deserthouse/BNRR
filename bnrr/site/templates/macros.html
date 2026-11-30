@@ -1,0 +1,63 @@
+{#- Reusable pieces. Imported "with context" so macros see f, l, base. -#}
+
+{% macro data_table(table, cls='') -%}
+{% if table %}
+<div class="table-wrap">
+<table class="data {{ cls }}">
+  <thead><tr>{% for h in table.headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in table.rows %}
+    <tr>{% for cell in row %}{% if loop.first %}<th scope="row">{{ cell }}</th>{% else %}<td>{{ cell if cell is not none else '—' }}</td>{% endif %}{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro mod_table(table) -%}
+{% if table %}
+<div class="table-wrap">
+<table class="data numeric mods">
+  <thead><tr>{% for h in table.headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in table.rows %}
+    <tr><th scope="row">{{ row[0] }}</th>
+    {%- for cell in row[1:] %}
+    <td class="{{ 'resist' if cell is number and cell < 1 else 'weak' if cell is number and cell > 1 else '' }}">{{ cell if cell is not none else '—' }}</td>
+    {%- endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro grid(g) -%}
+{% if g %}
+<table class="grid">
+  {% for row in g.rows %}<tr>{% for cell in row %}<td class="{{ 'on' if cell }}">{{ cell or '' }}</td>{% endfor %}</tr>{% endfor %}
+</table>
+{% endif %}
+{%- endmacro %}
+
+{% macro filters(target, keys) -%}
+<div class="filters" data-target="{{ target }}">
+  {% for key, options in keys %}
+    {% if options %}
+      <select data-key="{{ key }}" aria-label="{{ key }}">
+        <option value="">{{ l('filter_all') }}</option>
+        {% for value, text in options %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
+      </select>
+    {% else %}
+      <input type="search" data-key="{{ key }}" placeholder="{{ l('filter_placeholder') }}" aria-label="{{ l('filter_placeholder') }}">
+    {% endif %}
+  {% endfor %}
+  <span class="count" data-count></span>
+</div>
+{%- endmacro %}
+
+{% macro unit_chip(uid) -%}<a class="chip" href="{{ base }}/units/{{ uid }}/">{{ f.unit(uid) }}</a>{%- endmacro %}
+{% macro status_chip(sid) -%}<a class="chip" href="{{ base }}/status-effects/{{ sid }}/">{{ f.status(sid) }}</a>{%- endmacro %}
+{% macro tag_chips(tags) -%}<span class="chips">{% for t in tags %}<span class="chip tag">{{ f.tag(t) }}</span>{% endfor %}</span>{%- endmacro %}
+{% macro rewards(resources) -%}<span class="chips">{% for item in f.rewards(resources) %}<span class="chip reward">{{ item }}</span>{% endfor %}</span>{%- endmacro %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ l('nav_tables') }}{% endblock %}
+{% block content %}
+<h1>{{ l('nav_tables') }} <span class="muted">{{ m.spawn_tables|length }}</span></h1>
+{{ mac.filters('tbl-tables', [('text', none)]) }}
+<p class="note">{{ l('table_note') }}</p>
+<div class="table-wrap">
+<table id="tbl-tables" class="data filterable">
+  <thead><tr>
+    <th scope="col">{{ l('col_id') }}</th><th scope="col">{{ l('table_levels') }}</th><th scope="col">{{ l('table_max') }}</th>
+    <th scope="col">{{ l('table_interval') }}</th><th scope="col">{{ l('nav_encounters') }}</th><th scope="col">{{ l('table_prereqs') }}</th>
+    <th scope="col">{{ l('table_tag') }}</th>
+  </tr></thead>
+  <tbody>
+  {% for tid, t in m.spawn_tables|dictsort %}
+        <tr data-text="{{ ('#' ~ tid ~ ' ' ~ (t.get('tag', '')))|lower }}">
+      <th scope="row"><a href="{{ base }}/spawn-tables/{{ tid }}/">#{{ tid }}</a></th>
+      <td class="num">{% if t.levels is defined %}{{ t.levels.min }}–{{ t.levels.max }}{% else %}—{% endif %}</td>
+      <td class="num">{{ t.max_encounters if t.max_encounters is defined else '—' }}</td>
+      <td class="num">{{ interval_text(t.get('spawn_interval_minutes')) }}</td>
+      <td class="num">{{ t.encounters|length }}</td>
+      <td>{% for p in t.get('prereqs') or [] %}<span class="chip">{{ p._t.removesuffix('_prereq_config').removesuffix('_prereq').replace('_', ' ') }}</span>{% endfor %}</td>
+      <td>{{ t.get('tag', '') }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{ 'zh-Hans' if lang == 'zh-hans' else 'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title }}{% endblock %} · {{ l('site_title') }}</title>
+  <meta name="description" content="{{ l('site_tagline') }}">
+  <link rel="stylesheet" href="{{ prefix }}/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="{{ base }}/">{{ l('site_title') }}</a>
+    <div class="search" data-base="{{ base }}">
+      <input id="search-input" type="search" placeholder="{{ l('search_placeholder') }}" autocomplete="off"
+             aria-label="{{ l('search_placeholder') }}">
+      <ol id="search-results" class="search-results" hidden></ol>
+    </div>
+    <a class="lang-switch" href="{{ switch }}" hreflang="{{ 'en' if lang == 'zh-hans' else 'zh-Hans' }}">{{ l('switch_lang') }}</a>
+  </div>
+  <nav class="nav" aria-label="sections">
+    <a href="{{ base }}/" {% if path == '/' %}aria-current="page"{% endif %}>{{ l('nav_home') }}</a>
+    {% for item in nav %}
+    <a href="{{ base }}{{ item.path }}" {% if item.active %}aria-current="page"{% endif %}>{{ l(item.key) }}</a>
+    {% endfor %}
+    <a href="{{ base }}/changelog/" {% if path == '/changelog/' %}aria-current="page"{% endif %}>{{ l('nav_changelog') }}</a>
+  </nav>
+</header>
+<main class="page" id="main">
+{% block content %}{% endblock %}
+</main>
+<footer class="footer">
+  <p>{{ l('footer_disclaimer') }}</p>
+  <p>{{ l('footer_build') }} {{ m.meta.game_version }} · Steam {{ m.meta.steam_build_id }} ·
+    <a href="{{ base }}/changelog/">{{ l('nav_changelog') }}</a> ·
+    <a href="{{ base }}/about/">{{ l('nav_about') }}</a></p>
+</footer>
+<script src="{{ prefix }}/app.js"></script>
+</body>
+</html>
