@@ -1,24 +1,35 @@
-# BNRR · Battle Nations 资料库（非官方）
+<div align="center">
 
-由本机安装的游戏客户端文件自动生成的 **Battle Nations**（Madrona Games 重制版）资料库：兵种、技能、状态效果、伤害类型、遭遇战、刷新表、任务、玩家等级与全局参数。页面上的头像、属性与伤害类型图标同样取自游戏客户端。
+[简体中文](README.md) · [English](README_EN.md)
 
-- 当前阶段：0.1.0，可在本地构建与预览，**尚未发布到任何公开地址**。
-- 数据只来自游戏客户端文件，不使用 wiki 或其他网站的资料。
-- 与 Madrona Games 无关，未获其认可。
+# BNRR
 
-## 查看方式
+由游戏客户端文件自动生成的 Battle Nations（Madrona Games 重制版）非官方资料库。
 
-需要 Python 3.12 或更高版本（本机在 3.14 上验证）。
+[![Website](https://img.shields.io/badge/Website-deserthouse.github.io%2FBNRR-1f5fbf.svg)](https://deserthouse.github.io/BNRR/)
+[![Release](https://img.shields.io/github/v/release/deserthouse/BNRR)](https://github.com/deserthouse/BNRR/releases)
+[![CI](https://github.com/deserthouse/BNRR/actions/workflows/ci.yml/badge.svg)](https://github.com/deserthouse/BNRR/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-```bash
-pip install -r requirements.txt
-python -m bnrr build      # 由 data/builds/ 里最新的快照生成站点到 dist/
-python -m bnrr serve      # 在 http://127.0.0.1:8787/ 本地预览（端口被占时加 --port）
-```
+[在线站点](https://deserthouse.github.io/BNRR/) · [界面预览](#-界面预览) · [内容](#-内容) · [本地构建](#-本地构建) · [已知边界](#-已知边界)
 
-仓库已含一份快照（Steam 构建 26921030，游戏版本 4.21.0），不装游戏也能构建。
+</div>
 
-## 内容与边界
+BNRR 是纯信息展示：兵种、技能、状态效果、伤害类型、遭遇战、刷新表、任务、玩家等级与全局参数，全部由本机安装的游戏客户端文件提取而来，配游戏自带的图标。它不修改、不注入、不自动化游戏，也不提供任何改变游戏进程的功能。
+
+## 📸 界面预览
+
+| 兵种页：各阶属性与伤害倍率 | 遭遇战页：敌方编成 |
+|---|---|
+| ![兵种页](docs/screenshots/unit.png) | ![遭遇战页](docs/screenshots/encounter.png) |
+
+## ✨ 内容
+
+- **数据只来自游戏客户端**：配置表、本地化文本、代码枚举与图标资源，不使用 wiki 或其他网站的资料。
+- **简体中文 / English 双语**，名称取自游戏自带的文本。
+- **站内搜索与列表筛选**在浏览器内完成，搜索索引在第一次输入时才下载。
+- **版本对比**：游戏更新后重新提取，即可列出两个版本之间的数值差异。
+- 生成的站点是纯静态页面：没有 Cookie、统计脚本或对第三方的请求。
 
 | 栏目 | 内容 |
 |---|---|
@@ -31,28 +42,49 @@ python -m bnrr serve      # 在 http://127.0.0.1:8787/ 本地预览（端口被�
 | 任务 / 玩家等级 / 全局参数 | 目标与奖励；经验、人口与遭遇数上限；战斗与遭遇的原始参数 |
 | 版本对比 | 两个游戏版本之间的数值差异（需要两份快照） |
 
-已知边界：
+## 🚀 本地构建
+
+需要 Python 3.12 或更高版本（本机在 3.14 上验证）。
+
+```bash
+git clone https://github.com/deserthouse/BNRR.git
+cd BNRR
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt   # macOS / Linux: .venv/bin/pip
+python -m bnrr build      # 由 data/builds/ 里最新的快照生成站点到 dist/
+python -m bnrr serve      # 在 http://127.0.0.1:8787/ 本地预览（端口被占时加 --port）
+```
+
+仓库已含一份快照（Steam 构建 26921030，游戏版本 4.21.0），不装游戏也能构建。
+
+## ❓ 已知边界
 
 - 配置文件里没有的内容不会出现：伤害公式的运算顺序、服务端结算的掉落概率、单位的长篇描述都不在客户端配置中。
 - 刷新表的 `spawn_percent` 在表内合计不等于 100，页面按原值显示，不换算成概率。
-- 游戏自身引用了少量没有对应文本的名称（3 个单位名、104 个任务标题、24 个任务目标文本），页面以编号或键名代替。
+- 游戏自身引用了少量没有对应文本的名称（3 个单位名、104 个任务的标题、24 个任务目标文本），页面以编号或键名代替。
 - 同一个显示名可能对应多个兵种或遭遇，列表里用编号或键名区分。
-- 图标：快照含 830 个游戏精灵（单位、技能、状态效果、遭遇、伤害类型、资源、属性）。配置里没有图标键的 4 个单位、游戏引用了但没有附带图标的 1 个遭遇和“抛射”伤害类型只显示文字；伤害类型的配对依据见伤害类型页的说明。
+- 图标：快照含 830 个游戏精灵。配置里没有图标键的 4 个单位、游戏引用了但没有附带图标的 1 个遭遇和“抛射”伤害类型只显示文字；伤害类型的配对依据见站内伤害类型页的说明。
+- 字段含义无法仅从数据确定时，页面只显示原始数值并保留字段名，不写成机制结论。
 
-## 游戏更新后
+## 🔄 游戏更新后
 
 ```bash
 python -m bnrr extract   # 只读扫描本机 Steam 安装，生成 data/builds/<游戏版本>-steam-<构建号>/
+python -m bnrr check     # 校验最新快照的引用完整性，并报告本机游戏是否已与快照不一致
 python -m bnrr build     # 重新生成；版本对比页会列出与上一份快照的数值差异
+python -m pytest         # 约 3 分钟：会完整构建一次站点并爬取全部链接
 ```
 
-`python -m bnrr check` 校验最新快照的引用完整性，并报告本机游戏是否已与快照不一致。
+## 🛠️ 工作原理
 
-## 数据行为
+```
+游戏安装目录 ──extract──▶ data/builds/<build>/ ──model──▶ 实体 + 反向索引 ──site──▶ dist/*.html
+（只读）                    配置原文 / 本地化子集 / 枚举 / 图标 / 指纹
+```
 
-生成的站点是纯静态页面：没有 Cookie、统计脚本或对第三方的请求。站内搜索在浏览器内完成，搜索索引在第一次输入时才下载；图标随页面懒加载。
-
-## 开发入口
+- 提取器只搬运：配置资产逐字节保存，本地化保存配置引用到的键，枚举取自 IL2CPP 元数据，图标精灵存为 96×96 WebP。
+- 建模层是快照的纯函数：实体、反向索引与引用完整性校验。
+- 站点由 Jinja2 模板生成，一份样式表和一份脚本，无外部依赖；同一份快照总是得到相同的页面。
 
 ```
 bnrr/
@@ -66,45 +98,36 @@ tests/           pytest；site 相关测试会完整构建一次站点并爬取�
 data/builds/     每个游戏版本一份快照（configs/、localization/、enums.json、icons/）
 ```
 
-```bash
-pip install -r requirements-dev.txt
-python -m pytest
-```
-
 设计约束见 [AGENTS.md](AGENTS.md)，当前状态见 [project_status.md](project_status.md)，变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-## 许可与来源
+## 🤖 AI 使用声明
 
-- 本仓库的代码以 [MIT 许可证](LICENSE) 发布。
+本项目不含任何人类成分。代码、测试与文档由 AI（ZCode）编写；维护者负责提出需求、确定范围与红线，并验收成果。游戏数据与图标素材保留原署名。
+
+## ⚠️ 免责声明
+
+> 本项目为**兴趣使然的个人作品**，按“现状”提供，不含任何明示或默示的担保。
+>
+> - **非官方、无关联**：本项目与 Madrona Games 无隶属关系，未获其认可；Battle Nations 及相关商标归其各自所有者所有。
+> - **不保证准确或及时**：内容是某一个游戏构建的客户端数据快照（版本号见每页页脚），游戏更新后可能与实际不符；客户端配置里没有的内容这里也没有。
+> - **无开发承诺**：维护者不对后续的更新、排期或是否继续维护作任何承诺。
+> - **风险自担**：本项目不修改游戏文件、不接入游戏进程，但对其内容的使用及其后果，维护者不承担责任。
+> - **用途自决**：项目用途由使用者自行决定，维护者不对任何滥用行为负责。
+
+## 📄 版权声明
+
 - 游戏数据（配置数值、名称与文本）与图标美术归 Madrona Games 所有，此处仅作为非官方参考资料呈现，不主张任何权利。
-- Battle Nations 是其各自所有者的商标。
+- 本项目是非商业的粉丝参考资料，不包含游戏本体或任何可执行文件。
+- 如权利所有者认为本仓库有不妥之处，请提 Issue 或联系维护者，将及时处理。
 
-## AI 使用声明
+## ⚖️ 开源协议
 
-本项目不含任何人类成分。代码、测试与文档由 AI（ZCode）编写；项目所有者提出需求、确定范围与红线，并对成果做验收。
+本仓库的代码以 [MIT 许可证](LICENSE) 发布；游戏数据与图标不适用该许可，权利归其所有者。
 
 ---
 
-# BNRR · Battle Nations Database (unofficial)
+<div align="center">
 
-A reference database for **Battle Nations** (Madrona Games remake), generated from the locally installed game client: units, abilities, status effects, damage types, encounters, spawn tables, missions, player levels and global settings. The unit, ability, status, damage type, resource and stat icons on these pages come from the game client as well.
+如果这个项目对你有帮助，欢迎 ⭐ Star 支持
 
-- Stage: 0.1.0, builds locally, **not published anywhere yet**.
-- All data comes from the game's own client files; no wiki or other website is used.
-- Not affiliated with or endorsed by Madrona Games.
-
-```bash
-pip install -r requirements.txt
-python -m bnrr build
-python -m bnrr serve      # http://127.0.0.1:8787/
-```
-
-After a game update: `python -m bnrr extract`, then `python -m bnrr build`; the version diff page lists every numeric change against the previous snapshot. `python -m bnrr check` validates a snapshot's references.
-
-Known limits: anything absent from the client configs is absent here (the order of operations in the damage formula, drop probabilities settled by the server, long unit descriptions). `spawn_percent` is shown raw because values in one table do not add up to 100. Entities whose icon the game neither defines nor ships (4 units, 1 encounter, the Projectile damage type) are shown as text only.
-
-The generated site is static: no cookies, no analytics, no third-party requests. Code is MIT-licensed; game data and icon art belong to Madrona Games and are presented as an unofficial reference only.
-
-## AI disclosure
-
-This project contains no human ingredients. Code, tests and documentation were written by AI (ZCode); the project owner sets the scope and constraints and accepts the results.
+</div>
