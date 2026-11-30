@@ -1,0 +1,37 @@
+name: CI
+
+# 每次 push / PR / 手动触发都跑同一套门禁：快照引用完整性校验、全部测试（会完整构建一次站点并爬取全部链接）、
+# 版本号一致性。运行器上没有游戏，所以 bnrr check 只校验仓库里提交的那份快照，不比对已安装的游戏。
+# 在 Python 3.12（下限）和 3.14（本机验证环境）上各跑一遍。
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.14']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python -m bnrr check
+      - run: python -m pytest

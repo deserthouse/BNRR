@@ -1,5 +1,8 @@
 name: Build and deploy site
 
+# 推送到 main 或手动触发时，由仓库里最新的快照重新生成站点并发布到 GitHub Pages。
+# 站点地址：https://deserthouse.github.io/BNRR/ ——基路径取自仓库名（--url-prefix），改名即自动跟随。
+
 on:
   push:
     branches: [main]
@@ -17,24 +20,27 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+          cache: pip
       - run: pip install -r requirements.txt
       - run: python -m bnrr build --url-prefix "/${{ github.event.repository.name }}"
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
