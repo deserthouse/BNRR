@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ title }}{% endblock %}{% if self.title() %} · {% endif %}{{ l('site_title') }}</title>
   <meta name="description" content="{{ l('site_tagline') }}">
+  <script>/* apply a saved theme before the stylesheet loads, so the page never flashes the wrong one */
+    try { var t = localStorage.getItem('bnrr-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+  </script>
   <link rel="stylesheet" href="{{ prefix }}/style.css">
 </head>
 <body>
@@ -16,6 +19,9 @@
              aria-label="{{ l('search_placeholder') }}">
       <ol id="search-results" class="search-results" hidden></ol>
     </div>
+    <button id="theme-toggle" class="theme-toggle" type="button" data-mode="auto"
+            data-theme-word="{{ l('theme') }}" data-auto="{{ l('theme_auto') }}" data-light="{{ l('theme_light') }}"
+            data-dark="{{ l('theme_dark') }}" data-aria="{{ l('theme_toggle_label') }}">{{ l('theme') }}: {{ l('theme_auto') }}</button>
     <a class="lang-switch" href="{{ switch }}" hreflang="{{ 'en' if lang == 'zh-hans' else 'zh-Hans' }}">{{ l('switch_lang') }}</a>
   </div>
   <nav class="nav" aria-label="sections">

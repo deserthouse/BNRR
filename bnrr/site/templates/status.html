@@ -17,16 +17,23 @@
     </div>
   </div>
 </header>
+{% set items = [] %}
+{% if v.effects %}{% set _ = items.append(('effects', l('col_type'))) %}{% endif %}
+{% if v.mods %}{% set _ = items.append(('mods', l('status_damage_mods'))) %}{% endif %}
+{% if v.params %}{% set _ = items.append(('params', l('status_params_title'))) %}{% endif %}
+{% if v.appliers %}{% set _ = items.append(('appliers', l('status_appliers_title'))) %}{% endif %}
+{% if v.immunes %}{% set _ = items.append(('immunes', l('status_immunities_title'))) %}{% endif %}
+{{ mac.toc(items) }}
 
 {% if v.effects %}
-<section>
+<section id="effects">
   <h2>{{ l('col_type') }}</h2>
   <ul>{% for effect in v.effects %}<li>{{ effect }}</li>{% endfor %}</ul>
 </section>
 {% endif %}
 
 {% if v.mods %}
-<section>
+<section id="mods">
   <h2>{{ l('status_damage_mods') }}</h2>
   <div class="table-wrap"><table class="data numeric mods">
     <thead><tr><th scope="col">{{ l('col_damage_type') }}</th><th scope="col">{{ l('status_mod_hp') }}</th><th scope="col">{{ l('status_mod_armor') }}</th></tr></thead>
@@ -43,7 +50,7 @@
 {% endif %}
 
 {% if v.params %}
-<section>
+<section id="params">
   <h2>{{ l('status_params_title') }}</h2>
   <dl class="kv">
     {% for key, value in v.params %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}
@@ -52,7 +59,7 @@
 {% endif %}
 
 {% if v.appliers %}
-<section>
+<section id="appliers">
   <h2>{{ l('status_appliers_title') }}</h2>
   <div class="table-wrap"><table class="data">
     <thead><tr><th scope="col">{{ l('nav_abilities') }}</th><th scope="col">{{ l('col_chance') }}</th></tr></thead>
@@ -66,7 +73,7 @@
 {% endif %}
 
 {% if v.immunes %}
-<section>
+<section id="immunes">
   <h2>{{ l('status_immunities_title') }}</h2>
   <p class="chips">{% for uid in v.immunes %}{{ mac.unit_chip(uid) }}{% endfor %}</p>
 </section>

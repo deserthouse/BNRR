@@ -126,9 +126,10 @@ class SiteBuilder:
                                       trim_blocks=True, lstrip_blocks=True, undefined=jinja2.StrictUndefined)
         from . import views  # noqa: E402 - local import avoids a cycle at module load
         for name in ("rank_table", "mod_grid", "promotion_table", "weapon_view", "ability_view", "status_view",
-                     "encounter_groups", "army_units", "mission_objectives", "settings_rows", "interval_text",
-                     "diff_field_label", "diff_value"):
+                     "encounter_groups", "army_units", "army_waves", "mission_objectives", "settings_rows", "interval_text",
+                     "diff_field_label", "diff_value", "variant_label", "unit_group_rows", "unit_group_list"):
             self.env.globals[name] = getattr(views, name)
+        self.env.globals["unit_group_path"] = lambda name_key: f"/units/{self.unit_slugs[name_key]}/" if name_key in self.unit_slugs else f"/units/{model.unit_groups[name_key][0].id}/"
         self.formatters = {lang: Formatter(model, lang) for lang in (DEFAULT_LANG, OTHER_LANG)}
         self.pages = 0
         self.search: Dict[str, List[dict]] = {DEFAULT_LANG: [], OTHER_LANG: []}
@@ -140,6 +141,23 @@ class SiteBuilder:
                 slug += "-x"
             used.add(slug)
             self.group_slugs[name_key] = slug
+        # Units that share a display name get one overview page; single versions keep their own page only.
+        self.unit_slugs: Dict[str, str] = {}
+        used = set()
+        for name_key, group in sorted(model.unit_groups.items()):
+            if len(group) < 2:
+                continue
+            slug = slugify(name_key.removesuffix("_name"))
+            while slug in used or slug.isdigit():
+                slug += "-x"
+            used.add(slug)
+            self.unit_slugs[name_key] = slug
+
+    def unit_path(self, name_key: str) -> str:
+        """Site path of a unit name's page: the overview when it has several versions, else the unit itself."""
+        if name_key in self.unit_slugs:
+            return f"/units/{self.unit_slugs[name_key]}/"
+        return f"/units/{self.m.unit_groups[name_key][0].id}/"
 
     @property
     def other(self) -> Dict[str, str]:
@@ -154,7 +172,7 @@ class SiteBuilder:
             "m": self.m, "f": self.formatters[lang], "l": self.formatters[lang].l, "lang": lang,
             "f_alt": self.formatters[self.other[lang]],
             "base": base, "prefix": self.prefix, "switch": other_base + path, "path": path, "title": title, "nav": nav,
-            "slugs": self.group_slugs, "icon_px": ICON_PX,
+            "slugs": self.group_slugs, "icon_px": ICON_PX, "unit_slugs": self.unit_slugs,
             **extra,
         }
         html = self.env.get_template(template).render(**context)
@@ -162,7 +180,7 @@ class SiteBuilder:
         self.writer.write(relative, html)
         self.pages += 1
 
-    def entry(self, kind: str, path: str, ident: int, name_key: Optional[str]) -> None:
+    def entry(self, kind: str, path: str, ident: int, name_key: Optional[str], **extra: Any) -> None:
         """Add an entity to both language indexes (called once per entity, in either language)."""
         for lang, other in self.other.items():
             here, there = self.formatters[lang], self.formatters[other]
@@ -178,7 +196,7 @@ class SiteBuilder:
             self.search[lang].append({"k": kind, "u": path, "i": ident,
                                       "t": title[kind]() if kind in title else here.t(name_key),
                                       "a": alt[kind]() if kind in alt else there.t(name_key),
-                                      "ic": icon[kind]() if kind in icon else None})
+                                      "ic": icon[kind]() if kind in icon else None, **extra})
 
     def changelog(self) -> List[dict]:
         """Differences between each pair of consecutive builds, newest first."""
@@ -205,11 +223,17 @@ class SiteBuilder:
             self.page(lang, "/about/", "about.html", f.l("nav_about"), "/about/")
             self.page(lang, "/search/", "search.html", f.l("search_placeholder"), "/search/")
 
-            for unit in sorted(m.units.values(), key=lambda u: u.id):
-                path = f"/units/{unit.id}/"
-                self.page(lang, path, "unit.html", f.unit(unit.id), "/units/", unit=unit)
+            for name_key, group in sorted(m.unit_groups.items(), key=lambda kv: kv[1][0].id):
+                primary = group[0]
+                for unit in group:  # every version keeps its own page and URL; the header links the siblings
+                    path = f"/units/{unit.id}/"
+                    overview = self.unit_path(name_key)
+                    self.page(lang, path, "unit.html", f.unit(unit.id), "/units/", unit=unit, group=group,
+                              group_path=overview)
+                if overview != f"/units/{primary.id}/":
+                    self.page(lang, overview, "unit_group.html", f.unit(primary.id), "/units/", name_key=name_key, group=group)
                 if register:
-                    self.entry("unit", path, unit.id, unit.name_key)
+                    self.entry("unit", overview, primary.id, name_key, ids=[u.id for u in group], n=len(group))
             for ability in sorted(m.abilities.values(), key=lambda a: a.id):
                 path = f"/abilities/{ability.id}/"
                 self.page(lang, path, "ability.html", f.ability(ability.id), "/abilities/", ability=ability)

@@ -209,6 +209,62 @@ def army_units(m, army: dict, f: Formatter, key: str = "units") -> List[Tuple[in
                    for uid, n in counts.items()), key=lambda item: (item[1], item[0]))
 
 
+def army_waves(m, army: dict, f: Formatter, key: str = "units") -> List[Dict[str, Any]]:
+    """An army's unit list split into the waves the game fields them in.
+
+    Each entry is {"wave": number or None, "units": [(unit id, name, count, icon sprite name)]}. Entries
+    without a wave number all go into a single unnamed wave, so single-wave encounters stay flat.
+    """
+    buckets: Dict[Optional[int], List[dict]] = {}
+    for entry in army.get(key) or []:
+        wave = entry.get("wave_number")
+        buckets.setdefault(wave if isinstance(wave, int) else None, []).append(entry)
+    waves = []
+    for wave in sorted(buckets, key=lambda w: (w is None, w)):
+        units = Counter(int(e["unit_id"]) for e in buckets[wave])
+        rows = sorted(((uid, f.unit(uid), n, m.units[uid].icon if uid in m.units else None)
+                       for uid, n in units.items()), key=lambda item: (item[1], item[0]))
+        waves.append({"wave": wave, "units": rows})
+    return waves
+
+
+def variant_label(unit: Unit, group: List[Unit], f: Formatter) -> str:
+    """The variant's side, numbered when several variants share it ("敌对 2": the second weakest enemy version)."""
+    same_side = [u for u in group if u.side == unit.side]
+    label = f.side(unit.side)
+    return f"{label} {same_side.index(unit) + 1}" if len(same_side) > 1 else label
+
+
+def unit_group_rows(m, group: List[Unit], f: Formatter) -> List[Dict[str, Any]]:
+    """One comparison row per variant of a shared name, in the model's order (player version first)."""
+    rows = []
+    for unit in group:
+        first = unit.ranks[0] if unit.ranks else {}
+        levels = m.unit_level_range(unit.id)
+        rows.append({
+            "id": unit.id, "label": variant_label(unit, group, f), "side": unit.side, "icon": unit.icon,
+            "class_id": unit.class_id, "ranks": unit.max_rank, "hp": first.get("hp", 0), "armor": first.get("armor_hp", 0),
+            "accuracy": first.get("accuracy", 0), "dodge": first.get("dodge", 0), "defense": first.get("defense", 0),
+            "level_range": interval_text({"min": levels[0], "max": levels[1]}) if levels else "—",
+            "armies": len(unit.army_ids),
+        })
+    return rows
+
+
+def unit_group_list(m, f: Formatter) -> List[Dict[str, Any]]:
+    """Rows of the units index: one per display name, with its trainable version (if any) as the example."""
+    rows = []
+    for name_key, group in m.unit_groups.items():
+        primary = group[0]
+        sides = Counter(u.side for u in group)
+        rows.append({
+            "name_key": name_key, "name": f.t(name_key), "primary": primary, "count": len(group),
+            "side_labels": [(f.side(side), n) for side, n in sorted(sides.items(), key=lambda kv: m.side_rank(kv[0]))],
+            "ids": [u.id for u in group],
+        })
+    return sorted(rows, key=lambda r: r["primary"].id)
+
+
 def mission_objectives(m, mission, f: Formatter) -> List[Dict[str, Any]]:
     rows = []
     for objective in mission.objectives:

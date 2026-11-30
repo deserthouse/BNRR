@@ -6,27 +6,33 @@
 {% for cid in m.classes|sort %}{% set _ = class_options.append((cid, f.class_name(cid))) %}{% endfor %}
 {% set side_options = [] %}
 {% for name, sid in m.sides|dictsort %}{% if sid %}{% set _ = side_options.append((sid, f.side(sid))) %}{% endif %}{% endfor %}
-<h1>{{ l('nav_units') }} <span class="muted">{{ m.units|length }}</span></h1>
+{% set rows = unit_group_list(m, f) %}
+<h1>{{ l('nav_units') }} <span class="muted">{{ l('unit_index_count')|replace('{names}', rows|length)|replace('{units}', m.units|length) }}</span></h1>
 {{ mac.filters('tbl-units', [('text', none), ('class', class_options), ('side', side_options)]) }}
 <div class="table-wrap">
 <table id="tbl-units" class="data filterable">
   <thead><tr>
-    <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('col_class') }}</th><th scope="col">{{ l('col_side') }}</th>
-    <th scope="col">{{ l('col_ranks') }}</th><th scope="col">{{ f.stat_label('hp') }} R1</th>
-    <th scope="col">{{ f.stat_label('armor_hp') }} R1</th><th scope="col">{{ l('col_tags') }}</th>
+    <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('unit_variants_title') }}</th><th scope="col">{{ l('col_class') }}</th>
+    <th scope="col" class="num">{{ f.stat_label('hp') }} R1</th><th scope="col" class="num">{{ f.stat_label('armor_hp') }} R1</th>
+    <th scope="col">{{ l('col_tags') }}</th>
   </tr></thead>
   <tbody>
-  {% for u in m.units.values()|sort(attribute='id') %}
-    {% set r = u.ranks[0] if u.ranks else {} %}
-    <tr data-text="{{ (f.unit(u.id) ~ ' ' ~ f_alt.unit(u.id) ~ ' #' ~ u.id)|lower }}"
-        data-class="{{ u.class_id }}" data-side="{{ u.side }}">
-      <th scope="row"><span class="name-cell">{{ mac.icon(u.icon, 's') }}<span><a href="{{ base }}/units/{{ u.id }}/">{{ f.unit(u.id) }}</a> <span class="muted">#{{ u.id }}</span></span></span></th>
-      <td>{{ f.class_name(u.class_id) }}</td>
-      <td>{{ f.side(u.side) }}</td>
-      <td class="num">{{ u.max_rank }}</td>
-      <td class="num">{{ r.get('hp', 0) }}</td>
-      <td class="num">{{ r.get('armor_hp', 0) }}</td>
-      <td>{{ mac.tag_chips(u.tags) }}</td>
+  {#- One row per display name. Units that share a name are versions of one unit (the trainable one plus
+      fixed-stat enemy versions); the row opens the overview that compares them. -#}
+  {% for r in rows %}
+    {% set p = r.primary %}
+    {% set r1 = p.ranks[0] if p.ranks else {} %}
+    {% set ids = r.ids|map('string')|join(' #') %}
+    <tr data-text="{{ (r.name ~ ' ' ~ f_alt.t(r.name_key) ~ ' #' ~ ids)|lower }}"
+        data-class="{{ p.class_id }}" data-side="{% for side, n in r.side_labels %}{{ side }} {% endfor %}">
+      <th scope="row"><span class="name-cell">{{ mac.icon(p.icon, 's') }}<span><a href="{{ base }}{{ unit_group_path(r.name_key) }}">{{ r.name }}</a></span></span></th>
+      <td><span class="chips">
+        {% for side, n in r.side_labels %}<span class="chip side-{{ side }}">{{ f.side(side) }}{% if n > 1 %} ×{{ n }}{% endif %}</span>{% endfor %}
+      </span></td>
+      <td>{{ f.class_name(p.class_id) }}</td>
+      <td class="num">{{ r1.get('hp', 0) }}</td>
+      <td class="num">{{ r1.get('armor_hp', 0) }}</td>
+      <td>{{ mac.tag_chips(p.tags) }}</td>
     </tr>
   {% endfor %}
   </tbody>

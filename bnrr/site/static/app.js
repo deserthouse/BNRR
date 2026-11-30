@@ -10,6 +10,32 @@
   var NO_MATCH = isZh ? '没有匹配的结果' : 'No matches';
   var SHOW_ALL = isZh ? '查看全部结果' : 'Show all results';
 
+  /* ---- theme: follow the system unless the visitor picks one; the choice is remembered ---- */
+  var docEl = document.documentElement;  // not "root": further down that name is the site prefix
+  var themeButton = one('#theme-toggle');
+  if (themeButton) {
+    var THEME_KEY = 'bnrr-theme';
+    var THEME_ORDER = ['auto', 'light', 'dark'];
+    var saved = docEl.getAttribute('data-theme');
+    var mode = THEME_ORDER.indexOf(saved) > 0 ? saved : 'auto';
+
+    function paintTheme() {
+      var word = themeButton.getAttribute('data-' + mode);
+      themeButton.textContent = themeButton.getAttribute('data-theme-word') + ': ' + word;
+      themeButton.setAttribute('aria-label', themeButton.getAttribute('data-aria').replace('{mode}', word));
+      themeButton.setAttribute('data-mode', mode);
+    }
+    themeButton.addEventListener('click', function () {
+      mode = THEME_ORDER[(THEME_ORDER.indexOf(mode) + 1) % THEME_ORDER.length];
+      try {
+        if (mode === 'auto') { localStorage.removeItem(THEME_KEY); } else { localStorage.setItem(THEME_KEY, mode); }
+      } catch (error) { /* storage blocked: the choice lasts for this page only */ }
+      if (mode === 'auto') { docEl.removeAttribute('data-theme'); } else { docEl.setAttribute('data-theme', mode); }
+      paintTheme();
+    });
+    paintTheme();
+  }
+
   /* ---- table filters: a row is shown when every active filter matches its data-* attributes ---- */
   all('[data-target]').forEach(function (bar) {
     var table = document.getElementById(bar.getAttribute('data-target'));
@@ -68,7 +94,9 @@
       var title = entry.t.toLowerCase();
       var alt = entry.a.toLowerCase();
       return terms.every(function (term) {
-        return title.indexOf(term) !== -1 || alt.indexOf(term) !== -1 || term === '#' + entry.i;
+        // "#299" finds the unit with that id, also when several versions share one index entry
+        return title.indexOf(term) !== -1 || alt.indexOf(term) !== -1 || term === '#' + entry.i
+          || (term.charAt(0) === '#' && !!entry.ids && entry.ids.indexOf(Number(term.slice(1))) !== -1);
       });
     });
     // Units first, then other kinds; a hit in the shown title outranks a hit in the other language.
@@ -87,10 +115,12 @@
     try { KIND_LABELS = JSON.parse(kindSource.getAttribute('data-kind-labels') || '{}'); } catch (error) { KIND_LABELS = {}; }
   }
 
-  function resultLink(entry) {
+  function resultLink(entry, query) {
     var li = document.createElement('li');
     var link = document.createElement('a');
     link.href = base + entry.u;
+    var byId = query && query.trim().match(/^#(\d+)$/);
+    if (byId && entry.ids && entry.ids.length > 1 && entry.ids.indexOf(Number(byId[1])) !== -1) link.href += '#v' + byId[1];
     var title = document.createElement('span');
     title.className = 'title';
     if (entry.ic) {  // icons live at the site root, not under the language prefix
@@ -105,7 +135,8 @@
     link.appendChild(title);
     var kind = document.createElement('span');
     kind.className = 'kind';
-    kind.textContent = (KIND_LABELS[entry.k] || entry.k) + ' #' + entry.i;
+    var ids = entry.ids && entry.ids.length > 1 ? '#' + Math.min.apply(null, entry.ids) + '–#' + Math.max.apply(null, entry.ids) : '#' + entry.i;
+    kind.textContent = (KIND_LABELS[entry.k] || entry.k) + ' ' + ids;
     li.appendChild(link);
     li.appendChild(kind);
     return li;
@@ -139,7 +170,7 @@
         empty.textContent = NO_MATCH;
         dropdown.appendChild(empty);
       } else {
-        found.forEach(function (entry) { dropdown.appendChild(resultLink(entry)); });
+        found.forEach(function (entry) { dropdown.appendChild(resultLink(entry, query)); });
         var more = document.createElement('li');
         var moreLink = document.createElement('a');
         moreLink.href = base + '/search/?q=' + encodeURIComponent(query);
@@ -176,7 +207,7 @@
         caption.textContent = isZh ? '“' + pageQuery + '”：' + found.length + ' 条结果'
                                    : found.length + ' results for “' + pageQuery + '”';
       }
-      found.forEach(function (entry) { pageResults.appendChild(resultLink(entry)); });
+      found.forEach(function (entry) { pageResults.appendChild(resultLink(entry, pageQuery)); });
       if (!found.length) {
         var empty = document.createElement('li');
         empty.textContent = NO_MATCH;

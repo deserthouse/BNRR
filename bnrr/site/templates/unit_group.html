@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "macros.html" as mac with context %}
+{% block title %}{{ f.t(name_key) }}{% endblock %}
+{% block content %}
+{#- Units that share a display name: one overview comparing the versions, each with a link to its own page. -#}
+{% set primary = group[0] %}
+{% set rows = unit_group_rows(m, group, f) %}
+{% set first = primary.ranks[0] if primary.ranks else {} %}
+{% set last = primary.ranks[-1] if primary.ranks else {} %}
+<article class="entity">
+<header class="entity-head">
+  <div class="head-row">
+    {{ mac.icon(primary.icon, 'l', f.t(name_key)) }}
+    <div>
+      <h1>{{ f.t(name_key) }} <span class="muted">{{ l('unit_versions_count')|replace('{n}', group|length) }}</span></h1>
+      <p class="chips">
+        {% for cid in group|map(attribute='class_id')|unique %}<span class="chip class">{{ f.class_name(cid) }}</span>{% endfor %}
+        {% for v in group %}<a class="chip side-{{ v.side }}" href="#v{{ v.id }}">{{ variant_label(v, group, f) }}</a>{% endfor %}
+      </p>
+    </div>
+  </div>
+</header>
+<p class="note">{{ l('unit_group_note') }}</p>
+
+<section class="stats-strip">
+  <div><span class="k">{{ l('unit_variants_title') }}</span><span class="v">{{ group|length }}</span></div>
+  <div><span class="k">{{ variant_label(primary, group, f) }} · {{ l('col_ranks') }}</span><span class="v">{{ primary.max_rank }}</span></div>
+  <div><span class="k">{{ mac.icon(m.stat_icon('hp'), 's') }}{{ f.stat_label('hp') }}</span><span class="v">{{ first.get('hp', 0) }}{% if primary.max_rank > 1 %} → {{ last.get('hp', 0) }}{% endif %}</span></div>
+  <div><span class="k">{{ mac.icon(m.stat_icon('armor_hp'), 's') }}{{ f.stat_label('armor_hp') }}</span><span class="v">{{ first.get('armor_hp', 0) }}{% if primary.max_rank > 1 %} → {{ last.get('armor_hp', 0) }}{% endif %}</span></div>
+</section>
+
+<section id="variants">
+  <h2>{{ l('unit_variants_title') }}</h2>
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr>
+      <th scope="col">{{ l('col_variant') }}</th><th scope="col">{{ l('col_id') }}</th><th scope="col">{{ l('col_ranks') }}</th>
+      <th scope="col" class="num">{{ f.stat_label('hp') }} R1</th><th scope="col" class="num">{{ f.stat_label('armor_hp') }} R1</th>
+      <th scope="col" class="num">{{ f.stat_label('accuracy') }} R1</th><th scope="col" class="num">{{ f.stat_label('dodge') }} R1</th>
+      <th scope="col" class="num">{{ f.stat_label('defense') }} R1</th>
+      <th scope="col">{{ l('col_encounter_level') }}</th><th scope="col" class="num">{{ l('unit_encounters_title') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr id="v{{ r.id }}">
+      <th scope="row"><span class="name-cell">{{ mac.icon(r.icon, 's') }}<a href="{{ base }}/units/{{ r.id }}/">{{ r.label }}</a></span></th>
+      <td class="num">{{ r.id }}</td>
+      <td class="num">{{ r.ranks }}</td>
+      <td class="num">{{ r.hp }}</td>
+      <td class="num">{{ r.armor }}</td>
+      <td class="num">{{ r.accuracy }}</td>
+      <td class="num">{{ r.dodge }}</td>
+      <td class="num">{{ r.defense }}</td>
+      <td class="num">{{ r.level_range }}</td>
+      <td class="num">{{ r.armies }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+</article>
+{% endblock %}

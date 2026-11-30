@@ -33,6 +33,9 @@ DAMAGE_TYPE_ICONS = {
     "DepthCharge": "damage_depth_charge", "Shell": "damage_shell",
 }
 RESOURCE_ICON_KEYS = {"bp_points": "battle_pass_points"}  # config key -> sprite name suffix
+# Order of the variants that share one display name: the trainable player version first, then
+# allied and neutral ones, then the fixed-stat enemy versions from weakest to strongest.
+SIDE_ORDER = ("Player", "Hero", "Villain", "Neutral", "None", "Hostile", "Test")
 STAT_ICONS = {
     "hp": "unit_stat_hp_icon", "armor_hp": "unit_stat_armor_hp_icon", "accuracy": "unit_stat_accuracy_icon",
     "dodge": "unit_stat_speed_dodge_icon", "bravery": "unit_stat_bravery_icon", "critical": "unit_stat_critical_icon",
@@ -90,6 +93,10 @@ def int_keys(mapping: Dict[str, Any]) -> Dict[int, Any]:
 def config_of(unit_configs: List[dict], type_name: str) -> Optional[dict]:
     """The config object of a unit/mission list that has the given ``_t``."""
     return next((c for c in unit_configs if c.get("_t") == type_name), None)
+
+
+def _first_rank(unit: "Unit", stat: str) -> int:
+    return unit.ranks[0].get(stat, 0) if unit.ranks else 0
 
 
 @dataclass
@@ -199,6 +206,11 @@ class Model:
         self.missions = self._load_missions(c["missions"])
         self._link()
         self.encounter_groups = self._group_encounters()
+        self.unit_groups = self._group_units()
+
+    def side_rank(self, side: int) -> int:
+        name = self.by_name(self.sides, side)
+        return SIDE_ORDER.index(name) if name in SIDE_ORDER else len(SIDE_ORDER)
 
     # -- loading --------------------------------------------------------------------------------
     def _enum(self, name: str) -> Dict[str, int]:
@@ -346,6 +358,21 @@ class Model:
         for army_id, army in self.encounters.items():
             groups.setdefault(army["name"], []).append(army_id)
         return groups
+
+    def _group_units(self) -> Dict[str, List[Unit]]:
+        """Units that share a display name (a trainable version plus fixed-stat enemy versions)."""
+        groups: Dict[str, List[Unit]] = {}
+        for unit in self.units.values():
+            groups.setdefault(unit.name_key, []).append(unit)
+        for units in groups.values():
+            units.sort(key=lambda u: (self.side_rank(u.side), _first_rank(u, "hp"), _first_rank(u, "armor_hp"), u.id))
+        return groups
+
+    def unit_level_range(self, unit_id: int) -> Optional[Tuple[int, int]]:
+        """(lowest, highest) encounter level this unit appears in; None when it is never fielded."""
+        levels = [self.encounters[a].get("level") for a in self.units[unit_id].army_ids]
+        levels = [level for level in levels if isinstance(level, int)]
+        return (min(levels), max(levels)) if levels else None
 
     # -- naming ---------------------------------------------------------------------------------
     def text(self, key: Optional[str], lang: str, fallback: Optional[str] = None) -> str:
@@ -497,7 +524,7 @@ class Model:
         lost = sorted((set(DAMAGE_TYPE_ICONS.values()) | set(STAT_ICONS.values())) - exported)
         if lost:
             warnings.append(f"site-assigned icon sprites missing from the exported icon set: {lost}")
-        counts = {"units": len(self.units), "abilities": len(self.abilities),
+        counts = {"units": len(self.units), "unit_groups": len(self.unit_groups), "abilities": len(self.abilities),
                   "status_effects": len(self.status_effects), "encounters": len(self.encounters),
                   "encounter_groups": len(self.encounter_groups), "spawn_tables": len(self.spawn_tables),
                   "missions": len(self.missions), "levels": len(self.levels)}

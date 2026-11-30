@@ -16,8 +16,15 @@
     </div>
   </div>
 </header>
+{% set items = [] %}
+{% set _ = items.append(('stats', l('ability_stats_title'))) %}
+{% if v.grid or v.splash %}{% set _ = items.append(('area', l('ability_target_area'))) %}{% endif %}
+{% if v.unlocks %}{% set _ = items.append(('unlocks', l('ability_unlock_title'))) %}{% endif %}
+{% if v.users %}{% set _ = items.append(('users', l('ability_users_title'))) %}{% endif %}
+{% if v.raw %}{% set _ = items.append(('raw', l('ability_raw_title'))) %}{% endif %}
+{{ mac.toc(items) }}
 
-<section>
+<section id="stats">
   <h2>{{ l('ability_stats_title') }}</h2>
   <dl class="kv">
     {% for key, value in v.fields %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}
@@ -33,7 +40,7 @@
 </section>
 
 {% if v.grid or v.splash %}
-<section>
+<section id="area">
   <h2>{{ l('ability_target_area') }}</h2>
   <p class="note">{{ l('ability_area_note') }}</p>
   {% if v.area_random %}<p>{{ l('placement_random') }}{% if v.area_delay %} · aoe_order_delay {{ v.area_delay }}{% endif %}{% if v.area_target_type %} · target_type {{ v.area_target_type }}{% endif %}</p>{% endif %}
@@ -46,7 +53,7 @@
 {% endif %}
 
 {% if v.unlocks %}
-<section>
+<section id="unlocks">
   <h2>{{ l('ability_unlock_title') }}</h2>
   <div class="table-wrap"><table class="data">
     <thead><tr><th scope="col">{{ l('col_unit') }}</th><th scope="col">{{ l('col_requirement') }}</th>
@@ -66,14 +73,14 @@
 {% endif %}
 
 {% if v.users %}
-<section>
+<section id="users">
   <h2>{{ l('ability_users_title') }}</h2>
   <p class="chips">{% for uid in v.users %}{{ mac.unit_chip(uid) }}{% endfor %}</p>
 </section>
 {% endif %}
 
 {% if v.raw %}
-<section>
+<section id="raw">
   <h2>{{ l('ability_raw_title') }}</h2>
   <dl class="kv">
     {% for key, value in v.raw %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}

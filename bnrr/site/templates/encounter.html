@@ -17,8 +17,17 @@
     </div>
   </div>
 </header>
+{% set items = [('variants', l('encounter_variants_title'))] %}
+{% set mission_ids = [] %}
+{% for id in army_ids %}
+  {% for mid, text_key, count in m.mission_references(id) %}
+    {% if mid not in mission_ids %}{% set _ = mission_ids.append(mid) %}{% endif %}
+  {% endfor %}
+{% endfor %}
+{% if mission_ids %}{% set _ = items.append(('missions', l('encounter_missions_title'))) %}{% endif %}
+{{ mac.toc(items) }}
 
-<section>
+<section id="variants">
   <h2>{{ l('encounter_variants_title') }}</h2>
   <div class="table-wrap">
   <table class="data">
@@ -64,14 +73,8 @@
   </div>
 </section>
 
-{% set mission_ids = [] %}
-{% for id in army_ids %}
-  {% for mid, text_key, count in m.mission_references(id) %}
-    {% if mid not in mission_ids %}{% set _ = mission_ids.append(mid) %}{% endif %}
-  {% endfor %}
-{% endfor %}
 {% if mission_ids %}
-<section>
+<section id="missions">
   <h2>{{ l('encounter_missions_title') }}</h2>
   <ul class="two-col">
     {% for mid in mission_ids|sort %}<li><a href="{{ base }}/missions/{{ mid }}/">{{ f.mission_title(mid) }}</a></li>{% endfor %}

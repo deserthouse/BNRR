@@ -36,6 +36,10 @@ def broken_links(site: Path, pages: List[Path]) -> Set[Tuple[str, str]]:
     for page in pages:
         html = page.read_text(encoding="utf-8")
         for url in HREF.findall(html):
+            if url.startswith("#"):  # an in-page table of contents or variant link
+                if f'id="{url[1:]}"' not in html:
+                    broken.add((page.relative_to(site).as_posix(), url))
+                continue
             try:
                 target, fragment = resolve(site, url)
             except KeyError:
@@ -53,7 +57,7 @@ def all_pages(site: Path) -> List[Path]:
 
 def test_every_page_links_to_an_existing_file_or_anchor(site):
     pages = all_pages(site)
-    assert len(pages) == 6992
+    assert len(pages) == 7358
     assert broken_links(site, pages) == set()
 
 
@@ -63,8 +67,11 @@ def test_link_checker_detects_a_broken_link(tmp_path):
                                                '<a href="/a/#missing">bad anchor</a>', encoding="utf-8")
     (tmp_path / "b" / "index.html").parent.mkdir()
     (tmp_path / "b" / "index.html").write_text("<p>x</p>", encoding="utf-8")
-    assert broken_links(tmp_path, [tmp_path / "a" / "index.html"]) == {
-        ("a/index.html", "/nope/"), ("a/index.html", "/a/#missing")}
+    bad = tmp_path / "c" / "index.html"
+    bad.parent.mkdir()
+    bad.write_text('<h1 id="top">t</h1><a href="#top">ok</a> <a href="#absent">bad in-page anchor</a>', encoding="utf-8")
+    assert broken_links(tmp_path, [tmp_path / "a" / "index.html", bad]) == {
+        ("a/index.html", "/nope/"), ("a/index.html", "/a/#missing"), ("c/index.html", "#absent")}
 
 
 def test_every_page_has_a_well_formed_skeleton(site):
@@ -134,11 +141,15 @@ def test_search_index_covers_every_entity_and_resolves(site, model):
             assert target.is_file(), entry
             if entry.get("ic"):
                 assert (site / entry["ic"]).is_file(), entry
-        assert by_kind["unit"] == set(model.units)
+        # units are indexed by display name: one entry per name that lists every version's id
+        unit_entries = [e for e in entries if e["k"] == "unit"]
+        assert len(unit_entries) == len(model.unit_groups)
+        assert sorted(i for e in unit_entries for i in e["ids"]) == sorted(model.units)
+        assert all(e["n"] == len(e["ids"]) for e in unit_entries)
         assert by_kind["ability"] == set(model.abilities)
         assert by_kind["spawn_table"] == set(model.spawn_tables)
-        with_icon = {e["i"] for e in entries if e["k"] == "unit" and e.get("ic")}
-        assert with_icon == {uid for uid, u in model.units.items() if u.icon}
+        with_icon = {e["i"] for e in unit_entries if e.get("ic")}
+        assert with_icon == {g[0].id for g in model.unit_groups.values() if g[0].icon}
     zh = json.loads((site / "search-index.json").read_text(encoding="utf-8"))["entries"]
     trooper = next(e for e in zh if e["k"] == "unit" and e["i"] == 299)
     assert (trooper["t"], trooper["a"], trooper["ic"]) == ("北极战士", "Arctic Trooper", "icons/s_arctic_trooper_icon.webp")
@@ -252,3 +263,67 @@ def test_output_directory_that_is_not_ours_is_refused(tmp_path):
 def test_changelog_page_explains_the_single_snapshot(site):
     page = (site / "changelog" / "index.html").read_text(encoding="utf-8")
     assert "目前只有一个快照" in page
+
+
+def test_unit_versions_are_grouped_but_every_id_keeps_its_page(site, model):
+    """Names with several versions get one comparison page; each version keeps its own URL."""
+    multi = {name_key: group for name_key, group in model.unit_groups.items() if len(group) > 1}
+    assert len(multi) == 183
+    overviews = [p for p in (site / "units").iterdir() if p.is_dir() and not p.name.isdigit()]
+    assert len(overviews) == len(multi)
+    by_ids = {tuple(u.id for u in group): group for group in multi.values()}
+    covered = set()
+    for page in overviews:
+        html = (page / "index.html").read_text(encoding="utf-8")
+        ids = tuple(int(x) for x in re.findall(r'<tr id="v(\d+)">', html))
+        assert ids in by_ids, page
+        covered.update(ids)
+        for uid in ids:  # every version is one click away
+            assert f'href="/units/{uid}/"' in html, (page, uid)
+    assert covered == {u.id for group in multi.values() for u in group}
+    # a version page links its siblings, the comparison and a table of contents
+    page = (site / "units" / "6" / "index.html").read_text(encoding="utf-8")
+    for needle in ('href="/units/1/"', "对比全部版本", 'class="toc"', 'id="ranks"', 'id="weapons"', 'aria-current="true"'):
+        assert needle in page, needle
+    # the units index lists one row per name and the filter text still contains every id
+    index = (site / "units" / "index.html").read_text(encoding="utf-8")
+    assert index.count("<tr data-text=") == len(model.unit_groups)
+    assert "#6 #1 #2 #3 #4 #5" in index
+
+
+def _luminance(color: str) -> float:
+    channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast(a: str, b: str) -> float:
+    high, low = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+TEXT_PAIRS = [("fg", "bg"), ("fg", "panel"), ("muted", "bg"), ("muted", "panel"), ("muted", "chip-bg"),
+              ("accent", "bg"), ("accent", "panel"), ("accent", "chip-bg"), ("resist-fg", "resist-bg"),
+              ("weak-fg", "weak-bg"), ("chip-fg", "chip-bg"), ("accent-fg", "accent")]
+
+
+def test_every_text_and_background_pair_meets_wcag_aa_and_nothing_is_tiny():
+    """Readability gate: 4.5:1 for every text pair in every theme (WCAG 2.2 1.4.3), both dark definitions
+    identical, and no type below 13 px."""
+    css = (Path(__file__).resolve().parent.parent / "bnrr" / "site" / "static" / "style.css").read_text(encoding="utf-8")
+    blocks = re.findall(r":root[^{]*\{(.*?)\}", css, re.S)
+    assert len(blocks) == 3  # light, system dark, chosen dark
+    palettes = [dict(re.findall(r"--([a-z-]+):\s*(#[0-9a-fA-F]{6})", block)) for block in blocks]
+    assert palettes[1] == palettes[2]
+    for palette in palettes:
+        for fg, bg in TEXT_PAIRS:
+            assert _contrast(palette[fg], palette[bg]) >= 4.5, (fg, bg, _contrast(palette[fg], palette[bg]))
+    assert min(float(size) for size in re.findall(r"font-size:\s*([\d.]+)rem", css)) >= 0.8125
+
+
+def test_every_page_offers_the_theme_switch(site):
+    for page in (site / "index.html", site / OTHER_LANG / "units" / "6" / "index.html"):
+        html = page.read_text(encoding="utf-8")
+        assert 'id="theme-toggle"' in html and "localStorage.getItem('bnrr-theme')" in html, page
+    script = (site / "app.js").read_text(encoding="utf-8")
+    assert "THEME_ORDER = ['auto', 'light', 'dark']" in script
