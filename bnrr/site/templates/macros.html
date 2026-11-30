@@ -1,10 +1,15 @@
-{#- Reusable pieces. Imported "with context" so macros see f, l, base. -#}
+{#- Reusable pieces. Imported "with context" so macros see f, l, m, base, prefix. -#}
+
+{#- Game icon by sprite name; renders nothing when the snapshot has no such icon. -#}
+{% macro icon(name, size='s', alt='') -%}
+{%- if name and m.icon(name) %}<img class="icon icon-{{ size }}" src="{{ prefix }}/icons/{{ name }}.webp" width="{{ icon_px[size] }}" height="{{ icon_px[size] }}" alt="{{ alt }}" loading="lazy" decoding="async">{% endif -%}
+{%- endmacro %}
 
 {% macro data_table(table, cls='') -%}
 {% if table %}
 <div class="table-wrap">
 <table class="data {{ cls }}">
-  <thead><tr>{% for h in table.headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+  <thead><tr>{% for h in table.headers %}<th scope="col">{% if table.get('header_icons') and table.header_icons[loop.index0] %}{{ icon(table.header_icons[loop.index0], 'xs') }} {% endif %}{{ h }}</th>{% endfor %}</tr></thead>
   <tbody>
   {% for row in table.rows %}
     <tr>{% for cell in row %}{% if loop.first %}<th scope="row">{{ cell }}</th>{% else %}<td>{{ cell if cell is not none else '—' }}</td>{% endif %}{% endfor %}</tr>
@@ -19,7 +24,7 @@
 {% if table %}
 <div class="table-wrap">
 <table class="data numeric mods">
-  <thead><tr>{% for h in table.headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+  <thead><tr>{% for h in table.headers %}<th scope="col">{% if table.get('header_icons') and table.header_icons[loop.index0] %}{{ icon(table.header_icons[loop.index0], 's') }}{% endif %}{{ h }}</th>{% endfor %}</tr></thead>
   <tbody>
   {% for row in table.rows %}
     <tr><th scope="row">{{ row[0] }}</th>
@@ -57,7 +62,7 @@
 </div>
 {%- endmacro %}
 
-{% macro unit_chip(uid) -%}<a class="chip" href="{{ base }}/units/{{ uid }}/">{{ f.unit(uid) }}</a>{%- endmacro %}
-{% macro status_chip(sid) -%}<a class="chip" href="{{ base }}/status-effects/{{ sid }}/">{{ f.status(sid) }}</a>{%- endmacro %}
+{% macro unit_chip(uid) -%}<a class="chip with-icon" href="{{ base }}/units/{{ uid }}/">{{ icon(m.units[uid].icon, 'xs') }}{{ f.unit(uid) }}</a>{%- endmacro %}
+{% macro status_chip(sid) -%}<a class="chip with-icon" href="{{ base }}/status-effects/{{ sid }}/">{{ icon(m.status_icon(sid), 'xs') }}{{ f.status(sid) }}</a>{%- endmacro %}
 {% macro tag_chips(tags) -%}<span class="chips">{% for t in tags %}<span class="chip tag">{{ f.tag(t) }}</span>{% endfor %}</span>{%- endmacro %}
-{% macro rewards(resources) -%}<span class="chips">{% for item in f.rewards(resources) %}<span class="chip reward">{{ item }}</span>{% endfor %}</span>{%- endmacro %}
+{% macro rewards(resources) -%}<span class="chips">{% for key, amount in resources|dictsort %}<span class="chip reward with-icon">{{ icon(m.resource_icon(key), 'xs') }}{{ f.resource(key) }} × {{ amount }}</span>{% endfor %}</span>{%- endmacro %}

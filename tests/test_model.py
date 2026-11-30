@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from bnrr.model import Model, load_snapshot, snapshot_order
+from bnrr.model import RANK_STATS, STAT_ICONS, Model, load_snapshot, snapshot_order
 
 EXPECTED_COUNTS = {
     "units": 932, "abilities": 588, "status_effects": 41, "encounters": 4817, "encounter_groups": 317,
@@ -76,6 +76,45 @@ def test_validation_warns_about_dangling_text_keys(model):
     warnings = model.validate()["warnings"]
     assert any("mission titles have no text in the game" in w for w in warnings)
     assert any("objective texts have no text in the game" in w for w in warnings)
+
+
+def test_icon_coverage(model):
+    """Every icon a page can show resolves to a file in the snapshot; the gaps are the game's own."""
+    exported = model.snapshot.icons
+    assert len(exported) == model.meta["counts"]["icons"] == 830
+    assert model.meta["icons"] == {"format": "webp", "size": 96}
+    assert {u.id for u in model.units.values() if not u.icon} == {153, 212, 376, 505}  # config names none
+    assert all(u.icon in exported for u in model.units.values() if u.icon)
+    assert all(a.icon in exported for a in model.abilities.values())
+    assert all(model.status_icon(s.id) in exported for s in model.status_effects.values())
+    assert model.encounter_icon(4807) == "encounter_ridgy_didge_icon"  # named by the game, not shipped
+    assert all(model.encounter_icon(a) in exported for a in model.encounters if a != 4807)
+    # Damage icons: the game's same-named sprites; Projectile's "damage_projectile" is not shipped.
+    by_member = {member: model.damage_type_icon(did) for member, did in model.damage_types.items() if did}
+    assert by_member == {
+        "Piercing": "damage_bullet", "Cold": "damage_cold", "Crushing": "damage_melee",
+        "Explosive": "damage_explosion", "Fire": "damage_fire", "Torpedo": "damage_torpedo",
+        "DepthCharge": "damage_depth_charge", "Melee": "damage_melee", "Shell": "damage_shell",
+        "Projectile": None}
+    assert set(by_member.values()) - {None} <= exported
+    assert all(model.stat_icon(field) in exported for field in STAT_ICONS)
+    assert {f for f in RANK_STATS if not model.stat_icon(f)} == {"defense", "pv"}  # the game ships no sprite for these
+    # The lookup helpers return bare sprite names; only Model.icon() turns one into a site path.
+    assert (model.units[299].icon, model.icon("s_arctic_trooper_icon")) == (
+        "s_arctic_trooper_icon", "icons/s_arctic_trooper_icon.webp")
+    assert model.icon("encounter_ridgy_didge_icon") is None
+    assert model.icon(None) is None and model.icon("icons/s_arctic_trooper_icon.webp") is None  # paths are not names
+
+
+def test_validation_warns_about_missing_icons(model):
+    assert "1 encounter icon sprite(s) missing from the exported icon set: [4807]" in model.validate()["warnings"]
+    broken = Model(load_snapshot(model.snapshot.path))
+    broken.units[299].icon = "renamed_by_a_game_update"
+    broken.snapshot.icons.discard("damage_fire")
+    report = broken.validate()
+    assert report["ok"] is True  # an icon is decoration: its absence is not a broken reference
+    assert "1 unit icon sprite(s) missing from the exported icon set: [299]" in report["warnings"]
+    assert "site-assigned icon sprites missing from the exported icon set: ['damage_fire']" in report["warnings"]
 
 
 def test_spawn_percent_is_not_a_probability(model):

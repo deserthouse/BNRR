@@ -132,12 +132,76 @@ def test_search_index_covers_every_entity_and_resolves(site, model):
             by_kind.setdefault(entry["k"], set()).add(entry["i"])
             target, _ = resolve(site, entry["u"])
             assert target.is_file(), entry
+            if entry.get("ic"):
+                assert (site / entry["ic"]).is_file(), entry
         assert by_kind["unit"] == set(model.units)
         assert by_kind["ability"] == set(model.abilities)
         assert by_kind["spawn_table"] == set(model.spawn_tables)
+        with_icon = {e["i"] for e in entries if e["k"] == "unit" and e.get("ic")}
+        assert with_icon == {uid for uid, u in model.units.items() if u.icon}
     zh = json.loads((site / "search-index.json").read_text(encoding="utf-8"))["entries"]
     trooper = next(e for e in zh if e["k"] == "unit" and e["i"] == 299)
-    assert (trooper["t"], trooper["a"]) == ("北极战士", "Arctic Trooper")
+    assert (trooper["t"], trooper["a"], trooper["ic"]) == ("北极战士", "Arctic Trooper", "icons/s_arctic_trooper_icon.webp")
+
+
+def test_icons_are_shipped_and_placed_on_pages(site, model):
+    shipped = {p.relative_to(site).as_posix() for p in (site / "icons").glob("*.webp")}
+    assert shipped == {f"icons/{name}.webp" for name in model.snapshot.icons} and len(shipped) == 830
+    zh = (site / "units" / "299" / "index.html").read_text(encoding="utf-8")
+    assert '<img class="icon icon-l" src="/icons/s_arctic_trooper_icon.webp" width="96" height="96"' in zh
+    for src in ("/icons/unit_stat_hp_icon.webp", "/icons/damage_bullet.webp", "/icons/resource_gold.webp"):
+        assert f'src="{src}"' in zh, src
+    en = (site / OTHER_LANG / "units" / "299" / "index.html").read_text(encoding="utf-8")
+    assert 'src="/icons/s_arctic_trooper_icon.webp"' in en  # icons live at the site root under both languages
+    ability = (site / "abilities" / "4" / "index.html").read_text(encoding="utf-8")
+    for src in ("/icons/unit_ability_flame_burst_icon.webp", "/icons/damage_fire.webp", "/icons/bn_icon_fire.webp"):
+        assert f'src="{src}"' in ability, src
+    status = (site / "status-effects" / "6" / "index.html").read_text(encoding="utf-8")
+    assert 'src="/icons/bn_icon_breach.webp"' in status
+    encounter = (site / "encounters" / "boss6-event-rebels-air-enc" / "index.html").read_text(encoding="utf-8")
+    assert '<img class="icon icon-l" src="/icons/rebel_avatar.webp"' in encounter
+    matrix = (site / "damage-types" / "index.html").read_text(encoding="utf-8")
+    for name in ("damage_cold", "damage_torpedo", "damage_depth_charge", "damage_shell"):
+        assert f'src="/icons/{name}.webp"' in matrix, name
+    # nine of the ten types carry an icon; Projectile's sprite is not shipped with the game
+    assert len(re.findall(r'<td><span class="name-cell"><img class="icon icon-m" src="/icons/damage_', matrix)) == 9
+    assert "damage_projectile" not in matrix and "抛射对应的图标没有被游戏附带" in matrix
+
+
+CHIP = re.compile(r'<a class="chip[^"]*with-icon" href="/(units|status-effects)/(\d+)/"[^>]*>(.*?)</a>')
+
+
+def chips_without_icon(pages: List[Path], site: Path, icon_of) -> Tuple[int, List[Tuple[str, str, int]]]:
+    """(chips seen, chips whose entity has an icon sprite but that show none)."""
+    seen, missing = 0, []
+    for page in pages:
+        for kind, ident, inner in CHIP.findall(page.read_text(encoding="utf-8")):
+            seen += 1
+            icon = icon_of[kind](ident)
+            if icon and f'src="/icons/{icon}.webp"' not in inner:
+                missing.append((page.relative_to(site).as_posix(), kind, int(ident)))
+    return seen, missing
+
+
+def test_every_chip_renders_the_icon_of_its_entity(site, model):
+    """A view that loses an icon on the way to the template (say, by passing a site path where a
+    sprite name is expected) must fail here instead of shipping plain chips."""
+    icon_of = {"units": lambda ident: model.units[int(ident)].icon,
+               "status-effects": lambda ident: model.status_icon(int(ident))}
+    zh_pages = [p for p in all_pages(site) if p.relative_to(site).parts[0] != OTHER_LANG]
+    seen, missing = chips_without_icon(zh_pages, site, icon_of)
+    assert seen > 1000  # the scan really looked at chips
+    assert missing == []
+
+
+def test_chip_scan_detects_a_chip_that_lost_its_icon(tmp_path):
+    page = tmp_path / "encounters" / "x" / "index.html"
+    page.parent.mkdir(parents=True)
+    page.write_text('<a class="chip with-icon" href="/units/9/">UH-1B</a>'
+                    '<a class="chip reward with-icon" href="/units/10/"><img class="icon icon-xs" src="/icons/b.webp">X</a>'
+                    '<a class="chip with-icon" href="/units/153/">the config names no icon</a>', encoding="utf-8")
+    icon_of = {"units": lambda ident: {"9": "a", "10": "b", "153": None}[ident]}
+    assert chips_without_icon([page], tmp_path, icon_of) == (3, [("encounters/x/index.html", "units", 9)])
 
 
 def test_rebuild_removes_stale_pages_and_keeps_foreign_files(tmp_path, snapshot_dir):
@@ -145,16 +209,19 @@ def test_rebuild_removes_stale_pages_and_keeps_foreign_files(tmp_path, snapshot_
     build_site(snapshot_dir, out)
     manifest = json.loads((out / ".build-manifest.json").read_text(encoding="utf-8"))
     assert manifest["status"] == "complete" and "units/299/index.html" in manifest["files"]
-    # A page the previous build produced but the next one will not: listed in its manifest.
+    assert "icons/s_arctic_trooper_icon.webp" in manifest["files"]  # icons are tracked like pages
+    # A page and an icon the previous build produced but the next one will not: listed in its manifest.
     stale = out / "stale" / "index.html"
     stale.parent.mkdir()
     stale.write_text("old", encoding="utf-8")
-    manifest["files"].append("stale/index.html")
+    stale_icon = out / "icons" / "stale.webp"
+    stale_icon.write_bytes(b"old")
+    manifest["files"] += ["stale/index.html", "icons/stale.webp"]
     (out / ".build-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     foreign = out / "CNAME"  # placed by hand, never listed: not this tool's to remove
     foreign.write_text("example.com", encoding="utf-8")
     summary = build_site(snapshot_dir, out)
-    assert (summary["removed_stale"], stale.exists(), foreign.exists()) == (1, False, True)
+    assert (summary["removed_stale"], stale.exists(), stale_icon.exists(), foreign.exists()) == (2, False, False, True)
 
 
 def test_rebuild_recovers_from_a_crashed_build(tmp_path, snapshot_dir):

@@ -49,6 +49,8 @@
   /* ---- name search over the per-language index (substring match on both languages) ---- */
   var base = one('.search[data-base]');
   base = base ? base.getAttribute('data-base') : '';
+  var rootBox = one('.search[data-root]');
+  var root = rootBox ? rootBox.getAttribute('data-root') : '';  // site root prefix, shared by both languages
 
   function loadIndex(done) {
     fetch(base + '/search-index.json')
@@ -89,7 +91,18 @@
     var li = document.createElement('li');
     var link = document.createElement('a');
     link.href = base + entry.u;
-    link.textContent = entry.t;
+    var title = document.createElement('span');
+    title.className = 'title';
+    if (entry.ic) {  // icons live at the site root, not under the language prefix
+      var image = document.createElement('img');
+      image.className = 'icon icon-s';
+      image.src = root + '/' + entry.ic;
+      image.alt = '';
+      image.loading = 'lazy';
+      title.appendChild(image);
+    }
+    title.appendChild(document.createTextNode(entry.t));
+    link.appendChild(title);
     var kind = document.createElement('span');
     kind.className = 'kind';
     kind.textContent = (KIND_LABELS[entry.k] || entry.k) + ' #' + entry.i;

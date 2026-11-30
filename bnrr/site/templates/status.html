@@ -5,12 +5,17 @@
 {% set v = status_view(status, m, f) %}
 <article class="entity">
 <header class="entity-head">
-  <h1>{{ v.name }} <span class="muted">#{{ status.id }}</span></h1>
-  <p class="chips">
-    <span class="chip">{{ v.type }}</span>
-    <span class="chip">{{ l('col_duration') }} {{ v.duration }}</span>
-    <span class="chip">{% if v.color %}<span class="swatch" style="--sw: #{{ v.color }}"></span>{% endif %}{{ l('status_family') }} #{{ status.config.family }}</span>
-  </p>
+  <div class="head-row">
+    {{ mac.icon(m.status_icon(status.id), 'l', v.name) }}
+    <div>
+      <h1>{{ v.name }} <span class="muted">#{{ status.id }}</span></h1>
+      <p class="chips">
+        <span class="chip">{{ v.type }}</span>
+        <span class="chip">{{ l('col_duration') }} {{ v.duration }}</span>
+        <span class="chip">{% if v.color %}<span class="swatch" style="--sw: #{{ v.color }}"></span>{% endif %}{{ l('status_family') }} #{{ status.config.family }}</span>
+      </p>
+    </div>
+  </div>
 </header>
 
 {% if v.effects %}
@@ -26,8 +31,8 @@
   <div class="table-wrap"><table class="data numeric mods">
     <thead><tr><th scope="col">{{ l('col_damage_type') }}</th><th scope="col">{{ l('status_mod_hp') }}</th><th scope="col">{{ l('status_mod_armor') }}</th></tr></thead>
     <tbody>
-    {% for name, hp_value, armor_value in v.mods %}
-    <tr><th scope="row">{{ name }}</th>
+    {% for name, hp_value, armor_value, did_icon in v.mods %}
+    <tr><th scope="row">{{ mac.icon(did_icon, 's') }}{{ name }}</th>
       <td class="{{ 'resist' if hp_value|float < 1 else 'weak' if hp_value|float > 1 else '' }}">{{ hp_value }}</td>
       <td class="{{ 'resist' if armor_value and armor_value|float < 1 else 'weak' if armor_value and armor_value|float > 1 else '' }}">{{ armor_value or '—' }}</td></tr>
     {% endfor %}
@@ -53,7 +58,7 @@
     <thead><tr><th scope="col">{{ l('nav_abilities') }}</th><th scope="col">{{ l('col_chance') }}</th></tr></thead>
     <tbody>
     {% for aid, chance in v.appliers %}
-    <tr><th scope="row"><a href="{{ base }}/abilities/{{ aid }}/">{{ f.ability(aid) }}</a></th><td>{{ f.pct(chance) }}</td></tr>
+    <tr><th scope="row"><span class="name-cell">{{ mac.icon(m.abilities[aid].icon, 's') }}<a href="{{ base }}/abilities/{{ aid }}/">{{ f.ability(aid) }}</a></span></th><td>{{ f.pct(chance) }}</td></tr>
     {% endfor %}
     </tbody>
   </table></div>

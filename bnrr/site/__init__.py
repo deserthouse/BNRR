@@ -41,6 +41,7 @@ KIND_LABEL_KEYS = {
     "unit": "nav_units", "ability": "nav_abilities", "status": "nav_status", "encounter": "nav_encounters",
     "spawn_table": "nav_tables", "mission": "nav_missions",
 }
+ICON_PX = {"xs": 20, "s": 28, "m": 48, "l": 96}  # rendered icon sizes; files are 96 px squares
 
 
 class OutputError(RuntimeError):
@@ -153,7 +154,7 @@ class SiteBuilder:
             "m": self.m, "f": self.formatters[lang], "l": self.formatters[lang].l, "lang": lang,
             "f_alt": self.formatters[self.other[lang]],
             "base": base, "prefix": self.prefix, "switch": other_base + path, "path": path, "title": title, "nav": nav,
-            "slugs": self.group_slugs,
+            "slugs": self.group_slugs, "icon_px": ICON_PX,
             **extra,
         }
         html = self.env.get_template(template).render(**context)
@@ -171,9 +172,13 @@ class SiteBuilder:
             alt = {"unit": lambda: there.unit(ident), "ability": lambda: there.ability(ident),
                    "status": lambda: there.status(ident), "spawn_table": lambda: there.l("nav_tables") + f" #{ident}",
                    "mission": lambda: there.mission_title(ident)}
+            icon = {"unit": lambda: self.m.icon(self.m.units[ident].icon),
+                    "ability": lambda: self.m.icon(self.m.abilities[ident].icon),
+                    "status": lambda: self.m.icon(self.m.status_icon(ident))}
             self.search[lang].append({"k": kind, "u": path, "i": ident,
                                       "t": title[kind]() if kind in title else here.t(name_key),
-                                      "a": alt[kind]() if kind in alt else there.t(name_key)})
+                                      "a": alt[kind]() if kind in alt else there.t(name_key),
+                                      "ic": icon[kind]() if kind in icon else None})
 
     def changelog(self) -> List[dict]:
         """Differences between each pair of consecutive builds, newest first."""
@@ -239,6 +244,9 @@ class SiteBuilder:
                               json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
         for static in sorted(STATIC.iterdir()):
             self.writer.write(static.name, static.read_bytes())
+        icon_dir = self.m.snapshot.path / "icons"
+        for file in sorted(icon_dir.glob("*.webp")) if icon_dir.is_dir() else []:
+            self.writer.write(f"icons/{file.name}", file.read_bytes())
         removed = self.writer.finish()
         return {"pages": self.pages, "bytes": self.writer.bytes, "removed_stale": removed,
                 "search_entries": {lang: len(entries) for lang, entries in self.search.items()}}

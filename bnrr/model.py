@@ -20,6 +20,25 @@ PLACEMENT_TYPES = {
 }
 # Numeric per-rank stats: a missing key in the config means the C# default, zero.
 RANK_STATS = ("hp", "armor_hp", "accuracy", "dodge", "bravery", "critical", "defense", "power", "pv", "ability_slots")
+# Sprite names for icons that no config names directly. The game pairs DamageType with sprite names
+# in compiled code; the nine names it uses are string literals in global-metadata.dat
+# (damage_bullet, _cold, _depth_charge, _explosion, _fire, _melee, _projectile, _shell, _torpedo).
+# Same-named sprites are used as they are; Piercing and Crushing take the remaining bullet / melee
+# sprites, whose pictures match (bullets, a fist). Projectile's "damage_projectile" is not shipped
+# in damageicons_assets, so it gets no icon. validate() checks every name against the export.
+DAMAGE_TYPE_ICONS = {
+    "Piercing": "damage_bullet", "Cold": "damage_cold", "Crushing": "damage_melee",
+    "Melee": "damage_melee",  # same-named sprite, shared with Crushing
+    "Explosive": "damage_explosion", "Fire": "damage_fire", "Torpedo": "damage_torpedo",
+    "DepthCharge": "damage_depth_charge", "Shell": "damage_shell",
+}
+RESOURCE_ICON_KEYS = {"bp_points": "battle_pass_points"}  # config key -> sprite name suffix
+STAT_ICONS = {
+    "hp": "unit_stat_hp_icon", "armor_hp": "unit_stat_armor_hp_icon", "accuracy": "unit_stat_accuracy_icon",
+    "dodge": "unit_stat_speed_dodge_icon", "bravery": "unit_stat_bravery_icon", "critical": "unit_stat_critical_icon",
+    "power": "unit_stat_power_icon", "ability_slots": "unit_stat_ability_slot_icon",
+    "damage_mods": "unit_stat_damage_modifier_icon",
+}
 
 
 class ModelError(ValueError):
@@ -33,6 +52,7 @@ class Snapshot:
     configs: Dict[str, Any]
     strings: Dict[str, Dict[str, str]]
     enums: Dict[str, Dict[str, int]]
+    icons: Set[str]  # sprite names for which icons/<name>.webp exists
 
     @property
     def build_id(self) -> str:
@@ -53,7 +73,8 @@ def load_snapshot(path: Path) -> Snapshot:
             strings[lang] = json.load(f)
     with open(path / "enums.json", encoding="utf-8") as f:
         enums = json.load(f)
-    return Snapshot(path, meta, configs, strings, enums)
+    icons = {file.stem for file in (path / "icons").glob("*.webp")} if (path / "icons").is_dir() else set()
+    return Snapshot(path, meta, configs, strings, enums, icons)
 
 
 def snapshot_order(path: Path) -> tuple:
@@ -87,6 +108,7 @@ class Unit:
     id: int
     name_key: str
     short_name_key: Optional[str]
+    icon: Optional[str]  # sprite name from the identity config
     class_id: int
     side: int
     tags: List[int]
@@ -113,7 +135,8 @@ class Ability:
     id: int
     name_key: str
     stats: Dict[str, Any]
-    unlocks: Dict[int, Dict[str, Any]]  # unit id -> cost/time/prereqs to unlock on that unit
+    icon: Optional[str] = None
+    unlocks: Dict[int, Dict[str, Any]] = field(default_factory=dict)  # unit id -> cost/time/prereqs
     user_unit_ids: List[int] = field(default_factory=list)
 
 
@@ -190,7 +213,8 @@ class Model:
             unlocks = {}
             for unit_key, req in (value.get("reqs") or {}).items():
                 unlocks[int(unit_key)] = req
-            abilities[int(key)] = Ability(int(key), value["name"], value["stats"], unlocks)
+            abilities[int(key)] = Ability(id=int(key), name_key=value["name"], stats=value["stats"],
+                                          icon=value.get("icon"), unlocks=unlocks)
         return abilities
 
     def _load_status_effects(self, raw: Dict[str, Any]) -> Dict[int, StatusEffect]:
@@ -217,6 +241,7 @@ class Model:
             pvp_ranks = [self._rank(r) for r in stats.get("pvp_stats") or []]
             units[uid] = Unit(
                 id=uid, name_key=identity["name"], short_name_key=identity.get("short_name"),
+                icon=identity.get("icon"),
                 class_id=identity["class_name"], side=identity["side"], tags=list(identity.get("tags") or []),
                 ranks=ranks, pvp_ranks=pvp_ranks,
                 immunities=[int(s) for s in stats.get("status_effect_immunities") or []],
@@ -342,6 +367,27 @@ class Model:
         """Localization key of a DamageType enum member, when the game has a display string for it."""
         return {"DepthCharge": "depthcharge"}.get(member, member.lower())
 
+    # -- icons ----------------------------------------------------------------------------------
+    def icon(self, name: Optional[str]) -> Optional[str]:
+        """Site path of an icon the snapshot exports, else None (callers render without it)."""
+        return f"icons/{name}.webp" if name and name in self.snapshot.icons else None
+
+    def damage_type_icon(self, damage_id: int) -> Optional[str]:
+        return DAMAGE_TYPE_ICONS.get(self.by_name(self.damage_types, damage_id) or "")
+
+    def resource_icon(self, key: str) -> Optional[str]:
+        return "resource_" + RESOURCE_ICON_KEYS.get(key, key)
+
+    def status_icon(self, status_id: int) -> Optional[str]:
+        family = self.families.get(self.status_effects[int(status_id)].config.get("family")) if int(status_id) in self.status_effects else None
+        return (family.get("ui_icon") or family.get("effect_icon")) if family else None
+
+    def encounter_icon(self, army_id: int) -> Optional[str]:
+        return self.encounters[army_id].get("icon") if army_id in self.encounters else None
+
+    def stat_icon(self, field: str) -> Optional[str]:
+        return STAT_ICONS.get(field)
+
     def by_name(self, enum: Dict[str, int], value: int) -> Optional[str]:
         return next((name for name, v in enum.items() if v == value), None)
 
@@ -436,6 +482,21 @@ class Model:
             warnings.append(f"{len(titles)} mission titles have no text in the game (e.g. {sorted(titles)[:3]})")
         if objectives:
             warnings.append(f"{len(objectives)} objective texts have no text in the game (e.g. {sorted(objectives)[:3]})")
+        # Icons: a config may name a sprite the game does not ship (or ships under another name); the
+        # page then renders without it, so this is reported rather than treated as fatal.
+        exported = self.snapshot.icons
+        absent = {
+            "unit": sorted(u.id for u in self.units.values() if u.icon and u.icon not in exported),
+            "ability": sorted(a.id for a in self.abilities.values() if a.icon and a.icon not in exported),
+            "encounter": sorted(aid for aid, army in self.encounters.items()
+                                if army.get("icon") and army["icon"] not in exported),
+        }
+        for kind, ids in absent.items():
+            if ids:
+                warnings.append(f"{len(ids)} {kind} icon sprite(s) missing from the exported icon set: {ids[:8]}")
+        lost = sorted((set(DAMAGE_TYPE_ICONS.values()) | set(STAT_ICONS.values())) - exported)
+        if lost:
+            warnings.append(f"site-assigned icon sprites missing from the exported icon set: {lost}")
         counts = {"units": len(self.units), "abilities": len(self.abilities),
                   "status_effects": len(self.status_effects), "encounters": len(self.encounters),
                   "encounter_groups": len(self.encounter_groups), "spawn_tables": len(self.spawn_tables),

@@ -32,9 +32,9 @@
       <tr>
         <td class="num">{{ e.spawn_percent }}</td>
         <th scope="row"><a href="{{ base }}/encounters/{{ slugs[army.name] }}/#e{{ e.encounter_id }}">{{ e.encounter_id }}</a></th>
-        <td><a href="{{ base }}/encounters/{{ slugs[army.name] }}/#e{{ e.encounter_id }}">{{ f.t(army.name) }}</a></td>
+        <td><span class="name-cell">{{ mac.icon(m.encounter_icon(e.encounter_id|int), 's') }}<a href="{{ base }}/encounters/{{ slugs[army.name] }}/#e{{ e.encounter_id }}">{{ f.t(army.name) }}</a></span></td>
         <td class="num">{{ army.level }}</td>
-        <td>{% for uid, name, n in army_units(m, army, f) %}<a class="chip" href="{{ base }}/units/{{ uid }}/">{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</a>{% endfor %}</td>
+        <td>{% for uid, name, n, icon in army_units(m, army, f) %}<a class="chip with-icon" href="{{ base }}/units/{{ uid }}/">{{ mac.icon(icon, 'xs') }}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</a>{% endfor %}</td>
       </tr>
     {% endfor %}
     </tbody>

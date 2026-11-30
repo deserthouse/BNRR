@@ -20,8 +20,8 @@
     {% if s.config.get('stun_block_action') %}{% set _ = effects.append(f.l('status_block_action')) %}{% endif %}
     {% if s.config.get('stun_block_movement') %}{% set _ = effects.append(f.l('status_block_move')) %}{% endif %}
     <tr data-text="{{ (f.status(s.id) ~ ' #' ~ s.id)|lower }}" data-type="{{ s.config.status_effect_type }}">
-      <th scope="row"><a href="{{ base }}/status-effects/{{ s.id }}/">{{ f.status(s.id) }}</a>
-        {% if effects %}<span class="muted"> · {{ effects|join(' · ') }}</span>{% endif %}</th>
+      <th scope="row"><span class="name-cell">{{ mac.icon(m.status_icon(s.id), 's') }}<span><a href="{{ base }}/status-effects/{{ s.id }}/">{{ f.status(s.id) }}</a>
+        {% if effects %}<span class="muted"> · {{ effects|join(' · ') }}</span>{% endif %}</span></span></th>
       <td>{% if family %}<span class="swatch" style="--sw: #{{ family.color_hex }}"></span>{{ family.display_name }}{% endif %}</td>
       <td>{{ f.status_type(s.config.status_effect_type) }}</td>
       <td class="num">{{ s.config.duration }}</td>

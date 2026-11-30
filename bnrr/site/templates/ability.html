@@ -5,11 +5,16 @@
 {% set v = ability_view(ability, m, f) %}
 <article class="entity">
 <header class="entity-head">
-  <h1>{{ f.ability(ability.id) }} <span class="muted">#{{ ability.id }}</span></h1>
-  <p class="chips">
-    <span class="chip">{{ f.damage_type(ability.stats.damage_type) }}</span>
-    {% for tag, label in v.targets %}<span class="chip tag">{{ l('target_tags') }}: {{ label }}</span>{% endfor %}
-  </p>
+  <div class="head-row">
+    {{ mac.icon(ability.icon, 'l', f.ability(ability.id)) }}
+    <div>
+      <h1>{{ f.ability(ability.id) }} <span class="muted">#{{ ability.id }}</span></h1>
+      <p class="chips">
+        <span class="chip with-icon">{{ mac.icon(m.damage_type_icon(ability.stats.damage_type), 'xs') }}{{ f.damage_type(ability.stats.damage_type) }}</span>
+        {% for tag, label in v.targets %}<span class="chip tag">{{ l('target_tags') }}: {{ label }}</span>{% endfor %}
+      </p>
+    </div>
+  </div>
 </header>
 
 <section>

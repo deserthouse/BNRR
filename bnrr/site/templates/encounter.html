@@ -4,13 +4,18 @@
 {% block content %}
 <article class="entity">
 <header class="entity-head">
-  <h1>{{ f.t(name_key) }} <span class="muted">{{ name_key }}</span></h1>
-  {% set levels = [] %}
-  {% for id in army_ids %}{% set _ = levels.append(m.encounters[id].level) %}{% endfor %}
-  <p class="chips">
-    <span class="chip">{{ army_ids|length }} {{ l('col_variants')|lower }}</span>
-    <span class="chip">{{ l('col_level') }} {{ levels|min }}–{{ levels|max }}</span>
-  </p>
+  <div class="head-row">
+    {{ mac.icon(m.encounter_icon(army_ids[0]), 'l', f.t(name_key)) }}
+    <div>
+      <h1>{{ f.t(name_key) }} <span class="muted">{{ name_key }}</span></h1>
+      {% set levels = [] %}
+      {% for id in army_ids %}{% set _ = levels.append(m.encounters[id].level) %}{% endfor %}
+      <p class="chips">
+        <span class="chip">{{ army_ids|length }} {{ l('col_variants')|lower }}</span>
+        <span class="chip">{{ l('col_level') }} {{ levels|min }}–{{ levels|max }}</span>
+      </p>
+    </div>
+  </div>
 </header>
 
 <section>
@@ -35,12 +40,12 @@
           {% if army.regen is defined and not army.regen %}<br><span class="chip">{{ l('encounter_no_regen') }}</span>{% endif %}
         </td>
         <td>
-          {% for uid, name, n in army_units(m, army, f) %}
-          <a class="chip" href="{{ base }}/units/{{ uid }}/" title="{{ f_alt.unit(uid) }}">{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</a>
+          {% for uid, name, n, icon in army_units(m, army, f) %}
+          <a class="chip with-icon" href="{{ base }}/units/{{ uid }}/" title="{{ f_alt.unit(uid) }}">{{ mac.icon(icon, 'xs') }}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</a>
           {% endfor %}
           {% if army.get('player_units') %}
           <div class="muted">{{ l('encounter_player_units') }}:
-            {% for uid, name, n in army_units(m, army, f, 'player_units') %}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %} {% endfor %}</div>
+            {% for uid, name, n, icon in army_units(m, army, f, 'player_units') %}<span class="name-cell">{{ mac.icon(icon, 'xs') }}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</span> {% endfor %}</div>
           {% endif %}
           {% if army.environmental_status_effect is defined %}
           <div class="muted">{{ l('encounter_env_status') }}: {{ mac.status_chip(army.environmental_status_effect) }}</div>
@@ -48,7 +53,7 @@
         </td>
         <td>
           {{ mac.rewards(rewards.resources) }}
-          {% for uid, n in rewards.units.items() %}<a class="chip reward" href="{{ base }}/units/{{ uid }}/">{{ f.unit(uid) }} ×{{ n }}</a>{% endfor %}
+          {% for uid, n in rewards.units.items() %}<a class="chip reward with-icon" href="{{ base }}/units/{{ uid }}/">{{ mac.icon(m.units[uid].icon, 'xs') }}{{ f.unit(uid) }} ×{{ n }}</a>{% endfor %}
           {% if not rewards.resources and not rewards.units %}<span class="muted">—</span>{% endif %}
         </td>
         <td>{% for tid, value in m.army_tables(id) %}<a class="chip" href="{{ base }}/spawn-tables/{{ tid }}/">#{{ tid }} <span class="muted">{{ value }}</span></a>{% endfor %}</td>

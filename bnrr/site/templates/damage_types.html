@@ -11,20 +11,21 @@
   {% for member, did in m.damage_types|dictsort(by='value') if did %}
     <tr>
       <th scope="row">{{ did }}</th>
-      <td>{{ f.damage_type(did) }}{% if not f.damage_type_has_game_name(did) %} <span class="muted">{{ l('damage_no_name') }}</span>{% endif %}</td>
+      <td><span class="name-cell">{{ mac.icon(m.damage_type_icon(did), 'm') }}<span>{{ f.damage_type(did) }}{% if not f.damage_type_has_game_name(did) %} <span class="muted">{{ l('damage_no_name') }}</span>{% endif %}</span></span></td>
       <td class="muted">{{ member }}</td>
       <td class="num">{{ m.abilities.values()|selectattr('stats.damage_type', 'equalto', did)|list|length }}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table></div>
+<p class="note">{{ l('damage_icon_note') }}</p>
 
 <h2>{{ l('damage_matrix_title') }}</h2>
 <p class="note">{{ l('damage_matrix_note') }}</p>
 <div class="table-wrap"><table class="data numeric mods">
   <thead><tr>
     <th scope="col">{{ l('col_class') }}</th>
-    {% for member, did in m.damage_types|dictsort(by='value') if did %}<th scope="col">{{ f.damage_type(did) }}</th>{% endfor %}
+    {% for member, did in m.damage_types|dictsort(by='value') if did %}<th scope="col" class="col-damage">{{ mac.icon(m.damage_type_icon(did), 'm', f.damage_type(did)) }}<span>{{ f.damage_type(did) }}</span></th>{% endfor %}
   </tr></thead>
   <tbody>
   {% for cid, cls in m.classes|dictsort %}

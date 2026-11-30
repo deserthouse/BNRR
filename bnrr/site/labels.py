@@ -164,6 +164,10 @@ UI: Dict[str, Dict[str, str]] = {
     },
     "damage_cutoffs": {"zh-hans": "克制 / 被克标记阈值", "en": "Good-versus / weak-versus thresholds"},
     "damage_no_name": {"zh-hans": "（游戏内无显示名）", "en": "(no display name in game)"},
+    "damage_icon_note": {
+        "zh-hans": "图标是游戏自带的伤害类型图标。近战与粉碎共用同一个图标；抛射对应的图标没有被游戏附带，因此不显示。",
+        "en": "Icons are the game's own damage type sprites. Melee and Crushing share one sprite; the sprite Projectile maps to is not shipped with the game, so none is shown.",
+    },
     "encounter_title": {"zh-hans": "遭遇战", "en": "Encounters"},
     "encounter_variants_title": {"zh-hans": "变体", "en": "Variants"},
     "encounter_level": {"zh-hans": "遭遇等级", "en": "Encounter level"},
@@ -226,8 +230,8 @@ UI: Dict[str, Dict[str, str]] = {
     "about_title": {"zh-hans": "关于本站", "en": "About this site"},
     "about_data_title": {"zh-hans": "数据范围", "en": "What is covered"},
     "about_data_text": {
-        "zh-hans": "兵种各阶属性与技能、状态效果、单位类别的受击倍率、遭遇战编成与固定奖励、刷新表、任务目标与奖励、玩家等级，以及战斗的全局参数。",
-        "en": "Unit stats and abilities by rank, status effects, damage modifiers by unit class, encounter compositions and fixed rewards, spawn tables, mission objectives and rewards, player levels, and global battle settings.",
+        "zh-hans": "兵种各阶属性与技能、状态效果、单位类别的受击倍率、遭遇战编成与固定奖励、刷新表、任务目标与奖励、玩家等级，以及战斗的全局参数。页面上的图标同样取自游戏客户端。",
+        "en": "Unit stats and abilities by rank, status effects, damage modifiers by unit class, encounter compositions and fixed rewards, spawn tables, mission objectives and rewards, player levels, and global battle settings. The icons on these pages are taken from the game client as well.",
     },
     "about_method_title": {"zh-hans": "生成方式", "en": "How it is made"},
     "about_method_text": {
@@ -241,8 +245,8 @@ UI: Dict[str, Dict[str, str]] = {
     },
     "about_unofficial_title": {"zh-hans": "非官方", "en": "Unofficial"},
     "about_unofficial_text": {
-        "zh-hans": "本站与 Madrona Games 无关，未获其认可。游戏数据的权利归其各自所有者。",
-        "en": "This site is not affiliated with or endorsed by Madrona Games. Rights in the game data belong to their respective owners.",
+        "zh-hans": "本站与 Madrona Games 无关，未获其认可。游戏数据与图标美术的权利归其各自所有者。",
+        "en": "This site is not affiliated with or endorsed by Madrona Games. Rights in the game data and icon art belong to their respective owners.",
     },
     "footer_disclaimer": {
         "zh-hans": "非官方资料库，与 Madrona Games 无关。Battle Nations 为其各自所有者的商标。",
@@ -269,8 +273,8 @@ UI: Dict[str, Dict[str, str]] = {
     "home_missions_text": {"zh-hans": "目标、完成条件与奖励", "en": "Objectives, completion requirements and rewards"},
     "home_source_title": {"zh-hans": "数据来源", "en": "Data source"},
     "home_source_text": {
-        "zh-hans": "全部内容由本机安装的游戏客户端文件提取：配置表、本地化文本与代码中的枚举。不含任何来自 wiki 或其他网站的资料。",
-        "en": "Everything is extracted from the locally installed game client: config tables, localized text and code enums. No wiki or other website is used as a source.",
+        "zh-hans": "全部内容由本机安装的游戏客户端文件提取：配置表、本地化文本、代码中的枚举与游戏自带的图标。不含任何来自 wiki 或其他网站的资料。",
+        "en": "Everything is extracted from the locally installed game client: config tables, localized text, code enums and the game's own icons. No wiki or other website is used as a source.",
     },
     "kind_units": {"zh-hans": "兵种", "en": "unit"},
     "kind_abilities": {"zh-hans": "技能", "en": "ability"},

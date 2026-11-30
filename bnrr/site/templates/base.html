@@ -11,7 +11,7 @@
 <header class="top">
   <div class="top-inner">
     <a class="brand" href="{{ base }}/">{{ l('site_title') }}</a>
-    <div class="search" data-base="{{ base }}">
+    <div class="search" data-base="{{ base }}" data-root="{{ prefix }}">
       <input id="search-input" type="search" placeholder="{{ l('search_placeholder') }}" autocomplete="off"
              aria-label="{{ l('search_placeholder') }}">
       <ol id="search-results" class="search-results" hidden></ol>

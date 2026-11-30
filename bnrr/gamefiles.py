@@ -10,7 +10,7 @@ import re
 import winreg
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 STEAM_APP_ID = 251670
 GAME_DATA_DIR = "BattleNations_Data"
@@ -23,6 +23,18 @@ LANGUAGE_BUNDLES = {
 }
 SHARED_TABLE_BUNDLE = "localization-assets-shared"
 CONFIGS_BUNDLE = "configs_assets"
+# Icon packs: every sprite of the small packs is exported; the large packs are only searched for
+# the few icons that configs reference but the small packs do not contain.
+ICON_PACKS = (
+    "uniticons_assets", "abilities_assets", "statuseffects_assets", "damageicons_assets",
+    "encountericons_assets", "missionicons_assets", "resources_assets", "unitstats_assets",
+)
+LARGE_ICON_PACKS = ("buildingicons_assets", "npcicons_assets", "uniticonsback_assets", "jobicons_assets")
+ICON_CONFIGS = ("battle_units", "battle_abilities", "status_effect_families_config", "battle_encounters",
+                "battle_config")  # configs whose icons the site shows (mission objective icons are not)
+ICON_KEYS = {"icon", "ui_icon", "effect_icon"}  # config fields naming a sprite
+ICON_SIZE = 96  # icons are centred on a square canvas of this size, in pixels
+WEBP_OPTIONS = {"quality": 85, "method": 4}  # method 6 is ~50x slower for a ~2% smaller file
 
 _ACF_PAIR = re.compile(r'"(?P<key>[^"]+)"\s+"(?P<value>[^"]*)"')
 
@@ -184,10 +196,75 @@ class GameFiles:
             result[language] = table
         return result
 
+    def icons(self, configs: List[Tuple[str, bytes]]) -> Dict[str, Any]:
+        """All icon sprites as {sprite name: square RGBA image}, ready to be written as icons.
+
+        Config fields that name an icon (ICON_KEYS) but match nothing in the small packs are looked
+        up in the large packs, where some icons exist only as a loose texture.
+        """
+        from PIL import Image
+        import UnityPy
+        from UnityPy.export import SpriteHelper
+
+        def square(image: Any) -> Any:
+            image = image.convert("RGBA")
+            image.thumbnail((ICON_SIZE, ICON_SIZE), Image.LANCZOS)
+            canvas = Image.new("RGBA", (ICON_SIZE, ICON_SIZE), (0, 0, 0, 0))
+            canvas.paste(image, ((ICON_SIZE - image.width) // 2, (ICON_SIZE - image.height) // 2))
+            return canvas
+
+        result: Dict[str, Any] = {}
+        for pack in ICON_PACKS:
+            for obj in UnityPy.load(str(self._bundle(pack))).objects:
+                if obj.type.name == "Sprite":
+                    sprite = obj.read()
+                    result[sprite.m_Name] = square(SpriteHelper.get_image_from_sprite(sprite))
+
+        wanted = self.referenced_icon_names(configs) - set(result)
+        for pack in LARGE_ICON_PACKS:
+            if not wanted:
+                break
+            loose: Dict[str, Any] = {}
+            for obj in UnityPy.load(str(self._bundle(pack))).objects:
+                kind = obj.type.name
+                if kind == "Sprite":
+                    sprite = obj.read()
+                    if sprite.m_Name in wanted:
+                        result[sprite.m_Name] = square(SpriteHelper.get_image_from_sprite(sprite))
+                elif kind == "Texture2D":
+                    data = obj.read()
+                    if data.m_Name in wanted:
+                        loose[data.m_Name] = data
+            for name, texture in loose.items():  # only when no sprite of that name exists here
+                result.setdefault(name, square(texture.image))
+            wanted -= set(result)
+        return result
+
+    @staticmethod
+    def referenced_icon_names(configs: List[Tuple[str, bytes]]) -> Set[str]:
+        names: Set[str] = set()
+
+        def walk(value: Any) -> None:
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    if key in ICON_KEYS and isinstance(item, str):
+                        names.add(item)
+                    else:
+                        walk(item)
+            elif isinstance(value, list):
+                for item in value:
+                    walk(item)
+
+        for name, raw in configs:
+            if name in ICON_CONFIGS:
+                walk(json.loads(raw))
+        return names
+
     def fingerprints(self, languages: Iterable[str] = LANGUAGE_BUNDLES) -> Dict[str, str]:
         """SHA-256 of every source file the extraction reads (relative to the game directory)."""
         paths = [self._bundle(CONFIGS_BUNDLE), self._bundle(SHARED_TABLE_BUNDLE), self.metadata_path]
         paths += [self._bundle(LANGUAGE_BUNDLES[lang]) for lang in languages]
+        paths += [self._bundle(pack) for pack in ICON_PACKS]
         result = {}
         for path in paths:
             digest = hashlib.sha256()

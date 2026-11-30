@@ -26,7 +26,7 @@
       {% if groups %}
       <div class="chips">
         {% for key, ids in groups|dictsort %}
-        <a class="chip" href="{{ base }}/encounters/{{ slugs[key] }}/#e{{ ids[0] }}">{{ f.t(key) }}{% if ids|length > 1 %} ×{{ ids|length }}{% endif %}</a>
+        <a class="chip with-icon" href="{{ base }}/encounters/{{ slugs[key] }}/#e{{ ids[0] }}">{{ mac.icon(m.encounter_icon(ids[0]), 'xs') }}{{ f.t(key) }}{% if ids|length > 1 %} ×{{ ids|length }}{% endif %}</a>
         {% endfor %}
       </div>
       {% endif %}
@@ -40,7 +40,7 @@
   <h2>{{ l('mission_rewards') }}</h2>
   <p class="chips">
     {{ mac.rewards(rewards.resources) }}
-    {% for uid, n in rewards.units.items() %}<a class="chip reward" href="{{ base }}/units/{{ uid }}/">{{ f.unit(uid) }} ×{{ n }}</a>{% endfor %}
+    {% for uid, n in rewards.units.items() %}<a class="chip reward with-icon" href="{{ base }}/units/{{ uid }}/">{{ mac.icon(m.units[uid].icon, 'xs') }}{{ f.unit(uid) }} ×{{ n }}</a>{% endfor %}
   </p>
 </section>
 {% endif %}

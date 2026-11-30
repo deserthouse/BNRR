@@ -12,10 +12,10 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Set
 
 from . import gamefiles
-from .gamefiles import GameFiles, GameNotFoundError
+from .gamefiles import ICON_SIZE, GameFiles, GameNotFoundError
 from .metadata import Metadata
 
-EXTRACTOR_VERSION = 4
+EXTRACTOR_VERSION = 5
 GAME_NAMESPACES = ("MadronaGames.BattleNations",)
 # Assets whose strings are presentation only (animation/sound/dialogue tables); they add thousands
 # of dialogue lines without anything the database shows.
@@ -67,6 +67,7 @@ def extract(game_dir: Path, builds_root: Path) -> Path:
     enums = Metadata(files.metadata_path.read_bytes()).enums(GAME_NAMESPACES)
     if "MadronaGames.BattleNations.DamageType" not in enums:
         raise ValueError("the game's DamageType enum was not found; the metadata layout may have changed")
+    icons = files.icons(configs)
     meta = {
         "build_id": build_id,
         "game_version": version,
@@ -80,7 +81,9 @@ def extract(game_dir: Path, builds_root: Path) -> Path:
         "counts": {
             "configs": len(configs),
             "localization_keys": {lang: sum(1 for k in keys if k in table) for lang, table in localization.items()},
+            "icons": len(icons),
         },
+        "icons": {"size": ICON_SIZE, "format": "webp"},
     }
 
     out = builds_root / build_id
@@ -92,5 +95,12 @@ def extract(game_dir: Path, builds_root: Path) -> Path:
     for language, table in localization.items():
         dump_json(out / "localization" / f"{language}.json", {k: table[k] for k in keys if k in table})
     dump_json(out / "enums.json", enums)
+    icons_dir = out / "icons"
+    icons_dir.mkdir(parents=True, exist_ok=True)
+    for name, image in sorted(icons.items()):
+        image.save(icons_dir / f"{name}.webp", "WEBP", **gamefiles.WEBP_OPTIONS)
+    for stale in icons_dir.glob("*.webp"):  # icons this build no longer ships (all files here are ours)
+        if stale.stem not in icons:
+            stale.unlink()
     dump_json(out / "meta.json", meta)  # written last: its presence marks a complete snapshot
     return out

@@ -27,13 +27,15 @@ AREA_RADIUS = 5  # config coordinates observed within -5..5 of the target tile
 def rank_table(ranks: List[dict], f: Formatter, label: str = "R") -> Dict[str, Any]:
     """Stats per rank, plus a kill-rewards column when any rank carries one."""
     headers = [f.l("col_ranks")] + [f.stat_label(s) for s in RANK_STAT_FIELDS] + [f.stat_label("armor_def_style")]
+    header_icons = [None] + [f.m.stat_icon(s) for s in RANK_STAT_FIELDS] + [None]
     rows = [[f"{label}{i}"] + [r.get(s, 0) for s in RANK_STAT_FIELDS] + [f.def_style(r.get("armor_def_style"))]
             for i, r in enumerate(ranks, 1)]
     if any(r.get("rewards") for r in ranks):
         headers.append(f.stat_label("rewards"))
+        header_icons.append(None)
         for row, r in zip(rows, ranks):
             row.append(", ".join(f.rewards(r.get("rewards") or {})))
-    return {"headers": headers, "rows": rows}
+    return {"headers": headers, "rows": rows, "header_icons": header_icons}
 
 
 def mod_grid(ranks: List[dict], field: str, m, f: Formatter) -> Optional[Dict[str, Any]]:
@@ -47,7 +49,8 @@ def mod_grid(ranks: List[dict], field: str, m, f: Formatter) -> Optional[Dict[st
     labels = [f.l("unit_mods_same_ranks")] if same else [f"R{i}" for i in range(1, len(ranks) + 1)]
     rows = [[label] + [dict((d, v) for d, _, v in rows_value).get(did) for did in type_ids]
             for label, rows_value in zip(labels, shown)]
-    return {"headers": [f.l("col_ranks")] + [f.damage_type(did) for did in type_ids], "rows": rows}
+    return {"headers": [f.l("col_ranks")] + [f.damage_type(did) for did in type_ids], "rows": rows,
+            "header_icons": [None] + [m.damage_type_icon(did) for did in type_ids]}
 
 
 PROMOTION_KEYS = ("level_cutoff", "level_up_cost", "level_up_time", "level_up_rewards", "prereqs_for_level",
@@ -156,9 +159,11 @@ def status_view(status: StatusEffect, m, f: Formatter) -> Dict[str, Any]:
     armor_mods = m.damage_mod_rows(cfg.get("stun_armor_damage_mods") or {}, f.lang)
     for did, _, value in hp_mods:
         armor_value = next((v for d, _, v in armor_mods if d == did), None)
-        mods.append((f.damage_type(did), f"{value:g}", None if armor_value is None else f"{armor_value:g}"))
+        mods.append((f.damage_type(did), f"{value:g}", None if armor_value is None else f"{armor_value:g}",
+                     m.damage_type_icon(did)))
     return {
-        "name": f.status(status.id), "family_name": f.t(family.get("display_name")) if family else None,
+        "name": f.status(status.id), "icon": m.status_icon(status.id),
+        "family_name": f.t(family.get("display_name")) if family else None,
         "color": family.get("color_hex"), "type": f.status_type(cfg.get("status_effect_type")),
         "duration": cfg.get("duration"), "params": params, "effects": effects, "mods": mods,
         "appliers": sorted(status.applier_ids), "immunes": sorted(status.immune_unit_ids),
@@ -180,9 +185,11 @@ def encounter_groups(m, f: Formatter) -> List[Dict[str, Any]]:
         armies = [m.encounters[i] for i in army_ids]
         levels = [a["level"] for a in armies if a.get("level") is not None]
         placements = Counter(m.placement_kind(a) for a in armies)
+        icons = Counter(a["icon"] for a in armies if a.get("icon"))
         rows.append({
             "name_key": name_key, "name": f.t(name_key), "count": len(army_ids), "test": is_test_data(name_key),
             "named": name_key in m.strings.get(f.lang, {}),
+            "icon": icons.most_common(1)[0][0] if icons else None,  # variants mostly share one icon
             "level_min": min(levels) if levels else None, "level_max": max(levels) if levels else None,
             "placements": dict(placements),
             "tables": len({tid for i in army_ids for tid, _ in m.army_tables(i)}),
@@ -195,10 +202,11 @@ def encounter_groups(m, f: Formatter) -> List[Dict[str, Any]]:
     return sorted(rows, key=lambda r: (r["test"], not r["named"], r["name"], r["name_key"]))
 
 
-def army_units(m, army: dict, f: Formatter, key: str = "units") -> List[Tuple[int, str, int]]:
-    """(unit id, name, count) of an army's unit list, aggregated and sorted by name."""
+def army_units(m, army: dict, f: Formatter, key: str = "units") -> List[Tuple[int, str, int, Optional[str]]]:
+    """(unit id, name, count, icon sprite name) of an army's unit list, aggregated and sorted by name."""
     counts = Counter(int(e["unit_id"]) for e in army.get(key) or [])
-    return sorted(((uid, f.unit(uid), n) for uid, n in counts.items()), key=lambda item: (item[1], item[0]))
+    return sorted(((uid, f.unit(uid), n, m.units[uid].icon if uid in m.units else None)
+                   for uid, n in counts.items()), key=lambda item: (item[1], item[0]))
 
 
 def mission_objectives(m, mission, f: Formatter) -> List[Dict[str, Any]]:
