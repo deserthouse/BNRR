@@ -20,7 +20,7 @@
       <p class="chips">
         {% for cid in building.categories %}<a class="chip" href="{{ base }}/buildings/#cat-{{ cid }}">{{ f.t(m.build_menus[cid].title) }}</a>{% endfor %}
         {% if building.menu.get('role_text') in m.strings[lang] %}<span class="chip">{{ f.t(building.menu.role_text) }}</span>{% endif %}
-        {% if trained %}<span class="chip">{{ l('building_units_title')|replace('（project_list_config）', '') }} {{ trained|length }}</span>{% endif %}
+        {% if trained %}<span class="chip">{{ l('building_units_count') }} {{ trained|length }}</span>{% endif %}
       </p>
     </div>
   </div>

@@ -324,6 +324,8 @@ UI: Dict[str, Dict[str, str]] = {
     "col_level": {"zh-hans": "等级", "en": "Level"},
     "building_cost": {"zh-hans": "建造费用", "en": "Build cost"},
     "building_facts_title": {"zh-hans": "基本信息", "en": "Facts"},
+    "building_units_count": {"zh-hans": "训练的单位", "en": "Units trained"},
+    "building_jobs_count": {"zh-hans": "生产任务", "en": "Production jobs"},
     "building_size": {"zh-hans": "占地", "en": "Footprint"},
     "building_build_time": {"zh-hans": "建造时间（build_time）", "en": "Build time (build_time)"},
     "building_upgrades_title": {"zh-hans": "升级（building_upgrade_config）", "en": "Upgrades (building_upgrade_config)"},

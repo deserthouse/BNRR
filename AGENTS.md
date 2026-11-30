@@ -28,17 +28,21 @@ python -m bnrr check              # 校验最新快照的引用完整性，并�
 python -m bnrr build              # 生成站点 → dist/
 python -m bnrr serve --port 8787  # 本地预览
 python -m bnrr diff <旧快照目录> <新快照目录>
-python -m pytest                  # 约 3 分钟：会完整构建一次站点并爬取全部链接
+python -m bnrr update             # 游戏更新后：解包 → 校验 → 构建 → 测试，一步失败即停
+python -m pytest                  # 约 4 分半：会完整构建一次站点并爬取全部链接
 ```
 
 ## 流程要点
 
-- **游戏更新后**：`extract` → `check` → `build` → `pytest`。测试里钉住了实体数量和若干已知数值（`tests/test_model.py`、`tests/test_site.py`），快照更新导致断言失败时，先核对新数值是否合理，再连同快照一起更新断言，不许为了通过而放宽断言。
+- **游戏更新后**：`python -m bnrr update`（= `extract` → `check` → `build` → `pytest`）。测试里钉住了实体数量和若干已知数值（`tests/test_model.py`、`tests/test_site.py`），快照更新导致断言失败时，先核对新数值是否合理，再连同快照一起更新断言，不许为了通过而放宽断言。
 - **元数据布局**：`bnrr/metadata.py` 只在 IL2CPP 元数据版本 108 上验证过（Unity 6000.6.8f1，Steam 构建 26921030）。版本号变化会直接报错；需要重新推导布局，并用合成样本和真实文件两组测试重新钉住。
 - **快照里发现游戏数据的悬空引用**（键存在但文本表没有对应条目，或配置/代码指向游戏未附带的图标）属于数据事实：页面兜底显示，`check` 以警告报告，不算项目缺陷。
-- **图标导出范围**：只导出 `ICON_CONFIGS` 里 `ICON_KEYS` 引用到的精灵名，外加小型图标包（`ICON_PACKS`）的全部精灵；大型包（`LARGE_ICON_PACKS`）按名取用，不全量导出（全量曾是 1543 张、5 分钟）。精灵居中放在 96×96 画布存 WebP（质量 85、method 4）。快照 `icons/` 里新一次提取不再产生的 `*.webp` 会被清掉。视图层向宏 `mac.icon` 传的是**裸精灵名**，只有 `Model.icon()` 和搜索索引条目用站点路径——传错不会报错，只会静默丢图标，`test_every_chip_renders_the_icon_of_its_entity` 钉这一点。
+- **图标导出范围**：只导出 `ICON_CONFIGS`（单位、技能、状态族、遭遇、battle_config、boss_strike_config、compositions、job_info）里 `ICON_KEYS`（icon、ui_icon、effect_icon、reward_image、mission_icon、status_effect_icon）引用到的精灵名，外加小型图标包（`ICON_PACKS`）的全部精灵；大型包（`LARGE_ICON_PACKS`，含界面包 `ui_assets`）按名取用，不全量导出（全量曾是 1543 张、5 分钟）。精灵居中放在 96×96 画布存 WebP（质量 85、method 4）。快照 `icons/` 里新一次提取不再产生的 `*.webp` 会被清掉。视图层向宏 `mac.icon` 传的是**裸精灵名**，只有 `Model.icon()` 和搜索索引条目用站点路径——传错不会报错，只会静默丢图标，`test_every_chip_renders_the_icon_of_its_entity` 钉这一点。`GameFiles._bundle()` 的片段是子串匹配，以 `/` 开头表示锚定文件名开头（`/ui_assets_all_`，否则会同时匹配到 `vectorui_assets`）。
+- **建筑数据的三种“列表”别混**：`job_list_config.jobs` 是 `job_info` 里的生产任务编号，`project_list_config.jobs` 是该建筑训练的**单位**编号（同一数字在两张表里都可能存在，只看字段名判断）；建造菜单（`structure_menu`）里列出的才是可建造建筑，`compositions` 里其余 500 多个是升级形态、战利品等内部组合。
+- **长页面的写法**：小节写成 `<section id="…">`，页首用 `mac.toc([(id, 标题), …])` 生成本页目录；链接爬虫把纯 `#锚点` 链接的目标视为当前页。
+- **可读性是硬约束，有测试把关**：`tests/test_site.py` 断言每个文字/背景配对 ≥ 4.5:1、两套深色变量一致、没有小于 13px 的字号。改样式前先对照这些；依据（WCAG 2.2、W3C 中文排版需求、Carbon 数据表规范、斑马纹对照实验）记在 `project_status.md`。
 - **视觉改动**：模板或样式有变化时，必须本地构建后用浏览器截图复核桌面与窄屏两种宽度。内置浏览器的整页截图和裁剪截图会拼接错乱，只能用普通视口截图；精确文本以 DOM 为准，截图只用来判断版式。页面图标是懒加载，内置浏览器离屏时渲染帧被节流、懒加载不会触发，截图前要把视口附近的 `img.loading` 改成 `eager` 并等 `complete`，否则会误判成图标缺失。窄屏复核要查页面级横向溢出（`document.documentElement.scrollWidth`），长键名和不换行的芯片会把网格撑开。
-- **提交**：阶段性功能通过自测后做原子提交，语义化提交信息（`type(scope): …`，与项目所有者的其他仓库一致）；不夹带无关改动，不自动推送。
+- **提交**：阶段性功能通过自测后做原子提交，语义化提交信息（`type(scope): …`，与项目所有者的其他仓库一致）；不夹带无关改动，不自动推送。**提交信息一律经 `git commit -F <文件>` 传递**：2026-12-01 在双引号里用反引号写命令名，shell 当场执行了那条 `bnrr update`，输出被塞进提交信息（事后 amend 修正）。
 - **CI 与站点发布都在 Linux 运行器上跑**（`.github/workflows/ci.yml`、`pages.yml`）：模块顶层不得导入 Windows 专有模块（首次发布时 `import winreg` 让两个工作流一启动就失败，本机是 Windows 所以从未暴露）；本机复现的办法是 `sys.modules['winreg'] = None` 后再跑 `check` / `build` / `pytest`。文件名大小写错误在本机（不区分大小写）会被掩盖，由 Linux 上的 CI 链接爬取兜底。站点基路径取自仓库名（`--url-prefix /BNRR`），仓库改名即自动跟随。
 - **发布后核验不以“工作流没报错”为准**：下载本次运行的 `github-pages` 产物与本机构建逐文件比哈希；线上抽样请求与产物比字节；再用浏览器打开线上地址看渲染和搜索。
 - **Git Bash 下验证子路径**：`--url-prefix /BNRR` 会被 shell 转换成 `C:/Program Files/Git/BNRR`。本地验证时用 `MSYS_NO_PATHCONV=1`，此时 `--out` 必须写显式 Windows 路径，否则输出会落到 `C:\c\…`。GitHub Actions 上没有这个问题。

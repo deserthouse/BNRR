@@ -232,6 +232,7 @@ table.grid small { font-size: 0.85em; font-weight: 400; opacity: 0.8; }
   table.data th, table.data td { padding: 0.45rem 0.5rem; }
   .kv { grid-template-columns: 1fr; }
   .kv dt { margin-top: 0.4rem; }
+  .chip { white-space: normal; overflow-wrap: anywhere; }  /* a long label wraps instead of widening the page */
 }
 @media print {
   .top, .footer, .filters, .toc, .theme-toggle { display: none; }

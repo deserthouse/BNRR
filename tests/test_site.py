@@ -370,3 +370,13 @@ def test_promotion_overview_and_unit_filters(site, model):
     flagged = len(re.findall(r'data-status="[0-9]', index))
     assert with_status == len(model.unit_groups) and flagged > 150
     assert len(re.findall(r'data-immunity="[0-9]', index)) > 50
+
+
+def test_no_chip_holds_running_text(site):
+    """Chips never wrap on wide screens, so a sentence inside one widens the page on a phone."""
+    offenders = []
+    for page in all_pages(site):
+        html = page.read_text(encoding="utf-8")
+        for text in re.findall(r'<(?:span|a) class="chip[^"]*">(?:<img[^>]*>)?([^<]{100,})<', html):
+            offenders.append((page.relative_to(site).as_posix(), text[:60]))
+    assert offenders[:5] == [] and offenders == [], offenders[:5]

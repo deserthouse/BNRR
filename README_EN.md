@@ -19,27 +19,32 @@ Everything here is unpacked from the latest version of the game files: **4.21.0*
 
 ## 📸 Screenshots
 
-| Unit page: stats by rank and damage modifiers | Encounter page: enemy composition |
+| Unit page: version switch, contents and stats by rank | Boss Strike page: rewards by tier |
 |---|---|
-| ![Unit page](docs/screenshots/unit.png) | ![Encounter page](docs/screenshots/encounter.png) |
+| ![Unit page](docs/screenshots/unit.png) | ![Boss Strike page](docs/screenshots/boss-strike.png) |
 
 ## ✨ Contents
 
 - **Everything comes from the game client**: config tables, localized text, code enums and icon assets. No wiki or other website is used.
 - **Simplified Chinese and English**, with names taken from the game's own text.
 - **Site search and list filters** run in the browser; the search index is downloaded on first use.
+- **Versions of a unit that share a name sit together**: 494 names, 932 versions (the trainable one and enemy versions tiered by encounter level) compared side by side.
+- **Light and dark themes** follow the system and can be chosen by hand.
 - **Version diff**: after a game update, extract again and every numeric change between the two versions is listed.
 - The generated site is static: no cookies, no analytics, no third-party requests.
 
 | Section | What it covers |
 |---|---|
-| Units | Stats and kill rewards by rank, damage modifiers, SP and costs to rank up, weapons and abilities, status immunities, healing costs, which encounters feature the unit |
+| Units | Stats and kill rewards by rank, damage modifiers, SP and costs to rank up, weapons and abilities, status immunities, training and healing costs, the building that trains it, which encounters feature it; versions that share a name are compared |
 | Abilities | Damage type, attack power, armor piercing, range, cooldown, target area, applied status effects and their chances, unlock requirements per unit |
 | Status effects | Duration, control effects, damage taken while active, abilities that apply it, units immune to it |
 | Damage types | Every type and the damage modifier table by unit class |
-| Encounters | Enemy composition, level, placement, fixed rewards, spawn tables that contain it, missions that need it |
+| Encounters | Enemy composition (wave by wave for multi-wave fights), level, placement, fixed rewards, spawn tables that contain it, missions that need it |
 | Spawn tables | Player level range, respawn interval, concurrent limit, encounter composition |
 | Missions / player levels / settings | Objectives and rewards; XP, population and encounter limits; raw battle and encounter parameters |
+| Buildings | 225 buildings with descriptions, cost, footprint, upgrade table, taxes, production jobs and the units trained there |
+| Boss Strike | Every tier's point requirements, rewards and progress cost for each configured event |
+| Promotions | SP, cost, time, rewards and requirements of every rank-up, comparable across units |
 | Version diff | Numeric differences between two game versions (needs two snapshots) |
 
 ## 🚀 Build locally
@@ -63,16 +68,19 @@ The repository already contains one snapshot (Steam build 26921030, game version
 - `spawn_percent` values in one spawn table do not add up to 100, so they are shown raw and never converted into probabilities.
 - The game itself references a few names that have no text (3 unit names, the titles of 104 missions, 24 objective texts); the pages show ids or keys instead.
 - One display name can belong to several units or encounters; lists tell them apart by id or key.
-- Icons: the snapshot holds 830 game sprites. Entities whose icon the game neither defines nor ships (4 units, 1 encounter, the Projectile damage type) are shown as text only; the damage types page explains how icons are paired.
+- Icons: the snapshot holds 1,515 game sprites. Entities whose icon the game neither defines nor ships (4 units, 1 encounter, the Projectile damage type) are shown as text only; the damage types page explains how icons are paired.
+- Damage: the minimum–maximum damage the game displays comes from a formula that is not in the client configs, so the site shows the configured base value and computes no averages.
 - When a field's meaning cannot be determined from the data alone, the page shows the raw value under its field name instead of stating how the mechanic works.
 
 ## 🔄 After a game update
 
 ```bash
+python -m bnrr update   # after a game update: the four steps below in one go, stopping at the first failure
+
 python -m bnrr extract   # read-only scan of the local Steam install -> data/builds/<version>-steam-<build>/
 python -m bnrr check     # validate the newest snapshot and report whether the installed game still matches it
 python -m bnrr build     # rebuild; the version diff page lists every numeric change against the previous snapshot
-python -m pytest         # about 3 minutes: builds the whole site once and crawls every link
+python -m pytest         # about 4 minutes: builds the whole site once and crawls every link
 ```
 
 ## 🛠️ How it works
@@ -83,6 +91,7 @@ game install ──extract──▶ data/builds/<build>/ ──model──▶ en
 ```
 
 - The extractor only copies: config assets are stored byte for byte, localization keeps the keys the configs reference, enums come from the IL2CPP metadata, sprites are stored as 96×96 WebP.
+- What a unit's damage modifiers mean (damage_mods apply to HP, armor_damage_mods to the armor; both are damage taken) follows the developer's v4.21.0 release notes, which the page says.
 - The model is a pure function of the snapshot: entities, reverse indexes and referential validation.
 - The site is rendered from Jinja2 templates with one stylesheet and one script, no external dependencies; the same snapshot always yields the same pages.
 

@@ -12,8 +12,8 @@
 <table id="tbl-buildings" class="data filterable">
   <thead><tr>
     <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('col_category') }}</th><th scope="col">{{ l('building_cost') }}</th>
-    <th scope="col">{{ l('building_size') }}</th><th scope="col" class="num">{{ l('building_jobs_title')|replace('（job_list_config）', '') }}</th>
-    <th scope="col" class="num">{{ l('building_units_title')|replace('（project_list_config）', '') }}</th>
+    <th scope="col">{{ l('building_size') }}</th><th scope="col" class="num">{{ l('building_jobs_count') }}</th>
+    <th scope="col" class="num">{{ l('building_units_count') }}</th>
   </tr></thead>
   <tbody>
   {% for r in rows %}{% set menu = m.build_menus[r.menu_id] %}

@@ -10,12 +10,14 @@
     <div>
       <h1>{{ f.t(strike.title_key) }} <span class="muted">{{ l('nav_boss_strike') }}</span></h1>
       <p class="chips">
-        {% if strike.status_icon %}<span class="chip with-icon">{{ mac.icon(strike.status_icon, 'xs') }}{{ f.t(strike.short_desc_key) }}</span>{% else %}<span class="chip">{{ f.t(strike.short_desc_key) }}</span>{% endif %}
         <span class="chip">{{ l('bs_tiers_title') }} {{ rows|length }}</span>
       </p>
     </div>
   </div>
 </header>
+{% if strike.short_desc_key in m.strings[lang] and f.t(strike.short_desc_key) != f.t(strike.long_desc_key) %}
+<p class="note"><span class="name-cell">{{ mac.icon(strike.status_icon, 'xs') }}<span>{{ f.t(strike.short_desc_key) }}</span></span></p>
+{% endif %}
 {% if strike.long_desc_key in m.strings[lang] %}
 <p class="lead">{{ f.t(strike.long_desc_key) }}</p>
 {% endif %}
