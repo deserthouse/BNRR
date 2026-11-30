@@ -104,6 +104,11 @@ table.data tbody tr:hover { background: var(--chip-bg); }
 table.data tbody tr:last-child th, table.data tbody tr:last-child td { border-bottom: 0; }
 table.data td.num, table.data.numeric td:not(:first-child), table.data.numeric th.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.data td.num, table.data th.num { text-align: right; }
+/* Data cells keep their natural width and scroll inside the wrapper instead of wrapping into tall rows;
+   cells made of chips may still wrap. */
+table.data td:not(:has(.chips)) { white-space: nowrap; }
+.chip.test { border: 1px dashed var(--muted); color: var(--muted); }
+small.key { display: block; color: var(--muted); font-size: 0.78rem; font-weight: 400; }
 .mods td.resist { background: var(--resist-bg); color: var(--resist-fg); font-weight: 600; }
 .mods td.weak { background: var(--weak-bg); color: var(--weak-fg); font-weight: 600; }
 tr:target > th, tr:target > td { background: var(--accent); color: var(--accent-fg); }
@@ -119,6 +124,9 @@ a.chip:hover { background: var(--line); text-decoration: none; }
 .kv > div { display: contents; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; }
+@media (min-width: 900px) {  /* two label/value pairs per row on wide screens */
+  .kv { grid-template-columns: max-content 1fr max-content 1fr; }
+}
 .weapon { margin: 0.75rem 0 1rem; padding: 0.6rem 0.9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .weapon h3 { margin-top: 0; }
 .ability-list { list-style: none; padding: 0; margin: 0.5rem 0; }
@@ -128,8 +136,9 @@ a.chip:hover { background: var(--line); text-decoration: none; }
 
 /* area grids */
 table.grid { border-collapse: collapse; margin: 0.5rem 0; font-size: 0.78rem; }
-table.grid td { width: 3.4rem; height: 2.1rem; border: 1px solid var(--line); text-align: center; color: var(--muted); }
+table.grid td { width: 3.4rem; height: 2.1rem; border: 1px solid var(--line); text-align: center; color: var(--muted); white-space: nowrap; padding: 0 0.2rem; }
 table.grid td.on { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+table.grid small { font-size: 0.7em; font-weight: 400; opacity: 0.75; }
 
 /* filters */
 .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0 0.9rem; }

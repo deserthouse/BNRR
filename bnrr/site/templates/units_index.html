@@ -20,7 +20,7 @@
     {% set r = u.ranks[0] if u.ranks else {} %}
     <tr data-text="{{ (f.unit(u.id) ~ ' ' ~ f_alt.unit(u.id) ~ ' #' ~ u.id)|lower }}"
         data-class="{{ u.class_id }}" data-side="{{ u.side }}">
-      <th scope="row"><a href="{{ base }}/units/{{ u.id }}/">{{ f.unit(u.id) }}</a></th>
+      <th scope="row"><a href="{{ base }}/units/{{ u.id }}/">{{ f.unit(u.id) }}</a> <span class="muted">#{{ u.id }}</span></th>
       <td>{{ f.class_name(u.class_id) }}</td>
       <td>{{ f.side(u.side) }}</td>
       <td class="num">{{ u.max_rank }}</td>

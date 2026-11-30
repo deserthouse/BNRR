@@ -57,15 +57,25 @@
       .catch(function () { done([]); });
   }
 
+  var KIND_RANK = { unit: 0, ability: 1, status: 2, encounter: 3, mission: 4, spawn_table: 5 };
+
   function matches(entries, query) {
     var terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return [];
-    return entries.filter(function (entry) {
+    var found = entries.filter(function (entry) {
       var title = entry.t.toLowerCase();
       var alt = entry.a.toLowerCase();
       return terms.every(function (term) {
         return title.indexOf(term) !== -1 || alt.indexOf(term) !== -1 || term === '#' + entry.i;
       });
+    });
+    // Units first, then other kinds; a hit in the shown title outranks a hit in the other language.
+    return found.sort(function (a, b) {
+      var byKind = (KIND_RANK[a.k] ?? 9) - (KIND_RANK[b.k] ?? 9);
+      if (byKind) return byKind;
+      var aTitle = a.t.toLowerCase().indexOf(terms[0]) !== -1 ? 0 : 1;
+      var bTitle = b.t.toLowerCase().indexOf(terms[0]) !== -1 ? 0 : 1;
+      return aTitle - bTitle || a.i - b.i;
     });
   }
 
@@ -82,7 +92,7 @@
     link.textContent = entry.t;
     var kind = document.createElement('span');
     kind.className = 'kind';
-    kind.textContent = KIND_LABELS[entry.k] || entry.k;
+    kind.textContent = (KIND_LABELS[entry.k] || entry.k) + ' #' + entry.i;
     li.appendChild(link);
     li.appendChild(kind);
     return li;

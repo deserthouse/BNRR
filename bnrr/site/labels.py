@@ -113,6 +113,13 @@ UI: Dict[str, Dict[str, str]] = {
         "en": "Values are multipliers: 1.0 is normal, below 1 is resistance, above 1 is vulnerability. From the unit config's damage_mods / armor_damage_mods.",
     },
     "unit_mods_same_ranks": {"zh-hans": "所有军阶相同", "en": "Same at every rank"},
+    "status_mod_hp": {"zh-hans": "对生命值", "en": "To HP"},
+    "status_mod_armor": {"zh-hans": "对护甲", "en": "To armor"},
+    "status_mods_note": {
+        "zh-hans": "数值为倍率：1.0 为标准，低于 1 为减免，高于 1 为易伤。来自状态效果配置的 stun_damage_mods / stun_armor_damage_mods 字段。",
+        "en": "Values are multipliers: 1.0 is normal, below 1 is resistance, above 1 is vulnerability. From the status effect config's stun_damage_mods / stun_armor_damage_mods.",
+    },
+    "test_data": {"zh-hans": "测试数据", "en": "Test data"},
     "unit_promotion_title": {"zh-hans": "晋升", "en": "Rank-up"},
     "unit_weapons_title": {"zh-hans": "武器与技能", "en": "Weapons and abilities"},
     "unit_obtain_title": {"zh-hans": "获得与治疗", "en": "Obtaining and healing"},

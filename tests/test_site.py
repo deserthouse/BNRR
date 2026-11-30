@@ -67,6 +67,19 @@ def test_link_checker_detects_a_broken_link(tmp_path):
         ("a/index.html", "/nope/"), ("a/index.html", "/a/#missing")}
 
 
+def test_every_page_has_a_well_formed_skeleton(site):
+    """Guards against a broken base template: doctype, a single root element, a sane title."""
+    zh_pages = [p for p in all_pages(site) if p.relative_to(site).parts[0] != OTHER_LANG]
+    for lang, pages in (("zh-Hans", zh_pages), ("en", all_pages(site / OTHER_LANG))):
+        for page in pages:
+            html = page.read_text(encoding="utf-8")
+            assert html.startswith("<!doctype html>"), page
+            assert html.count("<html ") == 1 and html.rstrip().endswith("</html>"), page
+            assert f'<html lang="{lang}">' in html, page
+            title = re.search(r"<title>(.*?)</title>", html).group(1)
+            assert title.count("Battle Nations") == 1, (page, title)  # never "site · site"
+
+
 def test_structure_and_languages(site, model):
     for section in ("", "units/", "abilities/", "status-effects/", "damage-types/", "encounters/", "spawn-tables/",
                     "missions/", "levels/", "settings/", "changelog/", "about/", "search/"):

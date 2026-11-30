@@ -16,7 +16,7 @@
   {% for r in rows %}
     <tr data-text="{{ (r.name ~ ' ' ~ f_alt.t(r.name_key) ~ ' ' ~ r.name_key)|lower }}"
         data-placement="{{ r.placements|list|join(' ') }}">
-      <th scope="row"><a href="{{ base }}/encounters/{{ slugs[r.name_key] }}/">{{ r.name }}</a></th>
+      <th scope="row"><a href="{{ base }}/encounters/{{ slugs[r.name_key] }}/">{{ r.name }}</a>{% if r.test %} <span class="chip test">{{ l('test_data') }}</span>{% endif %}{% if r.ambiguous %}<small class="key">{{ r.name_key }}</small>{% endif %}</th>
       <td class="num">{{ r.count }}</td>
       <td class="num">{{ r.level_min if r.level_min == r.level_max else '%s–%s'|format(r.level_min, r.level_max) }}</td>
       <td>{% for kind, n in r.placements|dictsort %}<span class="chip">{{ l('placement_' ~ kind) }} {{ n }}</span>{% endfor %}</td>

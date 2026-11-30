@@ -97,14 +97,13 @@ def area_grid(entries: List[dict]) -> Optional[Dict[str, Any]]:
     cells = {}
     for e in positioned:
         x, y = e["pos"].get("x", 0), e["pos"].get("y", 0)
+        # (main text, secondary text): damage percent or random weight first, hit order as a footnote
         parts = []
         if "damage_percent" in e:
             parts.append(f"{e['damage_percent']}%")
         if "weight" in e:
             parts.append(f"w{e['weight']}")
-        if "order" in e:
-            parts.append(f"#{e['order']}")
-        cells[(x, y)] = " ".join(parts)
+        cells[(x, y)] = (" ".join(parts), f"#{e['order']}" if "order" in e else "")
     rows = [[cells.get((x, y)) for x in range(min(xs), max(xs) + 1)] for y in range(max(ys), min(ys) - 1, -1)]
     return {"rows": rows, "x0": min(xs), "y_top": max(ys)}
 
@@ -166,21 +165,34 @@ def status_view(status: StatusEffect, m, f: Formatter) -> Dict[str, Any]:
     }
 
 
+def is_test_data(name_key: str) -> bool:
+    """The game's own naming marks its internal test encounters (test_enc_*, 000_demo_*)."""
+    return name_key.startswith(("test_enc_", "000_demo"))
+
+
 def encounter_groups(m, f: Formatter) -> List[Dict[str, Any]]:
-    """One summary row per encounter name (a group of army variants)."""
+    """One summary row per encounter name (a group of army variants).
+
+    Order: named encounters first, then those the game ships without a display name, test data last.
+    """
     rows = []
     for name_key, army_ids in m.encounter_groups.items():
         armies = [m.encounters[i] for i in army_ids]
         levels = [a["level"] for a in armies if a.get("level") is not None]
         placements = Counter(m.placement_kind(a) for a in armies)
         rows.append({
-            "name_key": name_key, "name": f.t(name_key), "count": len(army_ids),
+            "name_key": name_key, "name": f.t(name_key), "count": len(army_ids), "test": is_test_data(name_key),
+            "named": name_key in m.strings.get(f.lang, {}),
             "level_min": min(levels) if levels else None, "level_max": max(levels) if levels else None,
             "placements": dict(placements),
             "tables": len({tid for i in army_ids for tid, _ in m.army_tables(i)}),
             "missions": len({mid for i in army_ids for mid, _, _ in m.mission_references(i)}),
         })
-    return sorted(rows, key=lambda r: (r["name"], r["name_key"]))
+    # Several groups can share one display name; those get their key shown as a tell-apart.
+    name_counts = Counter(r["name"] for r in rows)
+    for r in rows:
+        r["ambiguous"] = name_counts[r["name"]] > 1
+    return sorted(rows, key=lambda r: (r["test"], not r["named"], r["name"], r["name_key"]))
 
 
 def army_units(m, army: dict, f: Formatter, key: str = "units") -> List[Tuple[int, str, int]]:

@@ -85,8 +85,12 @@ def _cmd_serve(args) -> int:
     if not (args.dir / "index.html").is_file():
         raise SystemExit(f"{args.dir} has no index.html; run: python -m bnrr build")
     handler = functools.partial(_NoCacheHandler, directory=str(args.dir))
-    print(f"serving {args.dir} at http://127.0.0.1:{args.port}/ (Ctrl+C to stop)")
-    http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler).serve_forever()
+    try:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)
+    except OSError as exc:
+        raise SystemExit(f"cannot listen on port {args.port} ({exc.strerror}); try another --port") from exc
+    print(f"serving {args.dir} at http://127.0.0.1:{server.server_address[1]}/ (Ctrl+C to stop)", flush=True)
+    server.serve_forever()
     return 0
 
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ title }}{% endblock %} · {{ l('site_title') }}</title>
+  <title>{% block title %}{{ title }}{% endblock %}{% if self.title() %} · {% endif %}{{ l('site_title') }}</title>
   <meta name="description" content="{{ l('site_tagline') }}">
   <link rel="stylesheet" href="{{ prefix }}/style.css">
 </head>

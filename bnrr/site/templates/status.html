@@ -9,7 +9,7 @@
   <p class="chips">
     <span class="chip">{{ v.type }}</span>
     <span class="chip">{{ l('col_duration') }} {{ v.duration }}</span>
-    {% if v.color %}<span class="chip"><span class="swatch" style="--sw: #{{ v.color }}"></span>{{ v.family_name }} · #{{ status.config.family }}</span>{% endif %}
+    <span class="chip">{% if v.color %}<span class="swatch" style="--sw: #{{ v.color }}"></span>{% endif %}{{ l('status_family') }} #{{ status.config.family }}</span>
   </p>
 </header>
 
@@ -24,7 +24,7 @@
 <section>
   <h2>{{ l('status_damage_mods') }}</h2>
   <div class="table-wrap"><table class="data numeric mods">
-    <thead><tr><th scope="col">{{ l('col_damage_type') }}</th><th scope="col">{{ l('unit_mods_dealt') }}</th><th scope="col">{{ f.stat_label('armor_hp') }}</th></tr></thead>
+    <thead><tr><th scope="col">{{ l('col_damage_type') }}</th><th scope="col">{{ l('status_mod_hp') }}</th><th scope="col">{{ l('status_mod_armor') }}</th></tr></thead>
     <tbody>
     {% for name, hp_value, armor_value in v.mods %}
     <tr><th scope="row">{{ name }}</th>
@@ -33,7 +33,7 @@
     {% endfor %}
     </tbody>
   </table></div>
-  <p class="note">{{ l('unit_mods_note') }}</p>
+  <p class="note">{{ l('status_mods_note') }}</p>
 </section>
 {% endif %}
 

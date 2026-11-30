@@ -17,7 +17,7 @@
   <tbody>
   {% for a in m.abilities.values()|sort(attribute='id') %}
     <tr data-text="{{ (f.ability(a.id) ~ ' ' ~ f_alt.ability(a.id) ~ ' #' ~ a.id)|lower }}" data-type="{{ a.stats.damage_type }}">
-      <th scope="row"><a href="{{ base }}/abilities/{{ a.id }}/">{{ f.ability(a.id) }}</a></th>
+      <th scope="row"><a href="{{ base }}/abilities/{{ a.id }}/">{{ f.ability(a.id) }}</a> <span class="muted">#{{ a.id }}</span></th>
       <td>{{ f.damage_type(a.stats.damage_type) }}</td>
       <td class="num">{{ a.stats.attack }}</td>
       <td class="num">{% if a.stats.get('armor_piercing_percent') %}{{ f.frac_pct(a.stats.armor_piercing_percent) }}{% else %}—{% endif %}</td>

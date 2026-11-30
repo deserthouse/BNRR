@@ -192,7 +192,7 @@ class SiteBuilder:
         for lang in (DEFAULT_LANG, OTHER_LANG):
             f = self.formatters[lang]
             register = lang == DEFAULT_LANG  # every entity goes into both search indexes exactly once
-            self.page(lang, "/", "home.html", f.l("site_title"), "/")
+            self.page(lang, "/", "home.html", "", "/")
             for path, key, template in SECTIONS:
                 self.page(lang, path, template, f.l(key), path)
             self.page(lang, "/changelog/", "changelog.html", f.l("nav_changelog"), "/changelog/", diffs=diffs,
@@ -217,6 +217,7 @@ class SiteBuilder:
                     self.entry("status", path, status.id, None)
             for name_key, army_ids in sorted(m.encounter_groups.items(), key=lambda kv: f.t(kv[0])):
                 path = f"/encounters/{self.group_slugs[name_key]}/"
+                # Pages are generated for every group; the list page orders them (named first, test data last).
                 self.page(lang, path, "encounter.html", f.t(name_key), "/encounters/", name_key=name_key,
                           army_ids=sorted(army_ids))
                 if register:
