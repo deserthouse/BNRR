@@ -1,0 +1,198 @@
+"""Locate the installed game and read the client files the database is built from.
+
+Everything here is read-only: the game directory is never modified.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import winreg
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, Iterable, List, Optional, Tuple
+
+STEAM_APP_ID = 251670
+GAME_DATA_DIR = "BattleNations_Data"
+ENV_GAME_DIR = "BNRR_GAME_DIR"
+
+# Site language code -> fragment of the Addressables bundle holding that language's string table.
+LANGUAGE_BUNDLES = {
+    "en": "localization-string-tables-english",
+    "zh-hans": "localization-string-tables-chinese(simplified)(zh-hans)",
+}
+SHARED_TABLE_BUNDLE = "localization-assets-shared"
+CONFIGS_BUNDLE = "configs_assets"
+
+_ACF_PAIR = re.compile(r'"(?P<key>[^"]+)"\s+"(?P<value>[^"]*)"')
+
+
+class GameNotFoundError(FileNotFoundError):
+    pass
+
+
+@dataclass(frozen=True)
+class SteamManifest:
+    build_id: str
+    depot_manifest: str
+    installdir: str
+    name: str
+
+
+def parse_appmanifest(text: str) -> SteamManifest:
+    pairs = _ACF_PAIR.findall(text)
+    values = {}
+    for key, value in pairs:
+        values.setdefault(key, value)
+    manifest = re.search(r'"manifest"\s+"(\d+)"', text)
+    if "buildid" not in values or "installdir" not in values or not manifest:
+        raise ValueError("appmanifest is missing buildid, installdir or depot manifest")
+    return SteamManifest(values["buildid"], manifest.group(1), values["installdir"], values.get("name", ""))
+
+
+def _steam_install_dirs() -> List[Path]:
+    roots = []
+    for hive, key_path in (
+        (winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam"),
+    ):
+        for value_name in ("SteamPath", "InstallPath"):
+            try:
+                with winreg.OpenKey(hive, key_path) as key:
+                    value, _ = winreg.QueryValueEx(key, value_name)
+                if value:
+                    roots.append(Path(value))
+            except OSError:
+                continue
+    roots.append(Path(r"C:\Program Files (x86)\Steam"))
+    return roots
+
+
+def find_game_dirs() -> List[Path]:
+    """Return every Steam library copy of Battle Nations found on this machine."""
+    found = []
+    for root in _steam_install_dirs():
+        vdf = root / "steamapps" / "libraryfolders.vdf"
+        libraries = [root]
+        if vdf.exists():
+            libraries += [Path(m.replace("\\\\", "\\")) for m in re.findall(r'"path"\s+"([^"]+)"', vdf.read_text(encoding="utf-8"))]
+        for library in libraries:
+            acf = library / "steamapps" / f"appmanifest_{STEAM_APP_ID}.acf"
+            if not acf.exists():
+                continue
+            try:
+                manifest = parse_appmanifest(acf.read_text(encoding="utf-8", errors="replace"))
+            except ValueError:
+                continue
+            game_dir = library / "steamapps" / "common" / manifest.installdir
+            if (game_dir / GAME_DATA_DIR).is_dir():
+                found.append(game_dir)
+    return sorted(set(found))
+
+
+def resolve_game_dir(explicit: Optional[str] = None) -> Path:
+    """Pick the game directory: explicit argument, environment variable, or a single Steam copy."""
+    import os
+
+    if explicit:
+        path = Path(explicit)
+        if not (path / GAME_DATA_DIR).is_dir():
+            raise GameNotFoundError(f"{path} does not contain {GAME_DATA_DIR}")
+        return path
+    if os.environ.get(ENV_GAME_DIR):
+        return resolve_game_dir(os.environ[ENV_GAME_DIR])
+    candidates = find_game_dirs()
+    if not candidates:
+        raise GameNotFoundError("Battle Nations was not found in any Steam library; pass --game-dir")
+    if len(candidates) > 1:
+        raise GameNotFoundError("multiple copies found, pass --game-dir: " + ", ".join(map(str, candidates)))
+    return candidates[0]
+
+
+class GameFiles:
+    """Read access to the files of one installed copy of the game."""
+
+    def __init__(self, game_dir: Path):
+        self.game_dir = Path(game_dir)
+        self.data_dir = self.game_dir / GAME_DATA_DIR
+        self.aa_dir = self.data_dir / "StreamingAssets" / "aa" / "StandaloneWindows64"
+        self.metadata_path = self.data_dir / "il2cpp_data" / "Metadata" / "global-metadata.dat"
+        self.manifest: Optional[SteamManifest] = None
+        acf = self.game_dir.parent.parent.parent / "steamapps" / f"appmanifest_{STEAM_APP_ID}.acf"
+        if acf.exists():
+            try:
+                self.manifest = parse_appmanifest(acf.read_text(encoding="utf-8", errors="replace"))
+            except ValueError:
+                self.manifest = None
+
+    def _bundle(self, fragment: str) -> Path:
+        matches = sorted(self.aa_dir.glob(f"*{fragment}*.bundle"))
+        if len(matches) != 1:
+            raise FileNotFoundError(f"expected exactly one bundle matching {fragment!r} in {self.aa_dir}, found {len(matches)}")
+        return matches[0]
+
+    def player_settings(self) -> Tuple[str, str, str]:
+        """Return (product name, company, game version) from Unity's PlayerSettings."""
+        import UnityPy
+
+        env = UnityPy.load(str(self.data_dir / "globalgamemanagers"))
+        for obj in env.objects:
+            if obj.type.name == "PlayerSettings":
+                # Unity 6000.6 PlayerSettings reads 4 bytes short of the typetree size; the fields we
+                # need sit before that, so the strict size check is skipped deliberately.
+                data = obj.read(check_read=False)
+                return data.productName, data.companyName, data.bundleVersion
+        raise ValueError("PlayerSettings not found in globalgamemanagers")
+
+    def config_assets(self) -> List[Tuple[str, bytes]]:
+        """All JSON text assets of the configs bundle as (name, raw bytes), sorted by name."""
+        import UnityPy
+
+        assets = []
+        for obj in UnityPy.load(str(self._bundle(CONFIGS_BUNDLE))).objects:
+            if obj.type.name != "TextAsset":
+                continue
+            data = obj.read()
+            raw = data.m_Script if isinstance(data.m_Script, bytes) else data.m_Script.encode("utf-8")
+            json.loads(raw)  # raises if an asset is not JSON; everything downstream relies on that
+            assets.append((data.m_Name, raw))
+        return sorted(assets)
+
+    def localization(self, languages: Iterable[str] = LANGUAGE_BUNDLES) -> Dict[str, Dict[str, str]]:
+        """Return {language: {key: text}} for the requested languages (missing keys are omitted)."""
+        import UnityPy
+
+        key_by_id = {}
+        for obj in UnityPy.load(str(self._bundle(SHARED_TABLE_BUNDLE))).objects:
+            if obj.type.name == "MonoBehaviour":
+                tree = obj.read_typetree()
+                for entry in tree.get("m_Entries") or []:
+                    key_by_id[entry["m_Id"]] = entry["m_Key"]
+        result = {}
+        for language in languages:
+            table = {}
+            for obj in UnityPy.load(str(self._bundle(LANGUAGE_BUNDLES[language]))).objects:
+                if obj.type.name != "MonoBehaviour":
+                    continue
+                tree = obj.read_typetree()
+                for entry in tree.get("m_Entries") or tree.get("m_TableData") or []:
+                    key = key_by_id.get(entry["m_Id"])
+                    if key is not None:
+                        table[key] = entry["m_Localized"]
+            if not table:
+                raise ValueError(f"no string table entries found for language {language!r}")
+            result[language] = table
+        return result
+
+    def fingerprints(self, languages: Iterable[str] = LANGUAGE_BUNDLES) -> Dict[str, str]:
+        """SHA-256 of every source file the extraction reads (relative to the game directory)."""
+        paths = [self._bundle(CONFIGS_BUNDLE), self._bundle(SHARED_TABLE_BUNDLE), self.metadata_path]
+        paths += [self._bundle(LANGUAGE_BUNDLES[lang]) for lang in languages]
+        result = {}
+        for path in paths:
+            digest = hashlib.sha256()
+            with open(path, "rb") as f:
+                for block in iter(lambda: f.read(1 << 20), b""):
+                    digest.update(block)
+            result[path.relative_to(self.game_dir).as_posix()] = digest.hexdigest()
+        return result

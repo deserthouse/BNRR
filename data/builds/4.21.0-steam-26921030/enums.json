@@ -1,0 +1,615 @@
+{
+ "MadronaGames.BattleNations.AbilityState": {
+  "Equipped": 5,
+  "Locked": 1,
+  "None": 0,
+  "Purchasable": 2,
+  "Unlocked": 3,
+  "Unlocking": 4
+ },
+ "MadronaGames.BattleNations.AlertIconType": {
+  "Assistance": 5,
+  "Construction": 4,
+  "Idle": 1,
+  "None": 0,
+  "PoweredOff": 2,
+  "Production": 3
+ },
+ "MadronaGames.BattleNations.AlphaRule": {
+  "Clear": 1,
+  "Dst": 9,
+  "DstAtop": 11,
+  "DstIn": 6,
+  "DstOut": 8,
+  "DstOver": 4,
+  "None": 0,
+  "Src": 2,
+  "SrcAtop": 10,
+  "SrcIn": 5,
+  "SrcOut": 7,
+  "SrcOver": 3,
+  "Xor": 12
+ },
+ "MadronaGames.BattleNations.AttackDirection": {
+  "Back": 2,
+  "Front": 1,
+  "None": 0
+ },
+ "MadronaGames.BattleNations.BattleGridTileConfig": {
+  "Available": 1,
+  "None": 0,
+  "Unavailable": 2,
+  "Wall": 3
+ },
+ "MadronaGames.BattleNations.BattleModeType": {
+  "None": 0,
+  "PveBossStrike": 2,
+  "PveStandard": 1,
+  "PvpFightAFriend": 3,
+  "PvpPvLimit": 5,
+  "PvpUnitLimit": 4
+ },
+ "MadronaGames.BattleNations.BattleResultType": {
+  "Draw": 0,
+  "Loss": 2,
+  "Win": 1
+ },
+ "MadronaGames.BattleNations.BattleRunnerId": {
+  "Alternate": 1,
+  "None": 0
+ },
+ "MadronaGames.BattleNations.BattleSide": {
+  "Enemy": 1,
+  "Player": 0
+ },
+ "MadronaGames.BattleNations.BattleState": {
+  "ChooseAttack": 2,
+  "Ending": 4,
+  "NotInBattle": 0,
+  "PerformingRound": 3,
+  "Setup": 1
+ },
+ "MadronaGames.BattleNations.BoostCategory": {
+  "Demand": 3,
+  "None": 0,
+  "Sp": 1,
+  "Xp": 2
+ },
+ "MadronaGames.BattleNations.CloudReadResult": {
+  "Empty": 1,
+  "Failed": 2,
+  "Found": 0
+ },
+ "MadronaGames.BattleNations.CycleType": {
+  "Loop": 1,
+  "None": 0,
+  "OneShot": 4,
+  "PingPong": 3,
+  "Reverse": 2
+ },
+ "MadronaGames.BattleNations.DamageAmountSize": {
+  "None": 0,
+  "Normal": 1,
+  "Small": 2
+ },
+ "MadronaGames.BattleNations.DamageType": {
+  "Cold": 2,
+  "Crushing": 3,
+  "DepthCharge": 7,
+  "Explosive": 4,
+  "Fire": 5,
+  "Melee": 8,
+  "None": 0,
+  "Piercing": 1,
+  "Projectile": 9,
+  "Shell": 10,
+  "Torpedo": 6
+ },
+ "MadronaGames.BattleNations.DefenseStructureState": {
+  "Active": 1,
+  "Damaged": 2,
+  "None": 0
+ },
+ "MadronaGames.BattleNations.DemandCategory": {
+  "Defense": 4,
+  "Drink": 5,
+  "Fake": 8,
+  "Food": 6,
+  "Goods": 1,
+  "Meat": 2,
+  "None": 0,
+  "Spices": 7,
+  "Tools": 3
+ },
+ "MadronaGames.BattleNations.DemandLevel": {
+  "High": 3,
+  "Low": 1,
+  "None": 0,
+  "Normal": 2
+ },
+ "MadronaGames.BattleNations.DialogType": {
+  "HintView": 1,
+  "LevelUpView": 2,
+  "MissionPopupIconLeft": 3,
+  "MissionPopupIconLeftRewards": 4,
+  "MissionPopupIconRight": 5,
+  "NonModalDialogTopView": 6,
+  "None": 0,
+  "ThisDoesntMatter": 7,
+  "WideNonModalDialogTopView": 8
+ },
+ "MadronaGames.BattleNations.EnterStatePrereqState": {
+  "Combat": 3,
+  "CombatSetup": 4,
+  "MyLand": 1,
+  "None": 0,
+  "PlaceStructure": 6,
+  "StructureMenu": 5,
+  "WorldMap": 2
+ },
+ "MadronaGames.BattleNations.GuildInsigniaLayerType": {
+  "Background": 3,
+  "Foreground": 4,
+  "Frame": 1,
+  "None": 0,
+  "Pattern": 2
+ },
+ "MadronaGames.BattleNations.GuildPermission": {
+  "None": 0,
+  "PermGuildAcronymRead": 21,
+  "PermGuildAcronymWrite": 29,
+  "PermGuildAuditLogRead": 10,
+  "PermGuildBan": 8,
+  "PermGuildBankDeposit": 15,
+  "PermGuildBankRead": 16,
+  "PermGuildBankSpend": 11,
+  "PermGuildDemote": 28,
+  "PermGuildDescriptionRead": 22,
+  "PermGuildDescriptionWrite": 6,
+  "PermGuildDiscordLinkRead": 19,
+  "PermGuildDiscordLinkWrite": 3,
+  "PermGuildInsigniaRead": 31,
+  "PermGuildInsigniaWrite": 30,
+  "PermGuildInvitePlayerInviteOnly": 14,
+  "PermGuildInvitePlayerOpen": 17,
+  "PermGuildJoinRequestRespond": 13,
+  "PermGuildJoinTypeRead": 25,
+  "PermGuildJoinTypeWrite": 2,
+  "PermGuildKick": 12,
+  "PermGuildLeaderTransfer": 4,
+  "PermGuildLevelRead": 24,
+  "PermGuildMemberListRead": 23,
+  "PermGuildMotdRead": 18,
+  "PermGuildMotdWrite": 5,
+  "PermGuildNameRead": 20,
+  "PermGuildNameWrite": 1,
+  "PermGuildPromote": 27,
+  "PermGuildTagsRead": 26,
+  "PermGuildTagsWrite": 7,
+  "PermGuildUnban": 9
+ },
+ "MadronaGames.BattleNations.GuildRank": {
+  "GuildRankColeader": 4,
+  "GuildRankExternal": 1,
+  "GuildRankLeader": 5,
+  "GuildRankMember": 2,
+  "GuildRankOfficer": 3,
+  "None": 0
+ },
+ "MadronaGames.BattleNations.HealingTag": {
+  "Hospital": 1,
+  "None": 0,
+  "Srb": 2,
+  "Vrb": 3
+ },
+ "MadronaGames.BattleNations.LandExpansionType": {
+  "Fast": 2,
+  "None": 0,
+  "Normal": 1
+ },
+ "MadronaGames.BattleNations.LayoutId": {
+  "Equal3x3": 1,
+  "Equal4x3": 3,
+  "Equal5x3": 2,
+  "None": 0
+ },
+ "MadronaGames.BattleNations.MAInputManager": {
+  "DragStart": 1,
+  "DragStop": 3,
+  "DragUpdate": 2,
+  "LongPressStart": 4,
+  "LongPressStop": 5,
+  "MouseScroll": 13,
+  "PinchStart": 7,
+  "PinchStop": 9,
+  "PinchUpdate": 8,
+  "PressStart": 0,
+  "RotateStart": 10,
+  "RotateStop": 12,
+  "RotateUpdate": 11,
+  "Tap": 6
+ },
+ "MadronaGames.BattleNations.MatchmakingConfigType": {
+  "None": 0,
+  "StandardPvp": 1
+ },
+ "MadronaGames.BattleNations.MissionDialogueScriptType": {
+  "Complete": 3,
+  "Finish": 2,
+  "None": 0,
+  "Start": 1
+ },
+ "MadronaGames.BattleNations.MissionState": {
+  "Completed": 3,
+  "InProgress": 2,
+  "NotStarted": 0,
+  "ReadyToStart": 1,
+  "WaitingForServer": 4
+ },
+ "MadronaGames.BattleNations.MissionType": {
+  "Daily": 2,
+  "None": 0,
+  "Story": 1,
+  "Weekly": 3
+ },
+ "MadronaGames.BattleNations.PrereqState": {
+  "Active": 1,
+  "FullySatisfied": 3,
+  "Inactive": 0,
+  "Satisfied": 2,
+  "WaitingForServer": 4
+ },
+ "MadronaGames.BattleNations.PurchaseGoldSize": {
+  "Chest": 4,
+  "Mountain": 6,
+  "None": 0,
+  "Pile": 2,
+  "Purse": 1,
+  "Sack": 3,
+  "Vault": 5
+ },
+ "MadronaGames.BattleNations.PvpSeasonType": {
+  "None": 0,
+  "Season1Ranked": 1,
+  "TestSeasonPv": 2
+ },
+ "MadronaGames.BattleNations.PvpZone": {
+  "None": 0,
+  "Occupation": 1,
+  "Occupy": 2,
+  "PvpRandom": 3,
+  "Withdraw": 4
+ },
+ "MadronaGames.BattleNations.RadialModCategory": {
+  "Fountain": 2,
+  "Garden": 6,
+  "Irrigation": 3,
+  "Light": 5,
+  "None": 0,
+  "Prestige": 4,
+  "Road": 1
+ },
+ "MadronaGames.BattleNations.RadialModTag": {
+  "Agricultural": 2048,
+  "All": 2,
+  "CoalMines": 32,
+  "Drink": 1024,
+  "Houses": 256,
+  "IronMines": 16,
+  "LoggingCamps": 8,
+  "None": 0,
+  "OilPumps": 64,
+  "Ranches": 4096,
+  "Resources": 128,
+  "Shops": 512,
+  "StoneQuarries": 4
+ },
+ "MadronaGames.BattleNations.ResourceIconContext": {
+  "PooledSp": 1,
+  "Standard": 0
+ },
+ "MadronaGames.BattleNations.ResourceOperation": {
+  "Add": 0,
+  "Subtract": 1
+ },
+ "MadronaGames.BattleNations.ResourceType": {
+  "Bars": 15,
+  "BlackNanopods": 26,
+  "BpPoints": 28,
+  "ChemVials": 18,
+  "Coal": 9,
+  "Concrete": 11,
+  "Gears": 14,
+  "Gold": 4,
+  "Iron": 8,
+  "Laurels": 20,
+  "Lumber": 12,
+  "MadronaPoints": 5,
+  "Merits": 25,
+  "Nanopods": 3,
+  "Necklaces": 21,
+  "None": 0,
+  "Oil": 10,
+  "Plasma": 23,
+  "Powder": 22,
+  "PvpEnergy": 27,
+  "Skulls": 16,
+  "Sp": 2,
+  "Stars": 24,
+  "Steel": 13,
+  "Stone": 6,
+  "Teeth": 17,
+  "Widgets": 19,
+  "Wood": 7,
+  "Xp": 1
+ },
+ "MadronaGames.BattleNations.RewardType": {
+  "Building": 3,
+  "Emote": 6,
+  "GameCredits": 2,
+  "None": 0,
+  "PlayerIcon": 1,
+  "Resource": 5,
+  "Unit": 4
+ },
+ "MadronaGames.BattleNations.RewardsRunnerId": {
+  "None": 0,
+  "PveBossStrike": 2,
+  "PveDefault": 1,
+  "PvpDefault": 4,
+  "PvpFriendly": 3
+ },
+ "MadronaGames.BattleNations.ScriptType": {
+  "Cutscene": 2,
+  "Dialog": 1,
+  "None": 0
+ },
+ "MadronaGames.BattleNations.SetupRunnerId": {
+  "BlindBuild": 2,
+  "None": 0,
+  "Predefined": 1
+ },
+ "MadronaGames.BattleNations.SetupValidationRunnerId": {
+  "DefaultPvLimit": 2,
+  "DefaultUnitLimit": 1,
+  "None": 0
+ },
+ "MadronaGames.BattleNations.StatusEffectType": {
+  "Dot": 1,
+  "None": 0,
+  "Stun": 2
+ },
+ "MadronaGames.BattleNations.StepState": {
+  "CompleteRulesActive": 4,
+  "CompleteRulesMissing": 3,
+  "CompleteRulesSatisfied": 5,
+  "EndEffectsDone": 6,
+  "NotStarted": 0,
+  "StartEffectsDone": 2,
+  "Started": 1
+ },
+ "MadronaGames.BattleNations.StructureMenuCategory": {
+  "Boosts": 4,
+  "Civil": 1,
+  "Deco": 7,
+  "Expansion": 8,
+  "Factories": 3,
+  "Goods": 2,
+  "Nano": 6,
+  "None": 0,
+  "Resources": 5
+ },
+ "MadronaGames.BattleNations.StructureType": {
+  "Barracks": 2,
+  "Defense": 9,
+  "Hospital": 1,
+  "InfectedBarracks": 3,
+  "Job": 7,
+  "None": 0,
+  "ResourceJob": 8,
+  "ResourceNode": 5,
+  "ResourceProducer": 6,
+  "Simple": 10,
+  "Tax": 4
+ },
+ "MadronaGames.BattleNations.TargetType": {
+  "None": 0,
+  "Target": 2,
+  "Weapon": 1
+ },
+ "MadronaGames.BattleNations.TerrainType": {
+  "CoastalWater": 3,
+  "DeepWater": 4,
+  "FlatLand": 1,
+  "None": 0,
+  "RoughLand": 2
+ },
+ "MadronaGames.BattleNations.TileBuildableArea": {
+  "BottomLeft": 64,
+  "BottomMiddle": 128,
+  "BottomRight": 256,
+  "MiddleLeft": 8,
+  "MiddleMiddle": 16,
+  "MiddleRight": 32,
+  "None": 0,
+  "TopLeft": 1,
+  "TopMiddle": 2,
+  "TopRight": 4
+ },
+ "MadronaGames.BattleNations.TimeUnit": {
+  "Minutes": 1,
+  "Seconds": 0
+ },
+ "MadronaGames.BattleNations.TransitionType": {
+  "LeaveBattle": 12,
+  "LoadFriendBase": 4,
+  "LoadMap": 2,
+  "ReloadLocation": 3,
+  "Restart": 1,
+  "ResumeBattle": 11,
+  "RetreatBeforeBattleStart": 14,
+  "ScriptedBattle": 9,
+  "SpectateBattle": 8,
+  "StartBattle": 10,
+  "StartBossStrikeBattle": 7,
+  "StartEncounterBattle": 6,
+  "StartGame": 0,
+  "StartRaidBattle": 5,
+  "SubmitSetup": 13
+ },
+ "MadronaGames.BattleNations.UIQueueContext": {
+  "Any": 3,
+  "Battle": 2,
+  "Land": 1
+ },
+ "MadronaGames.BattleNations.UIQueuePriority": {
+  "AchievementCompleted": 0,
+  "Cutscene": 6,
+  "LevelUpModal": 3,
+  "MissionCompleteModal": 4,
+  "MissionFinishScript": 5,
+  "MissionStartScript": 1,
+  "SetUsernameModal": 2
+ },
+ "MadronaGames.BattleNations.UnitArmorDefenseStyle": {
+  "Active": 2,
+  "None": 0,
+  "Passive": 1
+ },
+ "MadronaGames.BattleNations.UnitBlocking": {
+  "Full": 2,
+  "God": 3,
+  "None": 0,
+  "Partial": 1
+ },
+ "MadronaGames.BattleNations.UnitClass": {
+  "Aircraft": 4,
+  "Artillery": 10,
+  "Battleship": 11,
+  "Critter": 3,
+  "Destroyer": 8,
+  "Emplacement": 1,
+  "Fortress": 6,
+  "Gunboat": 12,
+  "HeavySoldier": 9,
+  "Invincible": 2,
+  "None": 0,
+  "Ship": 15,
+  "Soldier": 13,
+  "Sub": 5,
+  "Tank": 14,
+  "Vehicle": 7
+ },
+ "MadronaGames.BattleNations.UnitSide": {
+  "Hero": 4,
+  "Hostile": 2,
+  "Neutral": 3,
+  "None": 0,
+  "Player": 1,
+  "Test": 6,
+  "Villain": 5
+ },
+ "MadronaGames.BattleNations.UnitStatusEffect": {
+  "Acid": 11,
+  "Breach": 7,
+  "Cold": 9,
+  "Fire": 5,
+  "Firemod": 14,
+  "Flammable": 6,
+  "Freeze": 13,
+  "Frozen": 3,
+  "None": 0,
+  "Plague": 4,
+  "Poison": 2,
+  "Quake": 12,
+  "Shatter": 10,
+  "Shell": 8,
+  "Stun": 1
+ },
+ "MadronaGames.BattleNations.UnitTag": {
+  "Air": 39,
+  "Airc": 43,
+  "Aircraft": 52,
+  "Ancient": 14,
+  "Ani": 10,
+  "Armored": 60,
+  "Artillery": 3,
+  "Battleship": 17,
+  "Bigfoot": 4,
+  "Biological": 61,
+  "Bomber": 54,
+  "Civilian": 41,
+  "Critter": 38,
+  "Crossover": 48,
+  "Crossover2": 28,
+  "Defense": 18,
+  "Destroyer": 37,
+  "Drone": 53,
+  "Elite": 62,
+  "Fast": 32,
+  "Fighter": 36,
+  "FlyingCritter": 25,
+  "Ground": 24,
+  "Grouper": 22,
+  "Gunboat": 47,
+  "Helicopter": 23,
+  "Hospital": 49,
+  "Hunter": 12,
+  "I17Ancient": 30,
+  "Ignorable": 27,
+  "Immobile": 63,
+  "Inf": 35,
+  "Legend": 2,
+  "Lta": 9,
+  "Mauler": 69,
+  "MechArtillery": 7,
+  "Mechanical": 64,
+  "Metal": 26,
+  "MissileStrike": 45,
+  "NonCom": 57,
+  "None": 0,
+  "Personnel": 50,
+  "Raider": 65,
+  "Sea": 15,
+  "SeaDefense": 1,
+  "SeaStructure": 56,
+  "SeaWall": 59,
+  "Sealife": 21,
+  "Ship": 29,
+  "Slow": 66,
+  "Sniper": 46,
+  "Sol": 19,
+  "Soldier": 6,
+  "Spiderwasp": 34,
+  "Srb": 16,
+  "Stealth": 67,
+  "Structure": 55,
+  "Sub": 8,
+  "Submersible": 13,
+  "Tank": 20,
+  "Unicorn": 40,
+  "Unit": 51,
+  "UsesCover": 68,
+  "Veh": 44,
+  "Vehicle": 11,
+  "Vrb": 5,
+  "Wall": 58,
+  "Wimp": 31,
+  "Zombie": 33,
+  "ZombieCandidate": 42
+ },
+ "MadronaGames.BattleNations.WeaponType": {
+  "Melee": 4,
+  "None": 0,
+  "Primary": 1,
+  "Secondary": 2,
+  "Special": 3
+ },
+ "MadronaGames.BattleNations.ZSortLayer": {
+  "Crosshair": 2,
+  "Pathables": 4,
+  "Repositioning": 0,
+  "RepositioningFootprint": 1,
+  "Standard": 3
+ }
+}

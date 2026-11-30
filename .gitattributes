@@ -1,0 +1,12 @@
+# Text files use LF everywhere.
+* text=auto eol=lf
+
+# Snapshots must stay byte-identical to the game's files: never convert line endings.
+data/builds/*/configs/*.json -text
+
+*.png binary
+*.jpg binary
+*.webp binary
+*.bundle binary
+*.dll binary
+*.exe binary

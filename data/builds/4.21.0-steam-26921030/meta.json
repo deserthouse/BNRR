@@ -1,0 +1,24 @@
+{
+ "build_id": "4.21.0-steam-26921030",
+ "company": "Madrona Games",
+ "counts": {
+  "configs": 31,
+  "localization_keys": {
+   "en": 6308,
+   "zh-hans": 6307
+  }
+ },
+ "depot_manifest": "7674372511074281694",
+ "extracted_at_utc": "2026-11-30T06:42:46+00:00",
+ "extractor_version": 1,
+ "game_version": "4.21.0",
+ "product_name": "Battle Nations",
+ "source_sha256": {
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/configs_assets_all_62511d8383389ca43ef3410ea5c1ebc0.bundle": "d1832fae3ea0c9b86015ac70f434ad328e4a99ce363398e2921f66927398552c",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/localization-assets-shared_assets_all.bundle": "3b41167899fbced3857598444991fe6af1a25f79b1ffea87923c126ed5a100ea",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/localization-string-tables-chinese(simplified)(zh-hans)_assets_all.bundle": "a6db0efcb883ece86d904242045bc3093aa200dcf5267a1404c66ce01464583a",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/localization-string-tables-english(en)_assets_all.bundle": "364d16d081499d1f49f0f36a9258818661c64936afd503f2a03a75e34c44eb6e",
+  "BattleNations_Data/il2cpp_data/Metadata/global-metadata.dat": "3b2000f928f14cf4bcda7335702f8301d4a23c0696ab12e049e0d619495dfde7"
+ },
+ "steam_build_id": "26921030"
+}

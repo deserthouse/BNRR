@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Generated site output (rebuild with: python -m bnrr build)
+dist/
+
+# Local, machine-specific configuration
+bnrr.toml
+.env
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
