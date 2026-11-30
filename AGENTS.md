@@ -14,7 +14,7 @@ BNRR 是由本机游戏客户端文件自动生成的 Battle Nations（Madrona G
 4. **快照保真。** `data/builds/*/configs/*.json` 与游戏文件逐字节一致，`.gitattributes` 已关闭这些文件的换行转换。建模层是快照的纯函数，提取器只做搬运。
 5. **对游戏目录只读。** 任何命令都不得写入 Steam 安装目录。
 6. **只清理自己生成的文件。** 站点输出目录靠 `.build-manifest.json` 识别归属：没有清单的非空目录拒绝写入；完整构建后只删上次清单里列出而本次不再生成的文件；上次构建崩溃时才清扫全部残留。
-7. **不擅自发布。** 推送、建 Release、开 GitHub Pages、对外公开，都需要项目所有者先验收并明确要求。游戏数据与图标美术的权利归 Madrona Games；代码 MIT。
+7. **不擅自发布。** 推送、打标签、建 Release、对外公开，都需要项目所有者明确要求；日常提交不自动推送。2026-11-30 项目所有者要求后已公开：仓库 `deserthouse/BNRR`，站点 `https://deserthouse.github.io/BNRR/`，推送到 `main` 即由 Pages 工作流重新发布——所以推送就等于发布站点。游戏数据与图标美术的权利归 Madrona Games；代码 MIT。
 
 ## 命令
 
@@ -38,8 +38,10 @@ python -m pytest                  # 约 3 分钟：会完整构建一次站点�
 - **快照里发现游戏数据的悬空引用**（键存在但文本表没有对应条目，或配置/代码指向游戏未附带的图标）属于数据事实：页面兜底显示，`check` 以警告报告，不算项目缺陷。
 - **图标导出范围**：只导出 `ICON_CONFIGS` 里 `ICON_KEYS` 引用到的精灵名，外加小型图标包（`ICON_PACKS`）的全部精灵；大型包（`LARGE_ICON_PACKS`）按名取用，不全量导出（全量曾是 1543 张、5 分钟）。精灵居中放在 96×96 画布存 WebP（质量 85、method 4）。快照 `icons/` 里新一次提取不再产生的 `*.webp` 会被清掉。视图层向宏 `mac.icon` 传的是**裸精灵名**，只有 `Model.icon()` 和搜索索引条目用站点路径——传错不会报错，只会静默丢图标，`test_every_chip_renders_the_icon_of_its_entity` 钉这一点。
 - **视觉改动**：模板或样式有变化时，必须本地构建后用浏览器截图复核桌面与窄屏两种宽度。内置浏览器的整页截图和裁剪截图会拼接错乱，只能用普通视口截图；精确文本以 DOM 为准，截图只用来判断版式。页面图标是懒加载，内置浏览器离屏时渲染帧被节流、懒加载不会触发，截图前要把视口附近的 `img.loading` 改成 `eager` 并等 `complete`，否则会误判成图标缺失。窄屏复核要查页面级横向溢出（`document.documentElement.scrollWidth`），长键名和不换行的芯片会把网格撑开。
-- **提交**：阶段性功能通过自测后做原子提交，语义化提交信息；不夹带无关改动，不自动推送。
-- **Git Bash 下验证子路径**：`--url-prefix /bnrr` 会被 shell 转换成 `C:/Program Files/Git/bnrr`。本地验证时用 `MSYS_NO_PATHCONV=1`，此时 `--out` 必须写显式 Windows 路径，否则输出会落到 `C:\c\…`。GitHub Actions 上没有这个问题。
+- **提交**：阶段性功能通过自测后做原子提交，语义化提交信息（`type(scope): …`，与项目所有者的其他仓库一致）；不夹带无关改动，不自动推送。
+- **CI 与站点发布都在 Linux 运行器上跑**（`.github/workflows/ci.yml`、`pages.yml`）：模块顶层不得导入 Windows 专有模块（首次发布时 `import winreg` 让两个工作流一启动就失败，本机是 Windows 所以从未暴露）；本机复现的办法是 `sys.modules['winreg'] = None` 后再跑 `check` / `build` / `pytest`。文件名大小写错误在本机（不区分大小写）会被掩盖，由 Linux 上的 CI 链接爬取兜底。站点基路径取自仓库名（`--url-prefix /BNRR`），仓库改名即自动跟随。
+- **发布后核验不以“工作流没报错”为准**：下载本次运行的 `github-pages` 产物与本机构建逐文件比哈希；线上抽样请求与产物比字节；再用浏览器打开线上地址看渲染和搜索。
+- **Git Bash 下验证子路径**：`--url-prefix /BNRR` 会被 shell 转换成 `C:/Program Files/Git/BNRR`。本地验证时用 `MSYS_NO_PATHCONV=1`，此时 `--out` 必须写显式 Windows 路径，否则输出会落到 `C:\c\…`。GitHub Actions 上没有这个问题。
 
 ## 文件拓扑
 
