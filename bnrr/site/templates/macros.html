@@ -49,18 +49,26 @@
 {% endif %}
 {%- endmacro %}
 
-{#- A tile area: the picture the game shows when a target is picked. Each tile carries its number
-    (damage percent, or the weight of a random drop) and its hit order; the origin tile is marked.
-    Rows run from the enemy's side (top) to the attacker's side (bottom). -#}
-{% macro area(g) -%}
-{% if g %}
-<table class="grid area {{ g.origin }}">
-  {% for row in g.rows %}{% set y = g.y_bottom + loop.index0 %}<tr>
-    {%- for cell in row %}{% set x = g.x0 + loop.index0 %}
-    <td class="{% if cell %}hit{% if cell.pct is not none and cell.pct < 100 %} part{% endif %}{% if cell.weight is not none %} random{% endif %}{% endif %}{% if x == 0 and y == 0 %} origin{% endif %}">{%- if cell %}<b>{{ cell.weight if cell.weight is not none else cell.pct }}</b>{% if cell.order %} <small>{{ cell.order }}</small>{% endif %}{%- elif x == 0 and y == 0 %}<b>{{ '▲' if g.origin == 'attacker' else '◎' }}</b>{% endif -%}</td>
-    {%- endfor %}
-  </tr>{% endfor %}
-</table>
+{#- A tile picture the way the game shows an attack when a target is picked. With a frame, the enemy half of
+    the battlefield is the picture (row names at the right, the attacker marked under it): the chosen tile is
+    red, the other tiles the attack reaches are amber, tiles outside the half are dashed. A tile carries a
+    number only when it says something (damage percent, or the weight of a random drop). Without a frame
+    (splash, back-facing attacks) it is just the shape. Rows run from the enemy's back (top) to the
+    attacker's side (bottom). -#}
+{% macro board(b) -%}
+{% if b %}
+<div class="board{% if not b.framed %} shape{% endif %}{% if b.fixed %} fixed{% endif %}">
+  <table class="board-grid">
+    {% for row in b.rows %}<tr>
+      {%- for cell in row.cells %}{% if cell %}<td class="tile-cell {{ cell.kind }}">{% if cell.value is not none %}<b>{{ cell.value }}</b>{% endif %}</td>{% else %}<td class="tile-cell empty"></td>{% endif %}{% endfor %}
+      <td class="row-name">{% if row.label %}{{ l('row_' ~ row.label) }}{% endif %}</td>
+    </tr>{% endfor %}
+    {% if b.fixed %}<tr class="attacker-row">
+      {% for x in range(b.x0, b.x1 + 1) %}<td class="attacker-cell">{% if x == 0 %}<span>▲ {{ l('board_attacker') }}</span>{% endif %}</td>{% endfor %}
+      <td></td>
+    </tr>{% endif %}
+  </table>
+</div>
 {% endif %}
 {%- endmacro %}
 

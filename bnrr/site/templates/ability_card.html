@@ -19,31 +19,37 @@
     {% for t in v.tiles %}<div class="tile"><dt>{{ t.label }}</dt><dd>{{ t.value }}{% if t.get('note') %}<small>{{ t.note }}</small>{% endif %}</dd></div>{% endfor %}
   </dl>
 
-  {% if v.range and not v.range.all %}
+  {#- Pictures: the range table (which enemy rows it reaches) and the tile picture (the attack area, the splash).
+      With many cards on one page the tile picture starts folded; the range table never does. -#}
+  {% set has_picture = v.board or v.splash %}
+  {% set folded = has_picture and (collapse_pictures is defined and collapse_pictures) %}
+  {% set has_matrix = v.range and not v.range.all %}
+  {% if has_matrix %}
   <div class="card-grid">
     <div class="card-part">
       <h5>{{ l('range_title') }}</h5>
       {{ mac.range_matrix(v.range) }}
     </div>
-    {% if v.grid or v.splash and not (collapse_pictures is defined and collapse_pictures) %}
+    {% if has_picture and not folded %}
     <div class="card-part">
       <h5>{{ l('area_title') }}</h5>
       {% include "ability_area.html" %}
     </div>
     {% endif %}
   </div>
-  {% elif v.grid or v.splash %}
-    {% if collapse_pictures is defined and collapse_pictures %}
+  {% elif v.range %}
+  <p class="note">{{ l('range_any') }}</p>
+  {% endif %}
+  {% if has_picture %}
+    {% if folded %}
     <details class="note pictures">
-      <summary>{{ l('area_title') }}{% if v.tags %} · {% for key, label in v.tags %}{% if key in ('splash', 'multi', 'random', 'fixed') %}{{ label }}{% if not loop.last %} · {% endif %}{% endif %}{% endfor %}{% endif %}</summary>
+      <summary>{{ l('area_title') }}{% if v.tags %} · {% for key, label in v.tags %}{{ label }}{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</summary>
       {% include "ability_area.html" %}
     </details>
-    {% else %}
-    <div class="card-grid">
-      <div class="card-part">
-        <h5>{{ l('area_title') }}</h5>
-        {% include "ability_area.html" %}
-      </div>
+    {% elif not has_matrix %}
+    <div class="card-part standalone">
+      <h5>{{ l('area_title') }}</h5>
+      {% include "ability_area.html" %}
     </div>
     {% endif %}
   {% endif %}
@@ -73,4 +79,23 @@
     {% if v.range %}<p>{{ l('range_note')|replace('{rows}', v.range.rows) }}</p>{% endif %}
     <p>{{ l('lof_note') }}</p>
   </details>
+  {% if v.tiles_raw or v.area_fields %}
+  <details class="note">
+    <summary>{{ l('abil_raw_summary') }}</summary>
+    {% if v.tiles_raw %}
+    <p>{{ l('abil_tiles_title') }}</p>
+    <div class="table-wrap">
+    <table class="data raw">
+      <thead><tr><th scope="col">pos</th><th scope="col">damage_percent</th><th scope="col">weight</th><th scope="col">order</th></tr></thead>
+      <tbody>
+      {% for pos, pct, weight, order in v.tiles_raw %}
+        <tr><th scope="row">{{ pos }}</th><td>{{ pct }}</td><td>{{ weight }}</td><td>{{ order }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% endif %}
+    {% for key, value in v.area_fields %}<p><code>{{ key }}</code> = {{ 'true' if value is true else 'false' if value is false else value }}</p>{% endfor %}
+  </details>
+  {% endif %}
 </div>

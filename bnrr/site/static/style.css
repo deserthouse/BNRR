@@ -21,6 +21,10 @@
   --code-bg: #eceff3;
   --target-bg: #fff3d6;
   --toc-bg: #ffffff;
+  --hit-bg: #ffd166;
+  --hit-fg: #4a3200;
+  --mark-bg: #b71c2e;
+  --mark-fg: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -41,6 +45,10 @@
     --code-bg: #232a32;
     --target-bg: #2d2610;
     --toc-bg: #1a1f25;
+    --hit-bg: #6e4e00;
+    --hit-fg: #ffe9b0;
+    --mark-bg: #ff8a80;
+    --mark-fg: #33080a;
   }
 }
 :root[data-theme="dark"] {
@@ -61,6 +69,10 @@
   --code-bg: #232a32;
   --target-bg: #2d2610;
   --toc-bg: #1a1f25;
+  --hit-bg: #6e4e00;
+  --hit-fg: #ffe9b0;
+  --mark-bg: #ff8a80;
+  --mark-fg: #33080a;
 }
 
 * { box-sizing: border-box; }
@@ -237,18 +249,34 @@ details.note p { margin: 0.4rem 0 0; }
 details.pictures { margin: 0.3rem 0 0.6rem; }
 details.pictures summary { font-weight: 600; }
 
-/* tile areas: the picture the game shows when a target is picked.
-   Hit tiles carry damage_percent (full or partial), random drops their weight, the origin tile is ringed. */
+/* the range table: shared cell shape with the tile picture below */
 table.grid { border-collapse: separate; border-spacing: 2px; margin: 0.5rem 0; font-size: 0.9rem; }
 table.grid td { width: 3.6rem; height: 2.6rem; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); text-align: center; vertical-align: middle; color: var(--muted); white-space: nowrap; padding: 0 0.15rem; }
-table.grid td.hit { background: var(--accent); color: var(--accent-fg); font-weight: 700; }
-table.grid td.part { background: var(--chip-bg); background: color-mix(in srgb, var(--accent) 45%, var(--bg)); }
-table.grid td.random { background: var(--weak-bg); color: var(--weak-fg); }
-table.grid td.origin { outline: 2px solid var(--fg); outline-offset: -2px; }
-table.grid td.origin:not(.hit) { color: var(--fg); font-size: 1.15rem; }
 table.grid td b { font-variant-numeric: tabular-nums; }
-table.grid td small { display: block; font-size: 0.8125rem; font-weight: 500; opacity: 0.85; line-height: 1.1; }
 table.grid th { font-size: 0.8125rem; font-weight: 500; color: var(--muted); text-align: center; padding: 0.15rem 0.35rem; }
+/* the tile picture: the enemy half of the battlefield as the game shows it when a target is picked.
+   The chosen tile is red, the other tiles the attack reaches amber, tiles outside the half dashed,
+   empty cells of the half plain; a tile carries a number only when it says something. */
+.board { display: inline-block; max-width: 100%; margin: 0.5rem 0 0.3rem; overflow-x: auto; vertical-align: top; }
+table.board-grid { border-collapse: separate; border-spacing: 3px; font-size: 0.9rem; }
+.board td.tile-cell { width: 2.5rem; height: 2.5rem; padding: 0; border-radius: 6px; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.board td.tile-cell b { font-weight: 700; }
+.board td.plain { background: var(--chip-bg); box-shadow: inset 0 0 0 1px var(--line); }
+.board td.hit { background: var(--hit-bg); color: var(--hit-fg); }
+.board td.target { background: var(--mark-bg); color: var(--mark-fg); }
+.board td.off { border: 1px dashed var(--muted); background: var(--panel); color: var(--muted); }
+.board td.empty { background: transparent; }
+.board td.row-name { width: auto; height: auto; padding: 0 0 0 0.35rem; text-align: left; vertical-align: middle; font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
+.board tr.attacker-row td.attacker-cell { position: relative; height: 1.5rem; padding: 0; }
+.board tr.attacker-row td.attacker-cell span { position: absolute; left: 50%; bottom: 0.1rem; transform: translateX(-50%); white-space: nowrap; color: var(--accent); font-weight: 600; font-size: 0.8125rem; }
+.board-note { margin: 0.3rem 0 0.5rem; max-width: 42em; }
+.board-subtitle { margin: 0.7rem 0 0; font-weight: 600; }
+.card-part.standalone { margin: 0.3rem 0 0.6rem; }
+.card-part.standalone h5 { margin: 0 0 0.2rem; font-size: 0.9rem; color: var(--muted); font-weight: 600; }
+@media (max-width: 600px) {
+  .board td.tile-cell { width: 2rem; height: 2rem; }
+  table.board-grid { border-spacing: 2px; }
+}
 /* range by rows: green reaches, red is inside the minimum range, grey is out of range */
 table.matrix td.ok { background: var(--resist-bg); color: var(--resist-fg); font-weight: 700; }
 table.matrix td.near { background: var(--weak-bg); color: var(--weak-fg); }

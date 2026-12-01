@@ -1,12 +1,11 @@
-{#- The tile pictures of one ability (its targetable tiles and its splash); included by ability_card.html
+{#- The tile pictures of one ability (its attack area and its splash); included by ability_card.html
     with `v` set. -#}
-{% if v.grid %}
-{{ mac.area(v.grid) }}
-<p class="note">{{ l('area_fixed_note') if v.area_fixed else l('area_target_note') }}{% if v.grid.random %} {{ l('area_random_note') }}{% endif %}</p>
+{% if v.board %}
+{{ mac.board(v.board) }}
+<p class="note board-note">{% if v.board.framed %}{{ l('board_note_fixed' if v.board.fixed else 'board_note_target', on=v.board.on_board, total=v.board.total) }}{% else %}{{ l('board_note_shape') }}{% endif %}{% if v.board.numbers %} {{ l('board_numbers_' ~ v.board.numbers) }}{% endif %}</p>
 {% endif %}
 {% if v.splash %}
-{% if v.grid %}<p class="note">{{ l('area_splash_title') }}</p>{% endif %}
-{{ mac.area(v.splash) }}
+{% if v.board %}<p class="note board-subtitle">{{ l('area_splash_title') }}</p>{% endif %}
+{{ mac.board(v.splash) }}
 <p class="note">{{ l('area_splash_note') }}</p>
 {% endif %}
-{% if v.area_delay %}<p class="note">aoe_order_delay {{ v.area_delay }}</p>{% endif %}

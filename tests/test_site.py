@@ -349,7 +349,8 @@ def _contrast(a: str, b: str) -> float:
 
 TEXT_PAIRS = [("fg", "bg"), ("fg", "panel"), ("muted", "bg"), ("muted", "panel"), ("muted", "chip-bg"),
               ("accent", "bg"), ("accent", "panel"), ("accent", "chip-bg"), ("resist-fg", "resist-bg"),
-              ("weak-fg", "weak-bg"), ("chip-fg", "chip-bg"), ("accent-fg", "accent")]
+              ("weak-fg", "weak-bg"), ("chip-fg", "chip-bg"), ("accent-fg", "accent"),
+              ("hit-fg", "hit-bg"), ("mark-fg", "mark-bg")]  # tile picture: amber tiles, red chosen tile
 
 
 def test_every_text_and_background_pair_meets_wcag_aa_and_nothing_is_tiny():

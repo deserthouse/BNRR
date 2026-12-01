@@ -521,24 +521,33 @@ UI.update({
         "en": "Line of fire is a 0-3 code in the configs with no name table attached. The names above are the game's own strings (Contact, Direct, Precise, Indirect); pairing them with the codes is this site's inference from the abilities under each code: 0 is mostly melee, 1 guns, 2 aimed shots, 3 shells, throws and torpedoes -- and nearly all abilities with a minimum range above 1 sit under 3.",
     },
     "area_title": {"zh-hans": "攻击范围", "en": "Area"},
-    "area_fixed_title": {"zh-hans": "固定区域 · 以攻击者为原点", "en": "Fixed area · from the attacker"},
-    "area_target_title": {"zh-hans": "可选目标的格子 · 以目标格为原点", "en": "Targetable tiles · from the target tile"},
-    "area_splash_title": {"zh-hans": "溅射形状 · 以命中的格子为原点", "en": "Splash shape · from the tile hit"},
-    "area_fixed_note": {
-        "zh-hans": "▲ 是攻击者所在的格子。这是攻击者面前的一块固定区域，落点不能调整。格内数字是 damage_percent，右下小字是命中顺序（order）。",
-        "en": "▲ is the attacker's own tile. This is a fixed area in front of the unit; its aim cannot move. The number in a tile is damage_percent, the small one its hit order.",
+    "area_splash_title": {"zh-hans": "溅射到的相邻格子", "en": "Splash around the tile hit"},
+    "board_attacker": {"zh-hans": "攻击者", "en": "attacker"},
+    "board_note_target": {
+        "zh-hans": "红色是选中的格子，黄色是同一次攻击会打到的其他格子，虚线格子落在敌方半场之外。图按选中的格子位于敌方中排正中绘制；共 {total} 格，{on} 格在半场内。",
+        "en": "Red is the chosen tile, amber the other tiles the same attack reaches, dashed tiles fall outside the enemy half. Drawn with the chosen tile on the centre column of the enemy's middle row: {on} of {total} tiles are inside the half.",
     },
-    "area_target_note": {
-        "zh-hans": "◎ 是选中的目标格，图的下方朝向攻击者。格内数字是 damage_percent，右下小字是命中顺序（order）。",
-        "en": "◎ is the chosen target tile; the bottom of the picture faces the attacker. The number in a tile is damage_percent, the small one its hit order.",
+    "board_note_fixed": {
+        "zh-hans": "固定区域，落点不能调整：以攻击者（▲）为原点，图按攻击者站在己方前排绘制。黄色是攻击覆盖的格子，虚线格子落在敌方半场之外；共 {total} 格，{on} 格在半场内。",
+        "en": "A fixed area whose aim cannot move, laid out from the attacker (▲) and drawn with the attacker in its own front row. Amber is what the attack covers, dashed tiles fall outside the enemy half: {on} of {total} tiles are inside the half.",
     },
-    "area_random_note": {
-        "zh-hans": "随机落点：格内数字是权重（weight），配置没有给出概率。",
-        "en": "Random drop: the number in a tile is its weight; the configs give no probability.",
+    "board_note_shape": {
+        "zh-hans": "红色是选中的格子，黄色是同一次攻击会打到的其他格子。",
+        "en": "Red is the chosen tile, amber the other tiles the same attack reaches.",
+    },
+    "board_numbers_pct": {"zh-hans": "格内数字是伤害百分比。", "en": "The number in a tile is its share of the damage."},
+    "board_numbers_weight": {
+        "zh-hans": "格内数字是随机落点的权重（配置原值，不是百分比）。",
+        "en": "The number in a tile is the raw config weight of a random drop, not a percentage.",
     },
     "area_splash_note": {
-        "zh-hans": "◎ 是被命中的格子，周围格子的数字是 damage_percent。",
-        "en": "◎ is the tile that was hit; the numbers around it are damage_percent.",
+        "zh-hans": "红色是被命中的格子，黄色是被溅射到的相邻格子；数字是伤害百分比。",
+        "en": "Red is the tile that was hit, amber the neighbouring tiles the splash reaches; the number is the share of the damage.",
+    },
+    "abil_raw_summary": {"zh-hans": "每格的原始数据", "en": "Raw data per tile"},
+    "abil_tiles_title": {
+        "zh-hans": "配置里每个格子的原始字段，图上只标出了其中一部分：",
+        "en": "The raw config fields of every tile; the picture marks only some of them:",
     },
 })
 
