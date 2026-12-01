@@ -29,7 +29,7 @@ Everything here is unpacked from the latest version of the game files: **4.21.1*
 - **Simplified Chinese and English**, with names taken from the game's own text.
 - **Site search and list filters** run in the browser; the search index is downloaded on first use.
 - **Versions of a unit that share a name sit together**: 494 names, 932 versions (the trainable one and enemy versions tiered by encounter level) compared side by side.
-- **Abilities stay with their units**: an ability is not a page of its own but an attack card — range as a table by row, area as a tile picture, hits, cooldown and line of fire at a glance.
+- **Abilities stay with their units**: an ability is not a page of its own but an attack card — range as a table by row, area drawn on the enemy half of the battlefield (chosen tile red, tiles reached amber), hits, cooldown and line of fire at a glance.
 - **Light and dark themes** follow the system and can be chosen by hand.
 - **Version diff**: after a game update, extract again and every change between the two versions is listed (units, abilities, status effects, classes, settings, player levels, spawn tables, encounters, and the config tables shown as they are: buildings, jobs, missions, boss strikes and others).
 - The generated site is static: no cookies, no analytics, no third-party requests.
@@ -37,7 +37,7 @@ Everything here is unpacked from the latest version of the game files: **4.21.1*
 | Section | What it covers |
 |---|---|
 | Units | Stats and kill rewards by rank, damage modifiers, SP and costs to rank up, weapons and abilities, status immunities, training and healing costs, the building that trains it, which encounters feature it; versions that share a name are compared |
-| Abilities | Shown on the unit page, one attack card per ability: a table of which enemy rows the attack reaches from the attacker's front / middle / back row, hits per use, line of fire, cooldown, prep time, tile pictures of its area (damage percent, hit order, splash shape), applied status effects and their chances, unlock requirements; plus one table of all abilities filterable by damage type and area |
+| Abilities | Shown on the unit page, one attack card per ability: a table of which enemy rows the attack reaches from the attacker's front / middle / back row, hits per use, line of fire, attack, crit chance, armor piercing, cooldown, prep time, a picture of its area on the enemy half of the battlefield (the chosen tile, the other tiles it reaches, its splash), applied status effects and their chances, unlock requirements; plus one table of all abilities filterable by damage type and area |
 | Status effects | Duration, control effects, damage taken while active, abilities that apply it, units immune to it |
 | Damage types | Every type and the damage modifier table by unit class |
 | Encounters | Enemy composition (wave by wave for multi-wave fights), level, placement, fixed rewards, spawn tables that contain it, missions that need it |
