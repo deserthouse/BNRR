@@ -8,7 +8,7 @@
 
   var isZh = (document.documentElement.lang || '').toLowerCase().indexOf('zh') === 0;
   var T = isZh ? {
-    rankShort: 'R{n}', waveUnlabelled: '未标注波次', move: '点击己方的一个格子放置单位', aim: '点击一个能打到的格子作为落点', idle: '拖动或点击单位换位置；拖动或点击落点换目标格。',
+    rankShort: 'R{n}', waveUnlabelled: '未标注波次', waveAll: '全部单位', move: '点击己方的一个格子放置单位', aim: '点击一个能打到的格子作为落点', idle: '拖动或点击单位换位置；拖动或点击落点换目标格。',
     idleEnemy: '这是敌方单位：它站在上方，面朝下方的己方。拖动或点击可换位置、换落点。',
     locked: '当前军阶未解锁', backFacing: '后向攻击没有行列位置，范围见技能卡。',
     pick: '先在左侧选一个单位，再点格子放置。', place: '已选中 {name}，点一个空格子放置（任意一方）。',
@@ -17,7 +17,7 @@
     noMatch: '没有匹配的结果', searchUnits: '搜索单位名称或编号…', searchEncounters: '搜索遭遇名称…', pickEncounter: '载入预设的敌方阵容（按波次）',
     share: '复制分享链接', loaded: '已载入 {name}', rank: '军阶', abilities: '技能', rowBack: '后排', rowMid: '中排', rowFront: '前排'
   } : {
-    rankShort: 'R{n}', waveUnlabelled: 'No wave number', move: 'Click a cell on the unit\'s side to place it', aim: 'Click a cell in reach as the landing cell', idle: 'Drag or click the unit to move it; drag or click the landing cell to aim.',
+    rankShort: 'R{n}', waveUnlabelled: 'No wave number', waveAll: 'All units', move: 'Click a cell on the unit\'s side to place it', aim: 'Click a cell in reach as the landing cell', idle: 'Drag or click the unit to move it; drag or click the landing cell to aim.',
     idleEnemy: 'An enemy unit: it stands on the top side, facing the player\'s side below. Drag or click to move it or the landing cell.',
     locked: 'Locked at this rank', backFacing: 'A back-facing attack has no row geometry; see the attack card.',
     pick: 'Pick a unit on the left, then click a cell.', place: '{name} picked: click an empty cell on either side to place it.',
@@ -530,7 +530,7 @@
   Sandbox.prototype.paintEncounter = function (e) {
     var waveSel = one('.sb-wave', this.root), list = this.waveList(e);
     waveSel.innerHTML = '';
-    list.forEach(function (w, i) { var o = el('option', null, (w ? T.wave + ' ' + w : T.waveUnlabelled) + ' (' + (i + 1) + '/' + list.length + ')'); o.value = String(w); waveSel.appendChild(o); });
+    list.forEach(function (w, i) { var o = el('option', null, (w ? T.wave + ' ' + w : (list.length === 1 ? T.waveAll : T.waveUnlabelled)) + ' (' + (i + 1) + '/' + list.length + ')'); o.value = String(w); waveSel.appendChild(o); });
     waveSel.value = String(this.wave); waveSel.disabled = list.length <= 1;
     one('.sb-loaded', this.root).textContent = fmt(T.loaded, {name: e.name}) + ' · ' + fmt(T.level, {n: e.level}) + (e.slots ? ' · ' + fmt(T.slots, {n: e.slots}) : '');
   };
