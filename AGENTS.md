@@ -34,8 +34,13 @@ python -m pytest                  # 约 4 分半：会完整构建一次站点�
 
 ## 流程要点
 
-- **游戏更新后**：`python -m bnrr update`（= `extract` → `check` → `build` → `pytest`）。测试里钉住了实体数量和若干已知数值（`tests/test_model.py`、`tests/test_site.py`），快照更新导致断言失败时，先核对新数值是否合理，再连同快照一起更新断言，不许为了通过而放宽断言。
-- **元数据布局**：`bnrr/metadata.py` 只在 IL2CPP 元数据版本 108 上验证过（Unity 6000.6.8f1，Steam 构建 26921030）。版本号变化会直接报错；需要重新推导布局，并用合成样本和真实文件两组测试重新钉住。
+- **游戏更新后**：`python -m bnrr update`（= `extract` → `check` → `build` → `pytest`）。测试里钉住了实体数量和若干已知数值（`tests/test_model.py`、`tests/test_site.py`），快照更新导致断言失败时，先核对新数值是否合理，再连同快照一起更新断言，不许为了通过而放宽断言。第一次真实演练（2026-12-01，4.21.0 → 4.21.1）留下的要点：
+  - 先确认本机 Steam 已下完新版（`steamapps/appmanifest_251670.acf` 的 `buildid` 与 `StateFlags 4`），`check` 会再核对本机游戏与快照一致。
+  - **差异模块只覆盖它列出的表**：`bnrr/diff.py` 的 `RAW_TABLES` / `BATTLE_CONFIG_SECTIONS` 必须跟着站点新增的展示同步加——这次 `battle_config.zones` 不在比较范围内，战区槽位 7 → 10 差点没列出来。每次更新都用脚本对两份快照的全部配置文件、文本、图标逐个比哈希，和 `diff` 的结果交叉核对。
+  - 配置包的文件名带内容哈希，每次数据更新都会变：测试里按模式匹配，不写死文件名。
+  - 官方更新说明可能晚于构建推送（Steam 新闻接口当时还没有 4.21.1 的帖子）；README 的推送日期以项目所有者的说法和本机更新时间为据，并在汇报里说明依据。
+  - 提交拆成三个：`fix`（差异覆盖，先于快照，独立可测）、`data`（快照 + 钉住旧值的断言 + README 版本行）、`chore(release)`。
+- **元数据布局**：`bnrr/metadata.py` 只在 IL2CPP 元数据版本 108 上验证过（Unity 6000.6.8f1，Steam 构建 26921030 与 27031189）。版本号变化会直接报错；需要重新推导布局，并用合成样本和真实文件两组测试重新钉住。
 - **快照里发现游戏数据的悬空引用**（键存在但文本表没有对应条目，或配置/代码指向游戏未附带的图标）属于数据事实：页面兜底显示，`check` 以警告报告，不算项目缺陷。
 - **图标导出范围**：只导出 `ICON_CONFIGS`（单位、技能、状态族、遭遇、battle_config、boss_strike_config、compositions、job_info）里 `ICON_KEYS`（icon、ui_icon、effect_icon、reward_image、mission_icon、status_effect_icon）引用到的精灵名，外加小型图标包（`ICON_PACKS`）的全部精灵；大型包（`LARGE_ICON_PACKS`，含界面包 `ui_assets`）按名取用，不全量导出（全量曾是 1543 张、5 分钟）。精灵居中放在 96×96 画布存 WebP（质量 85、method 4）。快照 `icons/` 里新一次提取不再产生的 `*.webp` 会被清掉。视图层向宏 `mac.icon` 传的是**裸精灵名**，只有 `Model.icon()` 和搜索索引条目用站点路径——传错不会报错，只会静默丢图标，`test_every_chip_renders_the_icon_of_its_entity` 钉这一点。`GameFiles._bundle()` 的片段是子串匹配，以 `/` 开头表示锚定文件名开头（`/ui_assets_all_`，否则会同时匹配到 `vectorui_assets`）。
 - **建筑数据的三种“列表”别混**：`job_list_config.jobs` 是 `job_info` 里的生产任务编号，`project_list_config.jobs` 是该建筑训练的**单位**编号（同一数字在两张表里都可能存在，只看字段名判断）；建造菜单（`structure_menu`）里列出的才是可建造建筑，`compositions` 里其余 500 多个是升级形态、战利品等内部组合。

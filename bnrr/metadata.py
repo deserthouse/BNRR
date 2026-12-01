@@ -4,7 +4,7 @@ Only what the database needs is decoded: enum definitions (member name -> value)
 from the header instead of hard-coded offsets, and every structural assumption is asserted so that a
 future metadata layout change fails loudly instead of returning silently wrong values.
 
-Verified against Steam build 26921030 (game 4.21.0, Unity 6000.6.8f1).
+Verified against Steam builds 26921030 (game 4.21.0) and 27031189 (game 4.21.1), both Unity 6000.6.8f1.
 """
 from __future__ import annotations
 
