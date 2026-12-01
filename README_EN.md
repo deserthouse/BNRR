@@ -36,17 +36,14 @@ Everything here is unpacked from the latest version of the game files: **4.21.1*
 
 | Section | What it covers |
 |---|---|
-| Units | Stats and kill rewards by rank, damage modifiers, SP and costs to rank up, weapons and abilities, status immunities, training and healing costs, the building that trains it, which encounters feature it; versions that share a name are compared |
-| Abilities | Shown on the unit page, one attack card per ability: a table of which enemy rows the attack reaches from the attacker's front / middle / back row, hits per use, line of fire, attack, crit chance, armor piercing, cooldown, prep time, a picture of the whole battlefield with the unit in its front row (the enemy cells it reaches, the cells a hit damages with their share of the damage), applied status effects and their chances, unlock requirements; plus one table of all abilities filterable by damage type and area |
-| Status effects | Duration, control effects, damage taken while active, abilities that apply it, units immune to it |
-| Damage types | Every type and the damage modifier table by unit class |
-| Encounters | Enemy composition (wave by wave for multi-wave fights), level, placement, fixed rewards, spawn tables that contain it, missions that need it |
-| Spawn tables | Player level range, respawn interval, concurrent limit, encounter composition |
-| Missions / player levels / settings | Objectives and rewards; XP, population and encounter limits; raw battle and encounter parameters |
+| Units | Three pages: units, the abilities table, the promotions table. Units: stats and kill rewards by rank, damage modifiers, SP and costs to rank up, status immunities, training and healing costs, the building that trains it, which encounters feature it; versions that share a name are compared; one attack card per ability (numbers, a picture of the whole battlefield with the unit in its front row — the enemy cells it reaches, the cells a hit damages with their share of the damage — status effects and their chances, unlock requirements). The abilities table filters by damage type and area; the promotions table lists every rank-up's SP, cost, time, rewards and requirements, comparable across units |
 | Buildings | 225 buildings with descriptions, cost, footprint, upgrade table, taxes, production jobs and the units trained there |
-| Boss Strike | Every tier's point requirements, rewards and progress cost for each configured event |
-| Promotions | SP, cost, time, rewards and requirements of every rank-up, comparable across units |
+| Encounters | Three pages: encounters, spawn tables, Boss Strike. Enemy composition (wave by wave for multi-wave fights), level, placement, fixed rewards, missions that need it; spawn tables' player level range, respawn interval and concurrent limit; every Boss Strike event's tiers with their point requirements, rewards and progress cost |
+| Missions & levels | Mission objectives and rewards; player levels' XP, population and encounter limits and unlocks |
+| Combat data | Status effects (duration, control effects, damage taken while active, abilities that apply them, units immune to them), damage types and the modifier table by unit class, zones and battle settings |
 | Version diff | Every difference between two game versions (needs two snapshots) |
+
+The top navigation holds only these groups; when a group has several pages, a row of tabs under the navigation switches between them.
 
 ## 🚀 Build locally
 
