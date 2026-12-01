@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import copy
 
-from bnrr.diff import diff_models, diff_snapshots, flatten
+from bnrr.diff import RAW_TABLES, diff_models, diff_snapshots, flatten
 from bnrr.model import Model, load_snapshot
 
 
@@ -57,6 +57,33 @@ def test_weapon_and_unlock_changes(model):
 def test_flatten_orders_and_indexes_lists_deterministically():
     assert flatten({"b": 1, "a": [10, {"c": 2}]}) == {"a[0]": 10, "a[1].c": 2, "b": 1}
     assert flatten(3) == {"": 3}
+
+
+def test_sections_and_tables_shown_as_they_are_are_compared(model):
+    """The first real update (4.21.0 → 4.21.1) moved the attacker's unit slots in zone 2 from 7 to 10 and the
+    diff did not see it. The zone, layout and tag tables of battle_config and the building, job, mission,
+    boss strike, build menu and status family tables are compared as raw JSON, by section or file name."""
+    older = copy.deepcopy(model)
+    raw = older.snapshot.configs
+    raw["battle_config"]["zones"]["2"]["unit_slots"]["attacker"]["basic"] -= 1
+    raw["battle_config"]["layouts"]["1"]["base_grids"]["attacker"][0][0] += 1
+    raw["battle_config"]["tag_hierarchy"]["6"].append(1)
+    raw["status_effect_families_config"]["1"]["color_hex"] = "000000"
+    raw["structure_menu"]["menus"][0]["category_icon"] = "x"
+    raw["compositions"]["1"].append({"_t": "test_config"})
+    raw["job_info"]["1"]["cost"]["gold"] = 1
+    raw["boss_strike_config"]["1"]["tier_info"][0]["required_completion_points"] = 1
+    raw["missions"]["1"][0]["description"] = "x"
+    got = changed(older, model)
+    assert {("setting", 0, "zones.2.unit_slots.attacker.basic"), ("setting", 0, "layouts.1.base_grids.attacker[0][0]"),
+            ("setting", 0, "tag_hierarchy.6[1]")} <= got
+    assert {("config", 0, "status_effect_families_config.1.color_hex"),
+            ("config", 0, "structure_menu.menus[0].category_icon"), ("config", 0, "compositions.1[1]._t"),
+            ("config", 0, "job_info.1.cost.gold"),
+            ("config", 0, "boss_strike_config.1.tier_info[0].required_completion_points"),
+            ("config", 0, "missions.1[0].description")} <= got
+    assert {c[2].split(".")[0] for c in got if c[0] == "config"} == set(RAW_TABLES)
+    assert not [c for c in got if c[0] in ("unit", "ability", "class")]  # the raw copies were changed, not the entities
 
 
 def test_diff_snapshots_cli_shape(snapshot_dir):

@@ -255,6 +255,7 @@ UI: Dict[str, Dict[str, str]] = {
     "kind_status_effect": {"zh-hans": "状态效果", "en": "Status effect"},
     "kind_class": {"zh-hans": "类别", "en": "Class"},
     "kind_setting": {"zh-hans": "全局参数", "en": "Setting"},
+    "kind_config": {"zh-hans": "其他配置表", "en": "Other config tables"},
     "kind_level": {"zh-hans": "玩家等级", "en": "Player level"},
     "kind_spawn_table": {"zh-hans": "刷新表", "en": "Spawn table"},
     "kind_building": {"zh-hans": "建筑", "en": "Building"},

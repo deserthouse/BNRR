@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from pathlib import Path
 from typing import Dict, List, Set, Tuple
 
 import pytest
 
-from bnrr.model import Model
+from bnrr.model import Model, load_snapshot
 from bnrr.site import DEFAULT_LANG, OTHER_LANG, OutputError, SiteBuilder, build_site
 
 HREF = re.compile(r'(?:href|src)="([^"]+)"')
@@ -264,6 +265,32 @@ def test_output_directory_that_is_not_ours_is_refused(tmp_path):
 def test_changelog_page_explains_the_single_snapshot(site):
     page = (site / "changelog" / "index.html").read_text(encoding="utf-8")
     assert "目前只有一个快照" in page
+
+
+def test_changelog_page_lists_changes_in_the_tables_it_shows_as_they_are(tmp_path, snapshot_dir, model):
+    """A change in a table the site shows without a normalized comparison of its own (here a job's cost) is
+    listed under the file's name, in both languages. Only the comparison page is rendered, not the whole site."""
+    older_dir = tmp_path / "0.0.1-steam-1"
+    shutil.copytree(snapshot_dir, older_dir)
+    jobs = json.loads((older_dir / "configs" / "job_info.json").read_text(encoding="utf-8"))
+    jobs["1"]["cost"]["gold"] = 1
+    (older_dir / "configs" / "job_info.json").write_text(json.dumps(jobs), encoding="utf-8")
+    meta = json.loads((older_dir / "meta.json").read_text(encoding="utf-8"))
+    meta["build_id"] = older_dir.name
+    (older_dir / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    out = tmp_path / "site"
+    builder = SiteBuilder(model, out, "", [Model(load_snapshot(older_dir)), model])
+    builder.writer.begin()
+    diffs = builder.changelog()
+    for lang in (DEFAULT_LANG, OTHER_LANG):
+        f = builder.formatters[lang]
+        builder.page(lang, "/changelog/", "changelog.html", f.l("nav_changelog"), "/changelog/", diffs=diffs,
+                     builds=[b.meta for b in builder.builds][::-1])
+    for lang, heading in ((DEFAULT_LANG, "其他配置表"), (OTHER_LANG, "Other config tables")):
+        page = (out if lang == DEFAULT_LANG else out / lang) / "changelog" / "index.html"
+        assert f"<h3>{heading} <span class=\"muted\">1</span></h3>" in page.read_text(encoding="utf-8"), lang
+        pattern = r"<code>job_info</code></th>\s*<td>job_info\.1\.cost\.gold</td>\s*<td>1</td>\s*<td>100</td>"
+        assert re.search(pattern, page.read_text(encoding="utf-8")), lang
 
 
 def test_unit_versions_are_grouped_but_every_id_keeps_its_page(site, model):

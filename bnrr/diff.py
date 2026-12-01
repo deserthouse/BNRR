@@ -1,8 +1,10 @@
-"""Compare two build snapshots and list every numeric difference.
+"""Compare two build snapshots and list every difference.
 
 Comparison works on the normalized model so that unrelated reordering inside the game's files never
 shows up as a change. Each change records the localization key of the entity so the site can name it
-in either language.
+in either language. What the site shows without a normalized comparison of its own (the zone, layout and
+tag tables of ``battle_config``, and the building, job, mission, boss strike and status family tables) is
+compared as raw JSON, so that a change in it cannot go unreported.
 """
 from __future__ import annotations
 
@@ -16,6 +18,11 @@ UNIT_RANK_FIELDS = (
     "armor_def_style", "damage_mods", "armor_damage_mods", "level_cutoff", "level_up_cost", "level_up_time",
     "level_up_rewards", "rewards", "prereqs_for_level", "min_drop_level",
 )
+# Sections of battle_config shown as they are on the settings page (classes and settings are compared above them).
+BATTLE_CONFIG_SECTIONS = ("zones", "layouts", "tag_hierarchy")
+# Config tables the site shows without a normalized comparison of their own; compared as raw JSON by file name.
+RAW_TABLES = ("status_effect_families_config", "structure_menu", "compositions", "job_info", "boss_strike_config",
+              "missions")
 
 
 def flatten(value: Any, prefix: str = "") -> Dict[str, Any]:
@@ -73,6 +80,12 @@ def diff_models(older: Model, newer: Model) -> List[dict]:
     _changes("level", 0, "", "", older.levels, newer.levels, changes)
     _changes("spawn_table", 0, "", "", older.spawn_tables, newer.spawn_tables, changes)
     _changes("encounter", 0, "", "", older.encounters, newer.encounters, changes)
+    # Sections and tables shown as they are: the label names the section or file, the path the field inside it.
+    older_config, newer_config = older.snapshot.configs["battle_config"], newer.snapshot.configs["battle_config"]
+    for section in BATTLE_CONFIG_SECTIONS:
+        _changes("setting", 0, "", section, older_config.get(section), newer_config.get(section), changes)
+    for table in RAW_TABLES:
+        _changes("config", 0, "", table, older.snapshot.configs.get(table), newer.snapshot.configs.get(table), changes)
     return changes
 
 

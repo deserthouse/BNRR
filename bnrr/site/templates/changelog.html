@@ -15,7 +15,7 @@
 <section>
   <h2><code>{{ d.older }}</code> → <code>{{ d.newer }}</code> <span class="muted">{{ d.changes|length }}</span></h2>
   {% if not d.changes %}<p>{{ l('changelog_empty') }}</p>{% endif %}
-  {% for kind in ['unit', 'ability', 'status_effect', 'class', 'setting', 'level', 'spawn_table', 'encounter'] %}
+  {% for kind in ['unit', 'ability', 'status_effect', 'class', 'setting', 'config', 'level', 'spawn_table', 'encounter'] %}
     {% set rows = d.changes|selectattr('kind', 'equalto', kind)|list %}
     {% if rows %}
     <h3>{{ l('kind_' ~ kind) }} <span class="muted">{{ rows|length }}</span></h3>
@@ -49,7 +49,8 @@
           <th scope="row">{% if c.label == 'cutoffs' %}{{ l('damage_cutoffs') }}{% else %}{{ f.class_name(parts[0]|int) }} {{ parts[0] }}{% endif %}</th>
           <td>{% if c.label == 'cutoffs' %}{{ parts[0] }}{% else %}{{ '.'.join(parts[1:]) }}{% endif %}</td>
           {% else %}
-          <th scope="row"><code>{{ c.label or l('kind_setting') }}</code></th>
+          {#- sections and raw tables: the label names the section or file; a zone row names the zone -#}
+          <th scope="row">{% if c.label == 'zones' and parts[1]|int in m.zones %}<a href="{{ base }}/settings/#zones">{{ f.t(m.zones[parts[1]|int].name) }} #{{ parts[1] }}</a>{% else %}<code>{{ c.label or l('kind_setting') }}</code>{% endif %}</th>
           <td>{{ c.field }}</td>
           {% endif %}
           <td>{{ diff_value(c.old, f) }}</td>
