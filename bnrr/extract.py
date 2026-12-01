@@ -15,13 +15,15 @@ from . import gamefiles
 from .gamefiles import ICON_SIZE, GameFiles, GameNotFoundError
 from .metadata import Metadata
 
-EXTRACTOR_VERSION = 6
+EXTRACTOR_VERSION = 7
 GAME_NAMESPACES = ("MadronaGames.BattleNations",)
 # Assets whose strings are presentation only (animation/sound/dialogue tables); they add thousands
 # of dialogue lines without anything the database shows.
 KEY_SCAN_EXCLUDES = frozenset({"dialogues", "animation_file_map", "damage_anim_config"})
 # UI strings the site uses as labels although no config carries them verbatim: the game's own names.
-EXTRA_KEYS = ("accuracy", "armor", "bravery", "critical", "defense", "dodge", "power", "skillpoints", "depthcharge")
+EXTRA_KEYS = ("accuracy", "armor", "bravery", "critical", "defense", "dodge", "power", "skillpoints", "depthcharge",
+              # the in-game attack tooltip's vocabulary: line of fire and its four values, prep time, ammo used
+              "lineoffire", "touch", "direct", "precise", "indirect", "chargetime", "ammorequired", "attacks", "aoe")
 
 
 def dump_json(path: Path, obj: Any) -> None:

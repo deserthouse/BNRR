@@ -33,6 +33,13 @@ DAMAGE_TYPE_ICONS = {
     "DepthCharge": "damage_depth_charge", "Shell": "damage_shell",
 }
 RESOURCE_ICON_KEYS = {"bp_points": "battle_pass_points"}  # config key -> sprite name suffix
+# An ability's line_of_fire is a bare 0-3 int in the configs; the metadata defines no enum for it. The
+# game's text table holds exactly four line-of-fire names (touch, direct, precise, indirect), and the
+# abilities under each code fit those names in this order: 0 melee-type attacks (Bite, Claw, Bash...),
+# 1 rifles, machine guns and tank guns, 2 the sniper-type "aimed" shots and rays, 3 shells, grenades,
+# mines and torpedoes -- and all but one of the abilities with a minimum range above 1 sit under 3.
+# The pairing is the site's inference (the page says so); the names are the game's own strings.
+LINE_OF_FIRE_KEYS = {0: "touch", 1: "direct", 2: "precise", 3: "indirect"}
 # Order of the variants that share one display name: the trainable player version first, then
 # allied and neutral ones, then the fixed-stat enemy versions from weakest to strongest.
 SIDE_ORDER = ("Player", "Hero", "Villain", "Neutral", "None", "Hostile", "Test")
@@ -246,6 +253,7 @@ class Model:
         self.classes = int_keys(battle_config["classes"]["class_types"])
         self.class_cutoffs = battle_config["classes"].get("configs", {})
         self.settings = battle_config.get("settings", {})
+        self.layouts = battle_config.get("layouts") or {}
         self.zones = int_keys(battle_config.get("zones", {}))
         self.tag_hierarchy = {int(k): v for k, v in battle_config.get("tag_hierarchy", {}).items()}
         self.families = int_keys(c["status_effect_families_config"])
@@ -540,6 +548,61 @@ class Model:
     def placement_kind(self, army: dict) -> str:
         return PLACEMENT_TYPES.get(army["placement"]["_t"], army["placement"]["_t"])
 
+    # -- attacks --------------------------------------------------------------------------------
+    def line_of_fire_key(self, code: Any) -> Optional[str]:
+        """Text key of an ability's line_of_fire code; see LINE_OF_FIRE_KEYS for the evidence behind it."""
+        try:
+            return LINE_OF_FIRE_KEYS.get(int(code))
+        except (TypeError, ValueError):
+            return None
+
+    @property
+    def rows_per_side(self) -> int:
+        """Rows each side deploys on, read from the battlefield layouts (3 in every layout); 0 if unknown."""
+        rows = set()
+        for layout in self.layouts.values():
+            grid = (layout.get("base_grids") or {}).get("attacker")
+            if isinstance(grid, list) and grid:
+                rows.add(len(grid))
+        return rows.pop() if len(rows) == 1 else 0
+
+    def range_matrix(self, stats: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Which enemy rows an attack reaches from each of the attacker's own rows.
+
+        Range counts rows from the attacker's position. An attacker k rows behind its own front line is
+        k + 1 rows away from the enemy front line, so a 1-2 attack from the middle row only reaches the
+        enemy front. None when the grids are unknown or the attack faces backwards.
+        """
+        rows = self.rows_per_side
+        if not rows or stats.get("attack_direction") == 2 or "min_range" not in stats or "max_range" not in stats:
+            return None
+        low, high = int(stats["min_range"]), int(stats["max_range"])
+        # cells[attacker row][enemy row] = (distance, in range, too close for the minimum range)
+        cells = [[(k + e + 1, low <= k + e + 1 <= high, k + e + 1 < low) for e in range(rows)] for k in range(rows)]
+        return {"rows": rows, "cells": cells, "all": all(reach for line in cells for _, reach, _ in line), "low": low, "high": high}
+
+    @staticmethod
+    def attack_pattern(stats: Dict[str, Any]) -> Dict[str, Any]:
+        """What an attack covers, read off its configs (the labels for these are the site's own)."""
+        area = stats.get("target_area") or {}
+        data = area.get("data") or []
+        return {
+            "fixed": area.get("target_type") == 1,  # a fixed area in front of the unit; its aim cannot move
+            "random": bool(area.get("random")),
+            "multi": area.get("target_type") == 2 and len(data) > 1 and not area.get("random"),
+            "splash": bool(stats.get("damage_area")),
+            "back": stats.get("attack_direction") == 2,
+            "hits": int(stats.get("shots_per_attack") or 0) * int(stats.get("attacks_per_use") or 0),
+        }
+
+    def ability_home(self, ability_id: int) -> Optional[int]:
+        """The unit whose page shows this ability: its trainable version if any, else its first user by id.
+        None when no unit has the ability."""
+        users = self.abilities[ability_id].user_unit_ids
+        if not users:
+            return None
+        return min(users, key=lambda uid: (self.side_rank(self.units[uid].side), uid))
+
     # -- validation -----------------------------------------------------------------------------
     def validate(self) -> Dict[str, Any]:
         errors: List[str] = []
@@ -582,6 +645,10 @@ class Model:
                 check(tag in self.tags.values(), f"ability {ability.id}: unknown target tag {tag}")
             for unit_id in ability.unlocks:
                 check(unit_id in self.units, f"ability {ability.id}: unlock req for unknown unit {unit_id}")
+        # A line_of_fire code outside the four known ones would show without its game name.
+        odd = sorted(a.id for a in self.abilities.values() if self.line_of_fire_key(a.stats.get("line_of_fire")) is None)
+        if odd:
+            warnings.append(f"{len(odd)} abilities have a line_of_fire code outside 0-3: {odd[:8]}")
 
         for army_id, army in self.encounters.items():
             for entry in army.get("units") or []:

@@ -2,6 +2,8 @@
 {% import "macros.html" as mac with context %}
 {% block title %}{{ f.ability(ability.id) }}{% endblock %}
 {% block content %}
+{#- Only abilities that no unit has keep a page of their own; every other ability is shown inside the
+    unit pages that use it (its /abilities/<id>/ address redirects there). -#}
 {% set v = ability_view(ability, m, f) %}
 <article class="entity">
 <header class="entity-head">
@@ -9,83 +11,13 @@
     {{ mac.icon(ability.icon, 'l', f.ability(ability.id)) }}
     <div>
       <h1>{{ f.ability(ability.id) }} <span class="muted">#{{ ability.id }}</span></h1>
-      <p class="chips">
-        <span class="chip with-icon">{{ mac.icon(m.damage_type_icon(ability.stats.damage_type), 'xs') }}{{ f.damage_type(ability.stats.damage_type) }}</span>
-        {% for tag, label in v.targets %}<span class="chip tag">{{ l('target_tags') }}: {{ label }}</span>{% endfor %}
-      </p>
+      <p class="chips"><span class="chip test">{{ l('ability_orphan') }}</span></p>
     </div>
   </div>
 </header>
-{% set items = [] %}
-{% set _ = items.append(('stats', l('ability_stats_title'))) %}
-{% if v.grid or v.splash %}{% set _ = items.append(('area', l('ability_target_area'))) %}{% endif %}
-{% if v.unlocks %}{% set _ = items.append(('unlocks', l('ability_unlock_title'))) %}{% endif %}
-{% if v.users %}{% set _ = items.append(('users', l('ability_users_title'))) %}{% endif %}
-{% if v.raw %}{% set _ = items.append(('raw', l('ability_raw_title'))) %}{% endif %}
-{{ mac.toc(items) }}
-
-<section id="stats">
-  <h2>{{ l('ability_stats_title') }}</h2>
-  <dl class="kv">
-    {% for key, value in v.fields %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}
-  </dl>
-  {% if v.crit %}
-  <h3>{{ l('crit_vs_tags') }}</h3>
-  <ul>{% for tag, label, bonus in v.crit %}<li>{{ label }} <span class="chip">+{{ bonus }}</span></li>{% endfor %}</ul>
-  {% endif %}
-  {% if v.statuses %}
-  <h3>{{ l('col_status') }}</h3>
-  <ul>{% for sid, name, chance in v.statuses %}<li>{{ mac.status_chip(sid) }} <span class="muted">{{ l('col_chance') }} {{ chance }}</span></li>{% endfor %}</ul>
-  {% endif %}
-</section>
-
-{% if v.grid or v.splash %}
-<section id="area">
-  <h2>{{ l('ability_target_area') }}</h2>
-  <p class="note">{{ l('ability_area_note') }}</p>
-  {% if v.area_random %}<p>{{ l('placement_random') }}{% if v.area_delay %} · aoe_order_delay {{ v.area_delay }}{% endif %}{% if v.area_target_type %} · target_type {{ v.area_target_type }}{% endif %}</p>{% endif %}
-  {{ mac.grid(v.grid) }}
-  {% if v.splash %}
-  <h3>{{ l('ability_damage_area') }}</h3>
-  {{ mac.grid(v.splash) }}
-  {% endif %}
-</section>
-{% endif %}
-
-{% if v.unlocks %}
-<section id="unlocks">
-  <h2>{{ l('ability_unlock_title') }}</h2>
-  <div class="table-wrap"><table class="data">
-    <thead><tr><th scope="col">{{ l('col_unit') }}</th><th scope="col">{{ l('col_requirement') }}</th>
-      <th scope="col">{{ l('col_cost') }}</th><th scope="col">{{ l('col_time') }}</th></tr></thead>
-    <tbody>
-    {% for uid, req in v.unlocks %}
-    <tr>
-      <th scope="row">{{ mac.unit_chip(uid) }}</th>
-      <td>{% for p in req.get('prereqs') or [] %}{{ f.prereq(p) }}{% if not loop.last %}; {% endif %}{% endfor %}</td>
-      <td>{{ mac.rewards(req.get('cost') or {}) }}</td>
-      <td>{{ f.seconds(req['build_time']) if req.get('build_time') else '—' }}</td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
-</section>
-{% endif %}
-
-{% if v.users %}
-<section id="users">
-  <h2>{{ l('ability_users_title') }}</h2>
-  <p class="chips">{% for uid in v.users %}{{ mac.unit_chip(uid) }}{% endfor %}</p>
-</section>
-{% endif %}
-
-{% if v.raw %}
-<section id="raw">
-  <h2>{{ l('ability_raw_title') }}</h2>
-  <dl class="kv">
-    {% for key, value in v.raw %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}
-  </dl>
-</section>
-{% endif %}
+{% set a = ability %}
+{% set anchor = 'a' ~ ability.id %}
+{% set hide_head = true %}
+{% include "ability_card.html" %}
 </article>
 {% endblock %}

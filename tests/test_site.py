@@ -136,9 +136,9 @@ def test_search_index_covers_every_entity_and_resolves(site, model):
         entries = json.loads((site / folder / "search-index.json").read_text(encoding="utf-8"))["entries"]
         by_kind: Dict[str, set] = {}
         for entry in entries:
-            assert entry["t"] and entry["a"] and entry["u"].endswith("/")
+            assert entry["t"] and entry["a"] and (entry["u"].endswith("/") or entry["k"] == "ability")
             by_kind.setdefault(entry["k"], set()).add(entry["i"])
-            target, _ = resolve(site, entry["u"])
+            target, _ = resolve(site, entry["u"].split("#")[0])  # abilities point at an anchor on a unit page
             assert target.is_file(), entry
             if entry.get("ic"):
                 assert (site / entry["ic"]).is_file(), entry
@@ -165,7 +165,7 @@ def test_icons_are_shipped_and_placed_on_pages(site, model):
         assert f'src="{src}"' in zh, src
     en = (site / OTHER_LANG / "units" / "299" / "index.html").read_text(encoding="utf-8")
     assert 'src="/icons/s_arctic_trooper_icon.webp"' in en  # icons live at the site root under both languages
-    ability = (site / "abilities" / "4" / "index.html").read_text(encoding="utf-8")
+    ability = (site / "units" / str(model.ability_home(4)) / "index.html").read_text(encoding="utf-8")  # where ability 4 is shown
     for src in ("/icons/unit_ability_flame_burst_icon.webp", "/icons/damage_fire.webp", "/icons/bn_icon_fire.webp"):
         assert f'src="{src}"' in ability, src
     status = (site / "status-effects" / "6" / "index.html").read_text(encoding="utf-8")

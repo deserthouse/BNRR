@@ -49,12 +49,34 @@
 {% endif %}
 {%- endmacro %}
 
-{% macro grid(g) -%}
+{#- A tile area: the picture the game shows when a target is picked. Each tile carries its number
+    (damage percent, or the weight of a random drop) and its hit order; the origin tile is marked.
+    Rows run from the enemy's side (top) to the attacker's side (bottom). -#}
+{% macro area(g) -%}
 {% if g %}
-<table class="grid">
-  {% for row in g.rows %}<tr>{% for cell in row %}<td class="{{ 'on' if cell }}">{{ cell[0] if cell }}{% if cell and cell[1] %} <small>{{ cell[1] }}</small>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+<table class="grid area {{ g.origin }}">
+  {% for row in g.rows %}{% set y = g.y_bottom + loop.index0 %}<tr>
+    {%- for cell in row %}{% set x = g.x0 + loop.index0 %}
+    <td class="{% if cell %}hit{% if cell.pct is not none and cell.pct < 100 %} part{% endif %}{% if cell.weight is not none %} random{% endif %}{% endif %}{% if x == 0 and y == 0 %} origin{% endif %}">{%- if cell %}<b>{{ cell.weight if cell.weight is not none else cell.pct }}</b>{% if cell.order %} <small>{{ cell.order }}</small>{% endif %}{%- elif x == 0 and y == 0 %}<b>{{ '▲' if g.origin == 'attacker' else '◎' }}</b>{% endif -%}</td>
+    {%- endfor %}
+  </tr>{% endfor %}
 </table>
 {% endif %}
+{%- endmacro %}
+
+{#- Which enemy rows an attack reaches from each of the attacker's rows; a cell shows the row distance. -#}
+{% macro range_matrix(r) -%}
+{% set rows = (l('row_front'), l('row_mid'), l('row_back'), l('row_back') ~ ' +1') %}
+<table class="grid matrix">
+  <tr><th scope="row">{{ l('range_attacker_row') }} ↓<br>{{ l('range_enemy_row') }} →</th>
+    {%- for e in range(r.rows) %}<th scope="col">{{ rows[e] }}</th>{% endfor %}</tr>
+  {%- for line in r.cells %}{% set k = loop.index0 %}
+  <tr><th scope="row">{{ rows[k] }}</th>
+    {%- for distance, reach, near in line %}
+    <td class="{{ 'ok' if reach else 'near' if near else 'far' }}">{{ distance }}{% if near %}<small>{{ l('range_too_close') }}</small>{% endif %}</td>
+    {%- endfor %}
+  </tr>{% endfor %}
+</table>
 {%- endmacro %}
 
 {% macro filters(target, keys) -%}

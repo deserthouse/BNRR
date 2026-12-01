@@ -133,8 +133,9 @@ class SiteBuilder:
                      "encounter_groups", "army_units", "army_waves", "mission_objectives", "settings_rows", "interval_text",
                      "diff_field_label", "diff_value", "variant_label", "unit_group_rows", "unit_group_list",
                      "boss_strike_rows", "boss_strike_list", "building_list", "building_facts", "building_upgrade_rows", "job_rows",
-                     "promotion_rows", "unit_statuses"):
+                     "promotion_rows", "unit_statuses", "ability_tags"):
             self.env.globals[name] = getattr(views, name)
+        self.env.globals["ability_path"] = self.ability_path
         self.env.globals["unit_group_path"] = lambda name_key: f"/units/{self.unit_slugs[name_key]}/" if name_key in self.unit_slugs else f"/units/{model.unit_groups[name_key][0].id}/"
         self.formatters = {lang: Formatter(model, lang) for lang in (DEFAULT_LANG, OTHER_LANG)}
         self.pages = 0
@@ -185,6 +186,11 @@ class SiteBuilder:
         relative = (path.lstrip("/") if lang == DEFAULT_LANG else OTHER_LANG + path) + "index.html"
         self.writer.write(relative, html)
         self.pages += 1
+
+    def ability_path(self, ident: int) -> str:
+        """Site path where an ability is shown: its first user's unit page (anchored), else its own page."""
+        home = self.m.ability_home(ident)
+        return f"/units/{home}/#a{ident}" if home is not None else f"/abilities/{ident}/"
 
     def entry(self, kind: str, path: str, ident: int, name_key: Optional[str], **extra: Any) -> None:
         """Add an entity to both language indexes (called once per entity, in either language)."""
@@ -244,9 +250,13 @@ class SiteBuilder:
                     self.entry("unit", overview, primary.id, name_key, ids=[u.id for u in group], n=len(group))
             for ability in sorted(m.abilities.values(), key=lambda a: a.id):
                 path = f"/abilities/{ability.id}/"
-                self.page(lang, path, "ability.html", f.ability(ability.id), "/abilities/", ability=ability)
+                home = m.ability_home(ability.id)  # abilities live on the pages of the units that have them
+                if home is None:
+                    self.page(lang, path, "ability.html", f.ability(ability.id), "/abilities/", ability=ability)
+                else:
+                    self.page(lang, path, "redirect.html", f.ability(ability.id), "/abilities/", ability=ability, home=home)
                 if register:
-                    self.entry("ability", path, ability.id, ability.name_key)
+                    self.entry("ability", self.ability_path(ability.id), ability.id, ability.name_key)
             for status in sorted(m.status_effects.values(), key=lambda s: s.id):
                 path = f"/status-effects/{status.id}/"
                 self.page(lang, path, "status.html", f.status(status.id), "/status-effects/", status=status)

@@ -65,7 +65,8 @@
     <thead><tr><th scope="col">{{ l('nav_abilities') }}</th><th scope="col">{{ l('col_chance') }}</th></tr></thead>
     <tbody>
     {% for aid, chance in v.appliers %}
-    <tr><th scope="row"><span class="name-cell">{{ mac.icon(m.abilities[aid].icon, 's') }}<a href="{{ base }}/abilities/{{ aid }}/">{{ f.ability(aid) }}</a></span></th><td>{{ f.pct(chance) }}</td></tr>
+    {% set home = m.ability_home(aid) %}
+    <tr><th scope="row"><span class="name-cell">{{ mac.icon(m.abilities[aid].icon, 's') }}<a href="{{ base }}{{ ability_path(aid) }}">{{ f.ability(aid) }}</a></span></th><td>{{ f.pct(chance) }}</td></tr>
     {% endfor %}
     </tbody>
   </table></div>

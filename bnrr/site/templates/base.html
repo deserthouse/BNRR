@@ -9,6 +9,7 @@
     try { var t = localStorage.getItem('bnrr-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
   </script>
   <link rel="stylesheet" href="{{ prefix }}/style.css">
+  {% block head %}{% endblock %}
 </head>
 <body>
 <header class="top">

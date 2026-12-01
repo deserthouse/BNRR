@@ -79,6 +79,10 @@
 
 <section id="weapons">
   <h2>{{ l('unit_weapons_title') }}</h2>
+  {#- with three or more attack cards on the page, the tile pictures start folded; the numbers stay visible -#}
+  {% set card_ids = [] %}
+  {% for w in unit.weapons %}{% for aid in w.ability_ids + w.pvp_ability_ids %}{% if aid not in card_ids and m.abilities.get(aid) %}{% set _ = card_ids.append(aid) %}{% endif %}{% endfor %}{% endfor %}
+  {% set collapse_pictures = card_ids|length > 2 %}
   {% for w in unit.weapons %}
     {% set wv = weapon_view(w, f) %}
     <div class="weapon">
@@ -89,32 +93,23 @@
       {% if w.pvp_ability_ids or w.pvp_stats %}
       <div class="muted">{{ l('unit_pvp_ranks_title') }}:
         {% for key, value in wv.pvp_stats %}<span class="chip">{{ key }} {{ value }}</span>{% endfor %}
-        {% for aid in w.pvp_ability_ids %}<a class="chip" href="{{ base }}/abilities/{{ aid }}/">{{ f.ability(aid) }}</a>{% endfor %}
+        {% for aid in w.pvp_ability_ids %}{% if aid not in w.ability_ids %}<a class="chip" href="#a{{ aid }}">{{ f.ability(aid) }}</a>{% endif %}{% endfor %}
       </div>
       {% endif %}
-      <ul class="ability-list">
-        {% for aid in w.ability_ids %}{% set a = m.abilities.get(aid) %}{% if a %}
-        <li>
-          <span class="ability-row">{{ mac.icon(a.icon, 's') }}<span><a href="{{ base }}/abilities/{{ aid }}/">{{ f.ability(aid) }}</a>
-          <span class="muted">
-            {{ mac.icon(m.damage_type_icon(a.stats.damage_type), 'xs') }}{{ f.damage_type(a.stats.damage_type) }}
-            · {{ l('col_attack') }} {{ a.stats.attack }}
-            {%- if a.stats.get('armor_piercing_percent') %} · {{ l('abil_ap') }} {{ f.frac_pct(a.stats.armor_piercing_percent) }}{% endif %}
-            · {{ l('col_range') }} {{ a.stats.min_range }}–{{ a.stats.max_range }}
-            · {{ l('col_cooldown') }} {{ a.stats.ability_cooldown }}
-            {%- if a.stats.get('status_effects') %} · {{ l('col_status') }} {% for sid in a.stats.status_effects %}{{ f.status(sid) }}{% endfor %}{% endif %}
-          </span></span></span>
-          {% set unlock = a.unlocks.get(unit.id) %}
-          {% if unlock %}
-          <div class="unlock">{{ l('unit_unlock') }}:
-            {% for p in unlock.get('prereqs') or [] %}{{ f.prereq(p) }}{% if not loop.last %}; {% endif %}{% endfor %}
-            {% if unlock.get('cost') %} · {{ f.rewards(unlock.cost)|join(', ') }}{% endif %}
-            {% if unlock.get('build_time') %} · {{ f.seconds(unlock.build_time) }}{% endif %}
-          </div>
-          {% endif %}
-        </li>
-        {% endif %}{% endfor %}
-      </ul>
+      {% for aid in w.ability_ids %}{% set a = m.abilities.get(aid) %}{% if a %}
+        {% set v = ability_view(a, m, f) %}
+        {% set anchor = 'a' ~ aid %}
+        {% set unlock_req = a.unlocks.get(unit.id) %}
+        {% include "ability_card.html" %}
+      {% endif %}{% endfor %}
+      {#- PvP-only abilities get the same cards, so everything a unit can do sits on its page -#}
+      {% set pvp_only = [] %}
+      {% for aid in w.pvp_ability_ids %}{% if aid not in w.ability_ids and m.abilities.get(aid) %}{% set _ = pvp_only.append(aid) %}{% endif %}{% endfor %}
+      {% if pvp_only %}<h4 class="pvp-title">{{ l('unit_pvp_abilities') }}</h4>
+        {% for aid in pvp_only %}{% set a = m.abilities.get(aid) %}{% set v = ability_view(a, m, f) %}{% set anchor = 'a' ~ aid %}{% set unlock_req = none %}
+        {% include "ability_card.html" %}
+        {% endfor %}
+      {% endif %}
     </div>
   {% else %}
     <p class="muted">{{ l('none') }}</p>

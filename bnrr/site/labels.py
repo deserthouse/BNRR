@@ -481,6 +481,64 @@ UI.update({
     "abil_secondary": {"zh-hans": "次要伤害比例", "en": "Secondary damage"},
     "abil_min_hp": {"zh-hans": "目标生命下限", "en": "Min target HP"},
     "abil_capture": {"zh-hans": "可抓捕", "en": "Capture"},
+    # the attack card: the numbers a player reads first, then range and area pictures
+    "abil_hits": {"zh-hans": "伤害段数", "en": "Hits per use"},
+    "abil_hits_detail": {"zh-hans": "每轮 {shots} 发 × {attacks} 轮", "en": "{shots} shots × {attacks} attacks"},
+    "abil_turns": {"zh-hans": "{n} 回合", "en": "{n} turns"},
+    "abil_notes_summary": {"zh-hans": "射程与武器射击方法怎么读", "en": "How to read range and line of fire"},
+    "ability_orphan": {"zh-hans": "没有任何单位使用这个技能", "en": "No unit uses this ability"},
+    "moved_to": {"zh-hans": "这个技能的内容已并入单位页：", "en": "This ability is now shown on its unit's page:"},
+    "unit_pvp_abilities": {"zh-hans": "仅 PvP 使用的技能", "en": "Abilities used in PvP only"},
+    "ability_index_note": {
+        "zh-hans": "技能和单位绑定在一起，内容在各单位页的“武器与技能”里；这里是一张便于按伤害类型、范围筛选的总表。",
+        "en": "Abilities live on the pages of the units that have them; this table exists to filter them by damage type and area.",
+    },
+    "col_hits": {"zh-hans": "段数", "en": "Hits"},
+    "col_area": {"zh-hans": "范围", "en": "Area"},
+    "pattern_back": {"zh-hans": "后向", "en": "Back-facing"},
+    "pattern_fixed": {"zh-hans": "固定区域", "en": "Fixed area"},
+    "pattern_multi": {"zh-hans": "多目标", "en": "Multi-target"},
+    "pattern_random": {"zh-hans": "随机落点", "en": "Random drop"},
+    "pattern_splash": {"zh-hans": "溅射", "en": "Splash"},
+    "range_title": {"zh-hans": "能打到哪几行", "en": "Rows it reaches"},
+    "range_any": {
+        "zh-hans": "射程覆盖全部行距：站在任何一排都能打到敌方的任何一行。",
+        "en": "The range spans every distance: from any row it reaches every enemy row.",
+    },
+    "range_note": {
+        "zh-hans": "射程按行计，从攻击者所在的行数起，紧邻的一行算 1。战场每方 {rows} 行（battle_config.layouts），所以站得越靠后，能打到的敌方行数越少。格内数字是两行的间距。",
+        "en": "Range counts rows from the attacker's own row, the next row being 1. Each side deploys on {rows} rows (battle_config.layouts), so the further back the attacker stands, the fewer enemy rows it reaches. The number in a cell is the distance between the rows.",
+    },
+    "range_attacker_row": {"zh-hans": "攻击者所在", "en": "Attacker's row"},
+    "range_enemy_row": {"zh-hans": "敌方目标行", "en": "Enemy row"},
+    "row_front": {"zh-hans": "前排", "en": "Front"},
+    "row_mid": {"zh-hans": "中排", "en": "Middle"},
+    "row_back": {"zh-hans": "后排", "en": "Back"},
+    "range_too_close": {"zh-hans": "太近", "en": "too close"},
+    "lof_note": {
+        "zh-hans": "武器射击方法在配置里是 0–3 的编码，没有附带名称表。上面的名称取自游戏自己的文本（触碰打击、直瞄射击、精准射击、间瞄射击）；编码与名称的对应是本站根据各编码下技能的特征推断的：0 基本是近战类，1 是枪炮类，2 是瞄准射击类，3 是炮弹、投掷与鱼雷类，最小射程大于 1 的技能也几乎都在 3 之下。",
+        "en": "Line of fire is a 0-3 code in the configs with no name table attached. The names above are the game's own strings (Contact, Direct, Precise, Indirect); pairing them with the codes is this site's inference from the abilities under each code: 0 is mostly melee, 1 guns, 2 aimed shots, 3 shells, throws and torpedoes -- and nearly all abilities with a minimum range above 1 sit under 3.",
+    },
+    "area_title": {"zh-hans": "攻击范围", "en": "Area"},
+    "area_fixed_title": {"zh-hans": "固定区域 · 以攻击者为原点", "en": "Fixed area · from the attacker"},
+    "area_target_title": {"zh-hans": "可选目标的格子 · 以目标格为原点", "en": "Targetable tiles · from the target tile"},
+    "area_splash_title": {"zh-hans": "溅射形状 · 以命中的格子为原点", "en": "Splash shape · from the tile hit"},
+    "area_fixed_note": {
+        "zh-hans": "▲ 是攻击者所在的格子。这是攻击者面前的一块固定区域，落点不能调整。格内数字是 damage_percent，右下小字是命中顺序（order）。",
+        "en": "▲ is the attacker's own tile. This is a fixed area in front of the unit; its aim cannot move. The number in a tile is damage_percent, the small one its hit order.",
+    },
+    "area_target_note": {
+        "zh-hans": "◎ 是选中的目标格，图的下方朝向攻击者。格内数字是 damage_percent，右下小字是命中顺序（order）。",
+        "en": "◎ is the chosen target tile; the bottom of the picture faces the attacker. The number in a tile is damage_percent, the small one its hit order.",
+    },
+    "area_random_note": {
+        "zh-hans": "随机落点：格内数字是权重（weight），配置没有给出概率。",
+        "en": "Random drop: the number in a tile is its weight; the configs give no probability.",
+    },
+    "area_splash_note": {
+        "zh-hans": "◎ 是被命中的格子，周围格子的数字是 damage_percent。",
+        "en": "◎ is the tile that was hit; the numbers around it are damage_percent.",
+    },
 })
 
 STAT_LABEL_KEYS = {  # stat field -> game localization key with the game's own stat name

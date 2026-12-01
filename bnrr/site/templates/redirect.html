@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{#- An address that moved: the page carries a redirect and the new canonical address, and a link in case
+    neither is honoured. Abilities are shown on the page of a unit that has them. -#}
+{% block head %}
+<meta http-equiv="refresh" content="0; url={{ base }}/units/{{ home }}/#a{{ ability.id }}">
+<link rel="canonical" href="{{ base }}/units/{{ home }}/#a{{ ability.id }}">
+{% endblock %}
+{% block content %}
+<h1>{{ f.ability(ability.id) }} <span class="muted">#{{ ability.id }}</span></h1>
+<p>{{ l('moved_to') }} <a href="{{ base }}/units/{{ home }}/#a{{ ability.id }}">{{ f.unit(home) }} · {{ f.ability(ability.id) }}</a></p>
+{% endblock %}

@@ -90,45 +90,96 @@ def weapon_view(weapon: Weapon, f: Formatter) -> Dict[str, Any]:
                           if key in weapon.pvp_stats]}
 
 
-def area_grid(entries: List[dict]) -> Optional[Dict[str, Any]]:
-    """Grid of positions relative to the target; entries without a position are ignored here."""
+def _clamp(value: Any) -> int:
+    return max(-AREA_RADIUS, min(AREA_RADIUS, int(value)))
+
+
+def area_grid(entries: List[dict], origin: str = "target") -> Optional[Dict[str, Any]]:
+    """Grid of the tiles an area names, relative to its origin tile.
+
+    ``origin`` is "target" when (0, 0) is the chosen target tile and "attacker" when it is the attacker's
+    own tile (a fixed area). The box always spans the origin so it can be marked, even when nothing
+    targets it. A cell is {"pct": damage_percent, "order": hit order, "weight": random weight}, False for
+    an untargeted origin, None for an empty tile. Negative y lies towards the enemy; rows go from the
+    far side (top) to the attacker's side (bottom). None when no entry carries a position.
+    """
     positioned = [e for e in entries if "pos" in e]
     if not positioned:
         return None
-    xs = [max(-AREA_RADIUS, min(AREA_RADIUS, e["pos"].get("x", 0))) for e in positioned]
-    ys = [max(-AREA_RADIUS, min(AREA_RADIUS, e["pos"].get("y", 0))) for e in positioned]
-    cells = {}
+    cells: Dict[Tuple[int, int], Dict[str, Any]] = {}
     for e in positioned:
-        x, y = e["pos"].get("x", 0), e["pos"].get("y", 0)
-        # (main text, secondary text): damage percent or random weight first, hit order as a footnote
-        parts = []
-        if "damage_percent" in e:
-            parts.append(f"{e['damage_percent']}%")
-        if "weight" in e:
-            parts.append(f"w{e['weight']}")
-        cells[(x, y)] = (" ".join(parts), f"#{e['order']}" if "order" in e else "")
-    rows = [[cells.get((x, y)) for x in range(min(xs), max(xs) + 1)] for y in range(max(ys), min(ys) - 1, -1)]
-    return {"rows": rows, "x0": min(xs), "y_top": max(ys)}
+        cells[(_clamp(e["pos"].get("x", 0)), _clamp(e["pos"].get("y", 0)))] = {
+            "pct": e.get("damage_percent"), "order": e.get("order"), "weight": e.get("weight")}
+    x0, x1 = min([x for x, _ in cells] + [0]), max([x for x, _ in cells] + [0])
+    y0, y1 = min([y for _, y in cells] + [0]), max([y for _, y in cells] + [0])
+    rows = [[cells.get((x, y), False if (x, y) == (0, 0) else None) for x in range(x0, x1 + 1)]
+            for y in range(y0, y1 + 1)]
+    return {"rows": rows, "x0": x0, "y_bottom": y0, "y_top": y1, "origin": origin, "origin_hit": (0, 0) in cells,
+            "random": any(c["weight"] is not None for c in cells.values())}
+
+
+# Ability numbers that get a tile of their own on the attack card; the rest stay in the parameter list.
+TILE_KEYS = frozenset({"damage_type", "attack", "armor_piercing_percent", "critical_hit_percent", "shots_per_attack",
+                       "attacks_per_use", "attack_direction", "min_range", "max_range", "line_of_fire", "charge_time",
+                       "ability_cooldown", "ammo_required"})
+
+
+def ability_tags(stats: Dict[str, Any], m, f: Formatter) -> List[Tuple[str, str]]:
+    """(key, label) of what an attack covers, in reading order; single-target attacks get no tag."""
+    pattern = m.attack_pattern(stats)
+    tags = []
+    for key in ("back", "fixed", "multi", "random", "splash"):
+        if pattern[key]:
+            tags.append((key, f.l(f"pattern_{key}")))
+    return tags
+
+
+def attack_tiles(stats: Dict[str, Any], m, f: Formatter) -> List[Dict[str, Any]]:
+    """The numbers a player reads first, each as {"label", "value", "note"}; zero-valued optional ones are left out."""
+    pattern = m.attack_pattern(stats)
+    shots, attacks = int(stats.get("shots_per_attack") or 0), int(stats.get("attacks_per_use") or 0)
+    turns = f.l("abil_turns")
+    tiles = [{"label": f.l("col_range"), "value": f"{stats.get('min_range')}–{stats.get('max_range')}"},
+             {"label": f.l("abil_hits"), "value": f"×{pattern['hits']}",
+              "note": f.l("abil_hits_detail").replace("{shots}", str(shots)).replace("{attacks}", str(attacks))}]
+    lof = m.line_of_fire_key(stats.get("line_of_fire"))
+    if lof or "line_of_fire" in stats:
+        tiles.append({"label": f.t("lineoffire"), "value": f.t(lof) if lof else str(stats.get("line_of_fire"))})
+    tiles.append({"label": f.l("col_attack"), "value": f.ability_value("int", stats.get("attack"))})
+    piercing = stats.get("armor_piercing_percent")
+    tiles.append({"label": f.l("abil_ap"), "value": f.ability_value("frac_pct", piercing) if piercing is not None else "—"})
+    if stats.get("ability_cooldown") is not None:
+        tiles.append({"label": f.l("col_cooldown"), "value": turns.replace("{n}", str(stats.get("ability_cooldown")))})
+    if stats.get("charge_time"):
+        tiles.append({"label": f.t("chargetime"), "value": turns.replace("{n}", str(stats.get("charge_time")))})
+    if stats.get("ammo_required"):
+        tiles.append({"label": f.t("ammorequired"), "value": str(stats.get("ammo_required"))})
+    return tiles
 
 
 def ability_view(ability: Ability, m, f: Formatter) -> Dict[str, Any]:
     stats = ability.stats
     fields = [(f.l(label_key), f.ability_value(kind, stats[key])) for key, label_key, kind in ABILITY_FIELDS
-              if key in stats and (key in ALWAYS_SHOWN or stats[key])]
+              if key in stats and key not in TILE_KEYS and (key in ALWAYS_SHOWN or stats[key])]
     statuses = [(int(sid), f.status(int(sid)), f.pct(chance)) for sid, chance in (stats.get("status_effects") or {}).items()
                 if int(sid) in m.status_effects]
     area = stats.get("target_area") or {}
-    grid = area_grid(area.get("data") or [])
-    splash = area_grid(stats.get("damage_area") or [])
+    fixed = area.get("target_type") == 1
+    grid = area_grid(area.get("data") or [], "attacker" if fixed else "target")
+    data = area.get("data") or []
+    # A target-centred area of one tile says nothing beyond "one tile": not worth a picture.
+    if grid and not fixed and len(data) == 1 and len(grid["rows"]) == 1 and len(grid["rows"][0]) == 1:
+        grid = None
+    splash = area_grid(stats.get("damage_area") or [], "target")
     crit = [(int(tag), f.tag(int(tag)), f.pct(bonus)) for tag, bonus in (stats.get("critical_bonuses") or {}).items()]
     targets = [(int(tag), f.tag(int(tag))) for tag in stats.get("targets") or []]
     raw = [(key, stats[key]) for key in sorted(stats) if key in MULTIPLIER_FIELDS and stats[key]]
     unlocks = sorted((uid, req) for uid, req in ability.unlocks.items() if uid in m.units)
     return {
+        "tiles": attack_tiles(stats, m, f), "tags": ability_tags(stats, m, f), "range": m.range_matrix(stats),
         "fields": fields, "statuses": statuses, "grid": grid, "splash": splash, "crit": crit, "targets": targets,
-        "raw": raw, "area_random": bool(area.get("random")), "area_delay": area.get("aoe_order_delay"),
-        "area_target_type": area.get("target_type"), "unlocks": unlocks,
-        "users": sorted(set(ability.user_unit_ids)),
+        "raw": raw, "area_random": bool(area.get("random")), "area_fixed": fixed, "area_delay": area.get("aoe_order_delay"),
+        "unlocks": unlocks, "users": sorted(set(ability.user_unit_ids)),
     }
 
 

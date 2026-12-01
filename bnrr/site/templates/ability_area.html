@@ -1,0 +1,12 @@
+{#- The tile pictures of one ability (its targetable tiles and its splash); included by ability_card.html
+    with `v` set. -#}
+{% if v.grid %}
+{{ mac.area(v.grid) }}
+<p class="note">{{ l('area_fixed_note') if v.area_fixed else l('area_target_note') }}{% if v.grid.random %} {{ l('area_random_note') }}{% endif %}</p>
+{% endif %}
+{% if v.splash %}
+{% if v.grid %}<p class="note">{{ l('area_splash_title') }}</p>{% endif %}
+{{ mac.area(v.splash) }}
+<p class="note">{{ l('area_splash_note') }}</p>
+{% endif %}
+{% if v.area_delay %}<p class="note">aoe_order_delay {{ v.area_delay }}</p>{% endif %}

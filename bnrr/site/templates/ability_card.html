@@ -1,0 +1,76 @@
+{#- One ability's attack card. Included where an ability is shown: inside a unit's weapon block, and on
+    the page of an ability that no unit has. Expects `a` (the ability), `v` (its ability_view) and
+    `anchor` (the id attribute). Optional: `unlock_req` (the requirement for this unit), `hide_head`
+    (the page already names the ability), `collapse_pictures` (many cards on one page: fold the tile
+    pictures, the numbers and the range table stay visible). -#}
+<div class="ability-card" id="{{ anchor }}">
+  {% if not (hide_head is defined and hide_head) %}
+  <div class="ability-card-head">
+    <h4>{{ mac.icon(a.icon, 's') }}<span>{{ f.ability(a.id) }}</span> <span class="muted">#{{ a.id }}</span></h4>
+    <p class="chips">
+      <span class="chip with-icon">{{ mac.icon(m.damage_type_icon(a.stats.damage_type), 'xs') }}{{ f.damage_type(a.stats.damage_type) }}</span>
+      {% for key, label in v.tags %}<span class="chip pattern pattern-{{ key }}">{{ label }}</span>{% endfor %}
+      {% for tag, label in v.targets %}<span class="chip tag">{{ l('target_tags') }}: {{ label }}</span>{% endfor %}
+    </p>
+  </div>
+  {% endif %}
+
+  <dl class="tiles">
+    {% for t in v.tiles %}<div class="tile"><dt>{{ t.label }}</dt><dd>{{ t.value }}{% if t.get('note') %}<small>{{ t.note }}</small>{% endif %}</dd></div>{% endfor %}
+  </dl>
+
+  {% if v.range and not v.range.all %}
+  <div class="card-grid">
+    <div class="card-part">
+      <h5>{{ l('range_title') }}</h5>
+      {{ mac.range_matrix(v.range) }}
+    </div>
+    {% if v.grid or v.splash and not (collapse_pictures is defined and collapse_pictures) %}
+    <div class="card-part">
+      <h5>{{ l('area_title') }}</h5>
+      {% include "ability_area.html" %}
+    </div>
+    {% endif %}
+  </div>
+  {% elif v.grid or v.splash %}
+    {% if collapse_pictures is defined and collapse_pictures %}
+    <details class="note pictures">
+      <summary>{{ l('area_title') }}{% if v.tags %} · {% for key, label in v.tags %}{% if key in ('splash', 'multi', 'random', 'fixed') %}{{ label }}{% if not loop.last %} · {% endif %}{% endif %}{% endfor %}{% endif %}</summary>
+      {% include "ability_area.html" %}
+    </details>
+    {% else %}
+    <div class="card-grid">
+      <div class="card-part">
+        <h5>{{ l('area_title') }}</h5>
+        {% include "ability_area.html" %}
+      </div>
+    </div>
+    {% endif %}
+  {% endif %}
+
+  {% if v.statuses %}
+  <p class="muted">{{ l('col_status') }}:
+    {%- for sid, name, chance in v.statuses %} {{ mac.status_chip(sid) }} <span>{{ l('col_chance') }} {{ chance }}</span>{% endfor %}</p>
+  {% endif %}
+  {% if v.crit %}
+  <p class="muted">{{ l('crit_vs_tags') }}:
+    {%- for tag, label, bonus in v.crit %} <span class="chip">{{ label }} +{{ bonus }}</span>{% endfor %}</p>
+  {% endif %}
+  {% if unlock_req is defined and unlock_req %}
+  <p class="unlock">{{ l('unit_unlock') }}:
+    {% for p in unlock_req.get('prereqs') or [] %}{{ f.prereq(p) }}{% if not loop.last %}; {% endif %}{% endfor %}
+    {% if unlock_req.get('cost') %} · {{ f.rewards(unlock_req.cost)|join(', ') }}{% endif %}
+    {% if unlock_req.get('build_time') %} · {{ f.seconds(unlock_req.build_time) }}{% endif %}
+  </p>
+  {% endif %}
+  {% if v.fields %}
+  <dl class="kv small">
+    {% for key, value in v.fields %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+  {% endif %}
+  <details class="note">
+    <summary>{{ l('abil_notes_summary') }}</summary>
+    {% if v.range %}<p>{{ l('range_note')|replace('{rows}', v.range.rows) }}</p>{% endif %}
+    <p>{{ l('lof_note') }}</p>
+  </details>
+</div>
