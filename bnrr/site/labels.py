@@ -486,7 +486,7 @@ UI.update({
     "abil_hits": {"zh-hans": "伤害段数", "en": "Hits per use"},
     "abil_hits_detail": {"zh-hans": "每轮 {shots} 发 × {attacks} 轮", "en": "{shots} shots × {attacks} attacks"},
     "abil_turns": {"zh-hans": "{n} 回合", "en": "{n} turns"},
-    "abil_notes_summary": {"zh-hans": "射程与武器射击方法怎么读", "en": "How to read range and line of fire"},
+    "abil_notes_summary": {"zh-hans": "站在其他排时的射程，以及射击方法的依据", "en": "Range from the other rows, and where the line of fire names come from"},
     "ability_orphan": {"zh-hans": "没有任何单位使用这个技能", "en": "No unit uses this ability"},
     "moved_to": {"zh-hans": "这个技能的内容已并入单位页：", "en": "This ability is now shown on its unit's page:"},
     "unit_pvp_abilities": {"zh-hans": "仅 PvP 使用的技能", "en": "Abilities used in PvP only"},
@@ -516,34 +516,30 @@ UI.update({
     "row_mid": {"zh-hans": "中排", "en": "Middle"},
     "row_back": {"zh-hans": "后排", "en": "Back"},
     "range_too_close": {"zh-hans": "太近", "en": "too close"},
+    "range_matrix_intro": {
+        "zh-hans": "上面的图按单位站在己方前排绘制。站在中排或后排时能打到的敌方行如下（格内数字是两行的间距）：",
+        "en": "The picture above is drawn with the unit in its own front row. From the middle or back row it reaches these enemy rows (the number in a cell is the distance between the rows):",
+    },
+    "range_distance_note": {
+        "zh-hans": "技能配置里和距离有关的只有最小射程和最大射程，它们决定能打到哪几行；每格的伤害由该格的伤害百分比给出，配置里没有按距离修正伤害或命中的字段。",
+        "en": "Of distance, the ability configs hold only the minimum and maximum range, which decide the rows that can be reached; a cell's damage is its damage percent, and no field changes damage or accuracy with distance.",
+    },
     "lof_note": {
         "zh-hans": "武器射击方法在配置里是 0–3 的编码，没有附带名称表。上面的名称取自游戏自己的文本（触碰打击、直瞄射击、精准射击、间瞄射击）；编码与名称的对应是本站根据各编码下技能的特征推断的：0 基本是近战类，1 是枪炮类，2 是瞄准射击类，3 是炮弹、投掷与鱼雷类，最小射程大于 1 的技能也几乎都在 3 之下。",
         "en": "Line of fire is a 0-3 code in the configs with no name table attached. The names above are the game's own strings (Contact, Direct, Precise, Indirect); pairing them with the codes is this site's inference from the abilities under each code: 0 is mostly melee, 1 guns, 2 aimed shots, 3 shells, throws and torpedoes -- and nearly all abilities with a minimum range above 1 sit under 3.",
     },
     "area_title": {"zh-hans": "攻击范围", "en": "Area"},
-    "area_splash_title": {"zh-hans": "溅射到的相邻格子", "en": "Splash around the tile hit"},
-    "board_attacker": {"zh-hans": "攻击者", "en": "attacker"},
-    "board_note_target": {
-        "zh-hans": "红色是选中的格子，黄色是同一次攻击会打到的其他格子，虚线格子落在敌方半场之外。图按选中的格子位于敌方中排正中绘制；共 {total} 格，{on} 格在半场内。",
-        "en": "Red is the chosen tile, amber the other tiles the same attack reaches, dashed tiles fall outside the enemy half. Drawn with the chosen tile on the centre column of the enemy's middle row: {on} of {total} tiles are inside the half.",
-    },
-    "board_note_fixed": {
-        "zh-hans": "固定区域，落点不能调整：以攻击者（▲）为原点，图按攻击者站在己方前排绘制。黄色是攻击覆盖的格子，虚线格子落在敌方半场之外；共 {total} 格，{on} 格在半场内。",
-        "en": "A fixed area whose aim cannot move, laid out from the attacker (▲) and drawn with the attacker in its own front row. Amber is what the attack covers, dashed tiles fall outside the enemy half: {on} of {total} tiles are inside the half.",
-    },
-    "board_note_shape": {
-        "zh-hans": "红色是选中的格子，黄色是同一次攻击会打到的其他格子。",
-        "en": "Red is the chosen tile, amber the other tiles the same attack reaches.",
-    },
-    "board_numbers_pct": {"zh-hans": "格内数字是伤害百分比。", "en": "The number in a tile is its share of the damage."},
-    "board_numbers_weight": {
-        "zh-hans": "格内数字是随机落点的权重（配置原值，不是百分比）。",
-        "en": "The number in a tile is the raw config weight of a random drop, not a percentage.",
-    },
-    "area_splash_note": {
-        "zh-hans": "红色是被命中的格子，黄色是被溅射到的相邻格子；数字是伤害百分比。",
-        "en": "Red is the tile that was hit, amber the neighbouring tiles the splash reaches; the number is the share of the damage.",
-    },
+    # the battlefield picture carries its own meaning; the key under it names only what colour alone cannot
+    "field_enemy_row": {"zh-hans": "敌方{row}", "en": "Enemy {row}"},
+    "field_own_row": {"zh-hans": "己方{row}", "en": "Own {row}"},
+    "key_range": {"zh-hans": "能打到", "en": "can reach"},
+    "key_near": {"zh-hans": "太近，打不到", "en": "too close"},
+    "key_hit": {"zh-hans": "受到伤害", "en": "damaged"},
+    "key_target": {"zh-hans": "落点", "en": "landing cell"},
+    "key_weight": {"zh-hans": "数字是落点权重", "en": "number = landing weight"},
+    "key_uniform": {"zh-hans": "每格 {pct}", "en": "{pct} in every cell"},
+    "key_clipped": {"zh-hans": "另有 {n} 格在场地外", "en": "{n} more cells off the field"},
+    "key_unreachable": {"zh-hans": "站在前排打不到任何一行（最小射程 {min}）", "en": "reaches no row from the front row (minimum range {min})"},
     "abil_raw_summary": {"zh-hans": "每格的原始数据", "en": "Raw data per tile"},
     "abil_tiles_title": {
         "zh-hans": "配置里每个格子的原始字段，图上只标出了其中一部分：",

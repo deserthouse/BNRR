@@ -1,11 +1,11 @@
-"""The attack card: line of fire, hits per use, range by rows and the tile picture on the enemy half, read off
-the client data."""
+"""The attack card: line of fire, hits per use and the battlefield picture (the unit in its front row, the cells
+it reaches, the cells a hit damages), read off the client data."""
 from __future__ import annotations
 
 import re
 
 from bnrr.site.labels import Formatter
-from bnrr.site.views import ability_tags, ability_view, attack_board, attack_tiles, splash_board
+from bnrr.site.views import ability_tags, ability_view, attack_tiles, battlefield, splash_board
 
 
 def test_line_of_fire_codes_pair_with_the_game_names_in_order(model):
@@ -50,50 +50,69 @@ def test_hits_are_shots_times_attacks_and_tags_follow_the_configs(model):
     assert model.attack_pattern(model.abilities[106].stats)["back"] is True
 
 
-def kinds(board, row):
-    return [None if cell is None else cell["kind"] for cell in board["rows"][row]["cells"]]
+def flag(bf, row, name):
+    """One flag of one row of the picture, as a string over its five cells."""
+    return "".join("1" if cell[name] else "." for cell in bf["rows"][row]["cells"])
 
 
-def test_attack_board_lays_the_tiles_on_the_enemy_half(model):
-    """The picture is the enemy half (three rows of five) with the attack's tiles on it: the chosen tile
-    red, the other tiles amber, what falls outside the half dashed."""
-    raid = attack_board(model.abilities[5].stats, model)  # Air Raid: a 21-tile spread centred on the chosen tile
-    assert (raid["framed"], raid["fixed"], raid["numbers"]) == (True, False, None)  # every tile takes the full damage: no numbers
-    assert [row["label"] for row in raid["rows"]] == [None, "back", "mid", "front", None] and (raid["x0"], raid["x1"]) == (-4, 4)
-    assert kinds(raid, 2) == ["off", None, "hit", "plain", "target", "plain", "hit", None, "off"]  # the middle row
-    assert kinds(raid, 0) == [None, None, "off", None, "off", None, "off", None, "off"]  # beyond the enemy's back row
-    assert (raid["total"], raid["on_board"], raid["overflow"]) == (21, 7, True)
+def values(bf, row):
+    return [cell["value"] for cell in bf["rows"][row]["cells"]]
 
-    gas = attack_board(model.abilities[4].stats, model)  # Stinging Gas: a fixed 5 x 9 block in front of the attacker
-    assert (gas["framed"], gas["fixed"]) == (True, True) and len(gas["rows"]) == 5
-    assert kinds(gas, 3) == ["off", "off", "hit", "hit", "hit", "hit", "hit", "off", "off"]  # the enemy's back row
-    assert kinds(gas, 4) == kinds(gas, 3) and gas["rows"][4]["label"] == "front"
-    assert (gas["total"], gas["on_board"]) == (45, 15)
 
-    flame = attack_board(model.abilities[172].stats, model)  # Deep Flame: one column ahead, falling off with distance
-    assert flame["numbers"] == "pct" and (flame["x0"], flame["x1"]) == (-2, 2)  # the whole half is drawn, the column sits in its middle
-    assert [(kinds(flame, r)[2], flame["rows"][r]["cells"][2]["value"]) for r in range(4)] == [
-        ("off", 55), ("hit", 85), ("hit", 100), ("hit", 100)]  # from beyond the back row down to the front row
-    assert (flame["total"], flame["on_board"]) == (4, 3)
+def test_battlefield_shows_the_unit_its_reach_and_the_damage(model):
+    """Six rows of five: the enemy's back, middle and front rows, then our front, middle and back rows, the
+    unit in the middle of our front row. Enemy cells in reach are flagged, cells inside the minimum range
+    too, damaged cells carry their share of the damage and the landing cell is marked."""
+    f = Formatter(model, "zh-hans")
+    shoot = battlefield(model.abilities[216].stats, model, f)  # the Trooper's rifle: 1-2, one target cell
+    assert [row["label"] for row in shoot["rows"]] == ["敌方后排", "敌方中排", "敌方前排", "己方前排", "己方中排", "己方后排"]
+    assert (flag(shoot, 3, "unit"), flag(shoot, 0, "unit")) == ("..1..", ".....")
+    assert (flag(shoot, 0, "range"), flag(shoot, 1, "range"), flag(shoot, 2, "range")) == (".....", "11.11", "11111")  # the landing cell shows the hit, not the reach
+    assert flag(shoot, 1, "target") == "..1.." and flag(shoot, 1, "hit") == "..1.." and values(shoot, 1) == [None] * 5
+    assert [kind for kind, _ in shoot["key"]] == ["range", "uniform", "target"] and shoot["splash"] is None
 
-    yo_yo = attack_board(model.abilities[2].stats, model)  # Low Yo-Yo: three candidate tiles with their weights
-    assert yo_yo["numbers"] == "weight" and [row["label"] for row in yo_yo["rows"]] == ["back", "mid", "front"]
-    assert kinds(yo_yo, 1) == ["plain", "hit", "target", "hit", "plain"]
-    assert [cell["value"] for cell in yo_yo["rows"][1]["cells"]] == [None, 50, 82, 50, None]
+    shell = battlefield(model.abilities[77].stats, model, f)  # artillery: 2-5, the splash lands on the middle row
+    assert (flag(shell, 0, "range"), flag(shell, 1, "range"), flag(shell, 2, "near")) == ("11.11", "1...1", "11.11")  # the splash cross shows damage, not reach
+    assert flag(shell, 2, "range") == "....."  # the adjacent row cannot be targeted, only splashed
+    assert values(shell, 0) == [None, None, "25%", None, None] and values(shell, 1) == [None, "25%", "100%", "25%", None]
+    assert values(shell, 2) == [None, None, "25%", None, None] and flag(shell, 1, "target") == "..1.."
+    assert [kind for kind, _ in shell["key"]] == ["range", "near", "target"]
 
-    back = attack_board(model.abilities[106].stats, model)  # back-facing: no row geometry, just the shape
-    assert (back["framed"], len(back["rows"]), back["on_board"]) == (False, 1, 9)
-    assert kinds(back, 0) == ["hit"] * 4 + ["target"] + ["hit"] * 4
-    assert attack_board(model.abilities[216].stats, model) is None  # one target tile: no picture
+    gas = battlefield(model.abilities[4].stats, model, f)  # Stinging Gas: a fixed block covering the whole enemy side
+    assert all(flag(gas, row, "hit") == "11111" for row in range(3)) and all(flag(gas, row, "target") == "....." for row in range(3))
+    assert dict(gas["key"])["clipped"] == "另有 30 格在场地外"
+
+    raid = battlefield(model.abilities[5].stats, model, f)  # Air Raid: a spread of cells, each splashing sideways
+    assert (flag(raid, 0, "hit"), flag(raid, 1, "hit"), flag(raid, 2, "hit")) == (".1.1.", "1.1.1", ".1.1.")
+    assert flag(raid, 1, "target") == "..1.." and dict(raid["key"])["clipped"] == "另有 14 格在场地外"
+    assert [[cell["value"] for cell in row["cells"]] for row in raid["splash"]["rows"]] == [["20%", "100%", "20%"]]
+
+    yo_yo = battlefield(model.abilities[2].stats, model, f)  # Low Yo-Yo: random drops, the weights in the cells
+    assert values(yo_yo, 1) == [None, 50, 82, 50, None] and flag(yo_yo, 1, "target") == "..1.."  # weights as configured, no percent sign
+    assert "weight" in dict(yo_yo["key"]) and yo_yo["splash"] is not None
+
+    flame = battlefield(model.abilities[172].stats, model, f)  # Deep Flame: one column ahead, falling off with distance
+    assert [values(flame, row)[2] for row in range(3)] == ["85%", "100%", "100%"] and dict(flame["key"])["clipped"] == "另有 1 格在场地外"
+
+    far = battlefield(model.abilities[261].stats, model, f)  # minimum range 4: nothing in reach from the front row
+    assert all(flag(far, row, "near") == "11111" and flag(far, row, "range") == "....." for row in range(3))
+    assert "unreachable" in dict(far["key"])
+
+
+def test_a_back_facing_attack_gets_its_bare_shape(model):
+    f = Formatter(model, "zh-hans")
+    back = battlefield(model.abilities[106].stats, model, f)  # no row geometry to anchor to
+    assert back["rows"] is None and len(back["shape"]["rows"]) == 1
+    assert [None if cell is None else cell["kind"] for cell in back["shape"]["rows"][0]["cells"]] == ["hit"] * 4 + ["target"] + ["hit"] * 4
 
 
 def test_splash_board_shows_the_tile_hit_and_its_neighbours(model):
     machine_gun = splash_board(model.abilities[1].stats)
-    assert kinds(machine_gun, 0) == [None, "hit", None] and kinds(machine_gun, 1) == ["hit", "target", "hit"]
-    assert machine_gun["rows"][1]["cells"][1]["value"] == 100 and machine_gun["rows"][0]["cells"][1]["value"] == 25
+    kinds = [[None if cell is None else cell["kind"] for cell in row["cells"]] for row in machine_gun["rows"]]
+    assert kinds == [[None, "hit", None], ["hit", "target", "hit"], [None, "hit", None]]
+    assert machine_gun["rows"][1]["cells"][1]["value"] == "100%" and machine_gun["rows"][0]["cells"][1]["value"] == "25%"
     air_raid = splash_board(model.abilities[5].stats)  # only the neighbours left and right of the tile hit
-    assert len(air_raid["rows"]) == 1 and kinds(air_raid, 0) == ["hit", "target", "hit"]
-    assert [cell["value"] for cell in air_raid["rows"][0]["cells"]] == [20, 100, 20]
+    assert [[cell["value"] for cell in row["cells"]] for row in air_raid["rows"]] == [["20%", "100%", "20%"]]
     assert splash_board(model.abilities[216].stats) is None  # no splash
 
 
@@ -107,23 +126,22 @@ def card(site, model, ident, lang=""):
 
 def test_attack_cards_render_on_the_unit_pages(model, site):
     zh = card(site, model, 216)  # the Trooper's Shoot
-    for needle in ("能打到哪几行", "直瞄射击", "伤害段数", "×1", "1–2", "冷却", "前排", "暴击率", "5%"):
+    for needle in ("直瞄射击", "伤害段数", "×1", "1–2", "冷却", "暴击率", "5%", 'class="cell own unit"', "敌方中排", "能打到", "落点"):
         assert needle in zh, needle
-    assert 'class="ok"' in zh and 'class="far"' in zh and "射程覆盖全部行距" not in zh
     tile_block = zh.split('<dl class="tiles">', 1)[1].split("</dl>", 1)[0]  # the order the wikis list an attack in
     assert tile_block.index("射程") < tile_block.index("武器射击方法") < tile_block.index("攻击力") < tile_block.index("暴击率") \
         < tile_block.index("穿甲") < tile_block.index("伤害段数")
+    assert 'class="grid matrix"' in zh  # the row-by-row table sits in the folded notes, under the picture
     gas = card(site, model, 4)  # Stinging Gas: a fixed area in front of the attacker
-    assert gas.count('<td class="tile-cell hit">') == 15 and gas.count('<td class="tile-cell off">') == 30
-    assert "<span>▲ 攻击者</span>" in gas and "固定区域" in gas and "15 格在半场内" in gas and 'row-name">后排' in gas
+    assert gas.count('cell enemy hit') == 15 and "另有 30 格在场地外" in gas
     yo_yo = card(site, model, 2)  # random drops with a splash
-    picture = yo_yo.split('<div class="board', 1)[1].split("</details>", 1)[0]  # the boards and their notes, not the raw table
-    assert picture.count(">50<") == 2 and ">82<" in picture and ">100<" in picture and picture.count(">25<") == 4
-    assert "随机落点" in yo_yo and "溅射" in yo_yo and "射程覆盖全部行距" in yo_yo
-    back = card(site, model, 106)  # back-facing: reach is not a row count, so no range table
-    assert "后向" in back and "触碰打击" in back and "能打到哪几行" not in back
-    english = card(site, model, 77, "en")  # artillery: the adjacent enemy row is too close
-    assert "Indirect" in english and "too close" in english and "Rows it reaches" in english
+    picture = yo_yo.split('<div class="field">', 1)[1].split("</details>", 1)[0]
+    assert picture.count(">50<") == 2 and ">82<" in picture and "数字是落点权重" in picture and ">100%<" in picture
+    assert "随机落点" in yo_yo and "溅射" in picture
+    back = card(site, model, 106)  # back-facing: a bare shape, no battlefield, no row table
+    assert "后向" in back and "触碰打击" in back and 'class="field"' not in back and "敌方后排" not in back
+    english = card(site, model, 77, "en")
+    assert "too close" in english and "Enemy Middle" in english and "Own Front" in english
     double = card(site, model, 218)  # the Trooper's Double Shot, on the Trooper's page
     assert "×2" in double and "每轮 1 发 × 2 轮" in double and "1–2" in double
     assert 'href="/units/506/#a218"' in (site / "abilities" / "218" / "index.html").read_text(encoding="utf-8")
@@ -132,11 +150,11 @@ def test_attack_cards_render_on_the_unit_pages(model, site):
 
 
 def test_tile_data_stays_reachable_without_cluttering_the_picture(model, site):
-    """The picture carries no raw field names; every tile's config numbers sit in a folded table instead."""
-    flame = card(site, model, 172)  # Deep Flame: four tiles ahead
-    notes = re.findall(r'<p class="note board-note">(.*?)</p>', flame, re.S)
-    assert notes and all(not re.search(r"damage_percent|\border\b|weight", note) for note in notes)
-    assert "格内数字是伤害百分比" in notes[0]
+    """The picture and its key carry no raw field names; every tile's config numbers sit in a folded table instead."""
+    flame = card(site, model, 172)  # Deep Flame: four cells ahead
+    picture = flame.split('<div class="field">', 1)[1].split('<details class="note">', 1)[0]
+    assert not re.search(r"damage_percent|\border\b|weight|target_area", picture)
+    assert 'class="field-key"' in picture and ">85%<" in picture and ">100%<" in picture
     assert flame.count('<th scope="col">pos</th>') == 1 and "damage_percent" in flame and "<td>55</td>" in flame and "<td>4</td>" in flame
     f = Formatter(model, "zh-hans")
     view = ability_view(model.abilities[4], model, f)
@@ -171,7 +189,7 @@ def test_abilities_live_on_unit_pages_and_old_addresses_redirect(model, site):
     for weapon in model.units[9].weapons:
         for ident in weapon.ability_ids + weapon.pvp_ability_ids:
             assert f'id="a{ident}"' in helicopter, ident
-    # with three or more cards the tile pictures start folded
+    # with three or more cards the pictures start folded
     assert helicopter.count("<details class=\"note pictures\">") >= 1
 
 
@@ -188,6 +206,6 @@ def test_tiles_and_tags_for_a_known_ability(model):
     assert [key for key, _ in ability_tags(model.abilities[5].stats, model, f)] == ["multi", "splash"]
     assert [key for key, _ in ability_tags(model.abilities[2].stats, model, f)] == ["random", "splash"]
     assert ability_tags(model.abilities[216].stats, model, f) == []  # a single-target shot needs no tag
-    view = ability_view(model.abilities[13], model, f)
-    assert view["board"] is None and len(view["splash"]["rows"]) == 3  # a splash, no attack area
-    assert ability_view(model.abilities[216], model, f)["board"] is None  # one target tile: no picture
+    sprayed = ability_view(model.abilities[13], model, f)["field"]  # a splash with a single target cell
+    assert values(sprayed, 1)[2] == "100%" and values(sprayed, 0)[2] == "25%"
+    assert flag(ability_view(model.abilities[216], model, f)["field"], 1, "target") == "..1.."

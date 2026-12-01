@@ -1,11 +1,10 @@
-{#- The tile pictures of one ability (its attack area and its splash); included by ability_card.html
-    with `v` set. -#}
-{% if v.board %}
-{{ mac.board(v.board) }}
-<p class="note board-note">{% if v.board.framed %}{{ l('board_note_fixed' if v.board.fixed else 'board_note_target', on=v.board.on_board, total=v.board.total) }}{% else %}{{ l('board_note_shape') }}{% endif %}{% if v.board.numbers %} {{ l('board_numbers_' ~ v.board.numbers) }}{% endif %}</p>
+{#- The picture of one ability; included by ability_card.html with `v` set. A back-facing attack has no row
+    geometry, so it gets its bare shape; everything else is drawn on the battlefield. -#}
+{% if v.field %}
+{% if v.field.shape %}
+{{ mac.shape(v.field.shape) }}
+{% if v.field.key %}<p class="field-key">{% for kind, label in v.field.key %}<span class="key-item"><i class="swatch {{ kind }}"></i>{{ label }}</span>{% endfor %}</p>{% endif %}
+{% else %}
+{{ mac.battlefield(v.field, unit.icon if unit is defined else a.icon) }}
 {% endif %}
-{% if v.splash %}
-{% if v.board %}<p class="note board-subtitle">{{ l('area_splash_title') }}</p>{% endif %}
-{{ mac.board(v.splash) }}
-<p class="note">{{ l('area_splash_note') }}</p>
 {% endif %}

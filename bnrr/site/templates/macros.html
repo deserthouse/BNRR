@@ -49,27 +49,36 @@
 {% endif %}
 {%- endmacro %}
 
-{#- A tile picture the way the game shows an attack when a target is picked. With a frame, the enemy half of
-    the battlefield is the picture (row names at the right, the attacker marked under it): the chosen tile is
-    red, the other tiles the attack reaches are amber, tiles outside the half are dashed. A tile carries a
-    number only when it says something (damage percent, or the weight of a random drop). Without a frame
-    (splash, back-facing attacks) it is just the shape. Rows run from the enemy's back (top) to the
-    attacker's side (bottom). -#}
-{% macro board(b) -%}
-{% if b %}
-<div class="board{% if not b.framed %} shape{% endif %}{% if b.fixed %} fixed{% endif %}">
+{#- The battlefield with an attack drawn on it: the unit's icon in the middle of its own front row, the enemy
+    cells it can reach outlined, the cells inside its minimum range hatched, the cells a hit damages in amber
+    with their share of the damage and the landing cell in red. Row names at the right; a small key under the
+    picture names only what colour alone cannot. `icon_name` is the unit's sprite (the ability's own when no
+    unit is at hand). -#}
+{% macro battlefield(b, icon_name) -%}
+<div class="field">
+  <table class="field-grid">
+    {% for row in b.rows %}{% if row.side == 'own' and loop.first %}<tr class="frontline"><td colspan="{{ row.cells|length + 1 }}"></td></tr>{% endif %}
+    <tr class="{{ row.side }}">
+      {%- for c in row.cells %}
+      <td class="cell {{ row.side }}{% if c.unit %} unit{% endif %}{% if c.range %} range{% endif %}{% if c.near %} near{% endif %}{% if c.hit %} hit{% endif %}{% if c.target %} target{% endif %}">{% if c.unit %}{{ icon(icon_name, 's') }}{% elif c.value is not none %}<b>{{ c.value }}</b>{% endif %}</td>
+      {%- endfor %}
+      <td class="rowlabel">{{ row.label }}</td>
+    </tr>{% endfor %}
+  </table>
+  {% if b.splash %}<div class="splash-inset"><span class="inset-title">{{ l('pattern_splash') }}</span>{{ shape(b.splash) }}</div>{% endif %}
+</div>
+{% if b.key %}<p class="field-key">{% for kind, label in b.key %}<span class="key-item"><i class="swatch {{ kind }}"></i>{{ label }}</span>{% endfor %}</p>{% endif %}
+{%- endmacro %}
+
+{#- A bare tile shape (a back-facing attack, the splash inset): the landing cell in red, the rest in amber. -#}
+{% macro shape(b) -%}
+<div class="board shape">
   <table class="board-grid">
     {% for row in b.rows %}<tr>
       {%- for cell in row.cells %}{% if cell %}<td class="tile-cell {{ cell.kind }}">{% if cell.value is not none %}<b>{{ cell.value }}</b>{% endif %}</td>{% else %}<td class="tile-cell empty"></td>{% endif %}{% endfor %}
-      <td class="row-name">{% if row.label %}{{ l('row_' ~ row.label) }}{% endif %}</td>
     </tr>{% endfor %}
-    {% if b.fixed %}<tr class="attacker-row">
-      {% for x in range(b.x0, b.x1 + 1) %}<td class="attacker-cell">{% if x == 0 %}<span>▲ {{ l('board_attacker') }}</span>{% endif %}</td>{% endfor %}
-      <td></td>
-    </tr>{% endif %}
   </table>
 </div>
-{% endif %}
 {%- endmacro %}
 
 {#- Which enemy rows an attack reaches from each of the attacker's rows; a cell shows the row distance. -#}

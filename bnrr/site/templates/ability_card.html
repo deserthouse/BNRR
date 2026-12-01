@@ -19,36 +19,17 @@
     {% for t in v.tiles %}<div class="tile"><dt>{{ t.label }}</dt><dd>{{ t.value }}{% if t.get('note') %}<small>{{ t.note }}</small>{% endif %}</dd></div>{% endfor %}
   </dl>
 
-  {#- Pictures: the range table (which enemy rows it reaches) and the tile picture (the attack area, the splash).
-      With many cards on one page the tile picture starts folded; the range table never does. -#}
-  {% set has_picture = v.board or v.splash %}
-  {% set folded = has_picture and (collapse_pictures is defined and collapse_pictures) %}
-  {% set has_matrix = v.range and not v.range.all %}
-  {% if has_matrix %}
-  <div class="card-grid">
-    <div class="card-part">
-      <h5>{{ l('range_title') }}</h5>
-      {{ mac.range_matrix(v.range) }}
-    </div>
-    {% if has_picture and not folded %}
-    <div class="card-part">
-      <h5>{{ l('area_title') }}</h5>
-      {% include "ability_area.html" %}
-    </div>
-    {% endif %}
-  </div>
-  {% elif v.range %}
-  <p class="note">{{ l('range_any') }}</p>
-  {% endif %}
-  {% if has_picture %}
+  {#- The battlefield picture says the range and the damage in one look; the row-by-row table and the notes
+      sit folded below. With many cards on one page the picture starts folded too. -#}
+  {% set folded = v.field and (collapse_pictures is defined and collapse_pictures) %}
+  {% if v.field %}
     {% if folded %}
     <details class="note pictures">
       <summary>{{ l('area_title') }}{% if v.tags %} · {% for key, label in v.tags %}{{ label }}{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</summary>
       {% include "ability_area.html" %}
     </details>
-    {% elif not has_matrix %}
+    {% else %}
     <div class="card-part standalone">
-      <h5>{{ l('area_title') }}</h5>
       {% include "ability_area.html" %}
     </div>
     {% endif %}
@@ -76,7 +57,12 @@
   {% endif %}
   <details class="note">
     <summary>{{ l('abil_notes_summary') }}</summary>
+    {% if v.range and not v.range.all %}
+    <p>{{ l('range_matrix_intro') }}</p>
+    {{ mac.range_matrix(v.range) }}
+    {% elif v.range %}<p>{{ l('range_any') }}</p>{% endif %}
     {% if v.range %}<p>{{ l('range_note')|replace('{rows}', v.range.rows) }}</p>{% endif %}
+    <p>{{ l('range_distance_note') }}</p>
     <p>{{ l('lof_note') }}</p>
   </details>
   {% if v.tiles_raw or v.area_fields %}
