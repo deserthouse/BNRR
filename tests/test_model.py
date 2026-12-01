@@ -1,10 +1,12 @@
 """The committed snapshot must load into a model that passes every referential check.
 
-Pinned values were read from Steam build 26921030. A game update legitimately changes them: after
-re-extracting, review the new numbers and update them together with the snapshot.
+Pinned values were read from Steam build 26921030 and hold unchanged for 27031189 (4.21.1). A game update
+legitimately changes them: after re-extracting, review the new numbers and update them together with the
+snapshot.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from bnrr.model import RANK_STATS, STAT_ICONS, Model, load_snapshot, snapshot_order
@@ -13,7 +15,8 @@ EXPECTED_COUNTS = {
     "units": 932, "unit_groups": 494, "abilities": 588, "status_effects": 41, "encounters": 4817, "encounter_groups": 317,
     "spawn_tables": 295, "missions": 1310, "levels": 70, "buildings": 225, "jobs": 422, "boss_strikes": 3,
 }
-CONFIGS_BUNDLE = "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/configs_assets_all_62511d8383389ca43ef3410ea5c1ebc0.bundle"
+# The bundle's file name carries its content hash, so it changes with every data update (4.21.0 → 4.21.1 did).
+CONFIGS_BUNDLE = re.compile(r"BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/configs_assets_all_[0-9a-f]{32}\.bundle")
 METADATA_FILE = "BattleNations_Data/il2cpp_data/Metadata/global-metadata.dat"
 
 
@@ -27,7 +30,9 @@ def test_snapshot_passes_validation(model):
 def test_snapshot_provenance(model):
     meta = model.meta
     assert meta["build_id"] == f"{meta['game_version']}-steam-{meta['steam_build_id']}"
-    assert {CONFIGS_BUNDLE, METADATA_FILE} <= set(meta["source_sha256"])
+    configs_bundles = [key for key in meta["source_sha256"] if CONFIGS_BUNDLE.fullmatch(key)]
+    assert len(configs_bundles) == 1, configs_bundles
+    assert METADATA_FILE in meta["source_sha256"]
     assert all(len(digest) == 64 for digest in meta["source_sha256"].values())
     assert meta["counts"]["configs"] == len(model.snapshot.configs) == 31
     assert set(model.strings) == {"en", "zh-hans"}

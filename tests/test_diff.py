@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 
 from bnrr.diff import RAW_TABLES, diff_models, diff_snapshots, flatten
 from bnrr.model import Model, load_snapshot
@@ -59,6 +60,12 @@ def test_flatten_orders_and_indexes_lists_deterministically():
     assert flatten(3) == {"": 3}
 
 
+def committed_snapshot(build_id: str) -> Path:
+    found = [p for p in (Path(__file__).resolve().parent.parent / "data" / "builds").iterdir() if p.name == build_id]
+    assert len(found) == 1, build_id
+    return found[0]
+
+
 def test_sections_and_tables_shown_as_they_are_are_compared(model):
     """The first real update (4.21.0 → 4.21.1) moved the attacker's unit slots in zone 2 from 7 to 10 and the
     diff did not see it. The zone, layout and tag tables of battle_config and the building, job, mission,
@@ -84,6 +91,22 @@ def test_sections_and_tables_shown_as_they_are_are_compared(model):
             ("config", 0, "missions.1[0].description")} <= got
     assert {c[2].split(".")[0] for c in got if c[0] == "config"} == set(RAW_TABLES)
     assert not [c for c in got if c[0] in ("unit", "ability", "class")]  # the raw copies were changed, not the entities
+
+
+def test_the_first_real_update_is_reported_field_by_field():
+    """4.21.0 → 4.21.1 is a balance hotfix: one ability, seven units and the attacker's slots in zone 2."""
+    result = diff_snapshots(committed_snapshot("4.21.0-steam-26921030"), committed_snapshot("4.21.1-steam-27031189"))
+    assert result["by_kind"] == {"ability": 9, "unit": 98, "setting": 1}
+    rows = {(c["kind"], c["id"], c["field"]): (c["old"], c["new"]) for c in result["changes"]}
+    assert rows[("ability", 469, "stats.max_range")] == (3, 2)  # Massive Strike reaches one row less
+    assert rows[("ability", 469, "stats.target_area.data[0].damage_percent")] == (50, 100)
+    assert rows[("unit", 500, "rank1.defense")] == (45, 55) and rows[("unit", 500, "rank6.dodge")] == (45, 55)
+    assert rows[("unit", 500, "weapons.2.stats.base_damage_min")] == (85, 104)
+    assert rows[("unit", 866, "rank1.armor_damage_mods.cold")] == (1.0, 0.8)
+    assert rows[("unit", 148, "base.healing.heal_cost.chem_vials")] == (15, 6)
+    assert rows[("setting", 0, "zones.2.unit_slots.attacker.basic")] == (7, 10)
+    assert {c["id"] for c in result["changes"] if c["kind"] == "unit"} == {148, 500, 522, 832, 866, 869, 913}
+    assert "108 changes" in result["summary_text"]
 
 
 def test_diff_snapshots_cli_shape(snapshot_dir):

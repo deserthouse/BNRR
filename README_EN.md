@@ -15,7 +15,7 @@ An unofficial reference database for Battle Nations (Madrona Games remake), gene
 
 </div>
 
-Everything here is unpacked from the latest version of the game files: **4.21.0** (Steam build 26921030, released 2026-11-26), extracted on 2026-11-30 — units, abilities, status effects, damage types, encounters, spawn tables, missions, player levels and global settings, shown with the game's own icons. After a game update the files are unpacked again.
+Everything here is unpacked from the latest version of the game files: **4.21.1** (Steam build 27031189, released 2026-12-01), extracted on 2026-12-01 — units, abilities, status effects, damage types, encounters, spawn tables, missions, player levels and global settings, shown with the game's own icons. After a game update the files are unpacked again.
 
 ## 📸 Screenshots
 
@@ -31,7 +31,7 @@ Everything here is unpacked from the latest version of the game files: **4.21.0*
 - **Versions of a unit that share a name sit together**: 494 names, 932 versions (the trainable one and enemy versions tiered by encounter level) compared side by side.
 - **Abilities stay with their units**: an ability is not a page of its own but an attack card — range as a table by row, area as a tile picture, hits, cooldown and line of fire at a glance.
 - **Light and dark themes** follow the system and can be chosen by hand.
-- **Version diff**: after a game update, extract again and every numeric change between the two versions is listed.
+- **Version diff**: after a game update, extract again and every change between the two versions is listed (units, abilities, status effects, classes, settings, player levels, spawn tables, encounters, and the config tables shown as they are: buildings, jobs, missions, boss strikes and others).
 - The generated site is static: no cookies, no analytics, no third-party requests.
 
 | Section | What it covers |
@@ -46,7 +46,7 @@ Everything here is unpacked from the latest version of the game files: **4.21.0*
 | Buildings | 225 buildings with descriptions, cost, footprint, upgrade table, taxes, production jobs and the units trained there |
 | Boss Strike | Every tier's point requirements, rewards and progress cost for each configured event |
 | Promotions | SP, cost, time, rewards and requirements of every rank-up, comparable across units |
-| Version diff | Numeric differences between two game versions (needs two snapshots) |
+| Version diff | Every difference between two game versions (needs two snapshots) |
 
 ## 🚀 Build locally
 
@@ -61,7 +61,7 @@ python -m bnrr build      # generates the site from the newest snapshot in data/
 python -m bnrr serve      # preview at http://127.0.0.1:8787/ (add --port if it is taken)
 ```
 
-The repository already contains one snapshot (Steam build 26921030, game version 4.21.0), so the game itself is not needed to build.
+The repository already contains two snapshots (Steam build 26921030 / game 4.21.0 and Steam build 27031189 / game 4.21.1), so the game itself is not needed to build; the version diff page is generated from them.
 
 ## ❓ Known limits
 
@@ -81,7 +81,7 @@ python -m bnrr update   # after a game update: the four steps below in one go, s
 
 python -m bnrr extract   # read-only scan of the local Steam install -> data/builds/<version>-steam-<build>/
 python -m bnrr check     # validate the newest snapshot and report whether the installed game still matches it
-python -m bnrr build     # rebuild; the version diff page lists every numeric change against the previous snapshot
+python -m bnrr build     # rebuild; the version diff page lists every change against the previous snapshot
 python -m pytest         # about 4 minutes: builds the whole site once and crawls every link
 ```
 
@@ -103,7 +103,7 @@ bnrr/
   metadata.py    reads enums from IL2CPP metadata (version 108)
   extract.py     snapshot extraction: config files, referenced localization, enums, icons, source fingerprints
   model.py       snapshot -> entities and reverse indexes, with referential validation
-  diff.py        numeric differences between two snapshots
+  diff.py        every difference between two snapshots
   site/          site generation: views, templates, stylesheet, script
 tests/           pytest; the site tests build the whole site once and crawl every link
 data/builds/     one snapshot per game version (configs/, localization/, enums.json, icons/)

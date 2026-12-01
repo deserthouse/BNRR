@@ -15,6 +15,8 @@ import pytest
 
 from bnrr.model import Model, load_snapshot
 from bnrr.site import DEFAULT_LANG, OTHER_LANG, OutputError, SiteBuilder, build_site
+from bnrr.site.labels import Formatter
+from bnrr.site.views import diff_field_label
 
 HREF = re.compile(r'(?:href|src)="([^"]+)"')
 ID = re.compile(r'\bid="([^"]+)"')
@@ -262,9 +264,24 @@ def test_output_directory_that_is_not_ours_is_refused(tmp_path):
     assert (tmp_path / "precious.txt").read_text(encoding="utf-8") == "keep"
 
 
-def test_changelog_page_explains_the_single_snapshot(site):
+def test_changelog_page_lists_the_first_real_update(site, model):
+    """4.21.0 → 4.21.1: the page names both builds, counts the changes by kind and shows the rows a player
+    would look for — the nerfed ability, a buffed unit and the attacker's slots in zone 2."""
     page = (site / "changelog" / "index.html").read_text(encoding="utf-8")
-    assert "目前只有一个快照" in page
+    assert "目前只有一个快照" not in page
+    assert ('<h2><code>4.21.0-steam-26921030</code> → <code>4.21.1-steam-27031189</code> '
+            '<span class="muted">108</span></h2>') in page
+    f = Formatter(model, "zh-hans")
+
+    def row(link: str, name: str, field: str, old: str, new: str) -> str:
+        return (f'<a href="{link}">{name}</a></th>\\s*<td>{field}</td>\\s*<td>{old}</td>\\s*<td>{new}</td>')
+
+    assert re.search(row("/abilities/469/", f.ability(469), diff_field_label("ability", "stats.max_range", f), "3", "2"), page)
+    assert re.search(row("/units/500/", f.unit(500), diff_field_label("unit", "rank1.defense", f), "45", "55"), page)
+    assert re.search(row("/settings/#zones", "攻击 #2", "zones.2.unit_slots.attacker.basic", "7", "10"), page)
+    assert "<h3>兵种 <span class=\"muted\">98</span></h3>" in page and "<h3>技能 <span class=\"muted\">9</span></h3>" in page
+    assert "<h3>全局参数 <span class=\"muted\">1</span></h3>" in page and "其他配置表" not in page  # no raw table changed
+    assert 'id="zones"' in (site / "settings" / "index.html").read_text(encoding="utf-8")  # the zone row's target
 
 
 def test_changelog_page_lists_changes_in_the_tables_it_shows_as_they_are(tmp_path, snapshot_dir, model):
