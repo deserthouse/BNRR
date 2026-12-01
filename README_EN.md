@@ -29,6 +29,7 @@ Everything here is unpacked from the latest version of the game files: **4.21.0*
 - **Simplified Chinese and English**, with names taken from the game's own text.
 - **Site search and list filters** run in the browser; the search index is downloaded on first use.
 - **Versions of a unit that share a name sit together**: 494 names, 932 versions (the trainable one and enemy versions tiered by encounter level) compared side by side.
+- **Abilities stay with their units**: an ability is not a page of its own but an attack card — range as a table by row, area as a tile picture, hits, cooldown and line of fire at a glance.
 - **Light and dark themes** follow the system and can be chosen by hand.
 - **Version diff**: after a game update, extract again and every numeric change between the two versions is listed.
 - The generated site is static: no cookies, no analytics, no third-party requests.
@@ -36,7 +37,7 @@ Everything here is unpacked from the latest version of the game files: **4.21.0*
 | Section | What it covers |
 |---|---|
 | Units | Stats and kill rewards by rank, damage modifiers, SP and costs to rank up, weapons and abilities, status immunities, training and healing costs, the building that trains it, which encounters feature it; versions that share a name are compared |
-| Abilities | Damage type, attack power, armor piercing, range, cooldown, target area, applied status effects and their chances, unlock requirements per unit |
+| Abilities | Shown on the unit page, one attack card per ability: a table of which enemy rows the attack reaches from the attacker's front / middle / back row, hits per use, line of fire, cooldown, prep time, tile pictures of its area (damage percent, hit order, splash shape), applied status effects and their chances, unlock requirements; plus one table of all abilities filterable by damage type and area |
 | Status effects | Duration, control effects, damage taken while active, abilities that apply it, units immune to it |
 | Damage types | Every type and the damage modifier table by unit class |
 | Encounters | Enemy composition (wave by wave for multi-wave fights), level, placement, fixed rewards, spawn tables that contain it, missions that need it |
@@ -70,6 +71,7 @@ The repository already contains one snapshot (Steam build 26921030, game version
 - One display name can belong to several units or encounters; lists tell them apart by id or key.
 - Icons: the snapshot holds 1,515 game sprites. Entities whose icon the game neither defines nor ships (4 units, 1 encounter, the Projectile damage type) are shown as text only; the damage types page explains how icons are paired.
 - Damage: the minimum–maximum damage the game displays comes from a formula that is not in the client configs, so the site shows the configured base value and computes no averages.
+- Line of fire: a 0-3 code in the configs with no name table. The four names shown (Contact, Direct, Precise, Indirect) are the game's own strings; pairing them with the codes is this site's inference from the abilities under each code, which the attack card says.
 - When a field's meaning cannot be determined from the data alone, the page shows the raw value under its field name instead of stating how the mechanic works.
 
 ## 🔄 After a game update
