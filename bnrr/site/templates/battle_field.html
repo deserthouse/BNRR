@@ -1,0 +1,19 @@
+{#- The interactive battlefield of a unit page: one field for all of the unit's abilities. The unit can be moved
+    within its own side and the landing cell aimed within reach; the share and the base damage can be switched;
+    the rank and the same-name version can be changed. Without JavaScript the server-drawn picture of the first
+    ability stays. Expects `battle` (field_data), `battle_json` (the same as text), `unit` and `first_field`
+    (the static picture). -#}
+<div class="battle-lab" data-prefix="{{ prefix }}">
+  <div class="battle-controls">
+    <div class="battle-abilities chips" role="group" aria-label="{{ l('battle_abilities') }}"></div>
+    <label class="battle-ctl">{{ l('battle_rank') }} <select class="battle-rank"></select></label>
+    <label class="battle-ctl">{{ l('battle_variant') }} <select class="battle-variant"></select></label>
+    <label class="battle-ctl battle-toggle"><input type="checkbox" class="battle-show" data-toggle="pct" checked> {{ l('battle_show_pct') }}</label>
+    <label class="battle-ctl battle-toggle"><input type="checkbox" class="battle-show" data-toggle="dmg" checked> {{ l('battle_show_dmg') }}</label>
+  </div>
+  {% if first_field and first_field.rows %}{{ mac.battlefield(first_field, unit.icon) }}{% else %}<div class="field"></div>{% endif %}
+  <p class="battle-hint" hidden></p>
+  <p class="note battle-damage-note">{{ l('battle_damage_note') }}</p>
+  {#- the JSON is our own; autoescape would turn its quotes into entities, so it goes raw, with "</" kept out of the script element -#}
+  <script type="application/json" class="battle-data">{{ battle_json|replace('</', '<\\/')|safe }}</script>
+</div>

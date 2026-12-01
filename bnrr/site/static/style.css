@@ -282,6 +282,64 @@ table.field-grid { border-collapse: separate; border-spacing: 4px; font-size: 0.
 .field-key .swatch.hit { background: var(--hit-bg); }
 .field-key .swatch.target { background: var(--mark-bg); }
 .field-key .swatch.weight, .field-key .swatch.uniform, .field-key .swatch.clipped, .field-key .swatch.unreachable { display: none; }
+.cell.void { background: transparent; box-shadow: none; }
+/* the interactive field: what can be moved, where it may go, what is selected */
+.field td.cell.movable { cursor: grab; box-shadow: inset 0 0 0 2px var(--accent); }
+.field td.cell.movable:active { cursor: grabbing; }
+.field td.cell.unit.movable { background: var(--panel); }
+.field td.cell.landing { box-shadow: inset 0 0 0 2px var(--mark-bg); }
+.field td.cell .landing-mark { color: var(--mark-bg); font-size: 1.1rem; line-height: 1; }
+.field td.cell.drop-ok { background: color-mix(in srgb, var(--resist-fg) 22%, var(--panel)); box-shadow: inset 0 0 0 2px var(--resist-fg); }
+.field td.cell.drop-ok.hover { background: var(--resist-bg); }
+.field td.cell.selected { box-shadow: inset 0 0 0 3px var(--accent); }
+.field td.cell b { display: block; font-size: 0.8125rem; line-height: 1.1; }
+.field td.cell small { display: block; font-size: 0.8125rem; line-height: 1.1; opacity: 0.85; }
+.field td.cell .rank-badge { position: absolute; right: 1px; bottom: 0; font-size: 0.8125rem; color: var(--muted); }
+.field td.cell { position: relative; }
+.field td.cell.unit img { width: 28px; height: 28px; }
+.field td.cell.unit b, .field td.cell.unit small:not(.rank-badge) { display: none; }
+/* the controls above the field on a unit page */
+.battle-lab { margin: 0.8rem 0 1rem; padding: 0.7rem 0.9rem 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.battle-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-bottom: 0.4rem; }
+.battle-abilities { display: flex; flex-wrap: wrap; gap: 0.3rem; flex: 1 1 100%; }
+.battle-abilities .chip { cursor: pointer; font: inherit; }
+.battle-abilities .chip.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+.battle-abilities .chip.locked { opacity: 0.5; cursor: not-allowed; }
+.battle-ctl { font-size: 0.9375rem; display: inline-flex; align-items: center; gap: 0.35rem; }
+.battle-ctl select { padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-size: 0.9375rem; min-height: 28px; max-width: 16rem; }
+.battle-hint { margin: 0.3rem 0 0.2rem; font-size: 0.9375rem; color: var(--muted); }
+.battle-lab.js > .field-key { display: none; }  /* the server-drawn key goes once the field answers to clicks */
+.battle-lab .field { margin-top: 0.4rem; }
+/* the lineup sandbox page */
+.sb-layout { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1.2rem; align-items: start; }
+.sb-panel h2 { margin: 0 0 0.3rem; font-size: 1.05rem; }
+.sb-panel { margin-bottom: 1rem; }
+.sb-unit-search, .sb-enc-search { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-size: 0.95rem; }
+.sb-unit-results, .sb-enc-results { list-style: none; margin: 0.4rem 0 0; padding: 0; max-height: 22rem; overflow-y: auto; }
+.sb-result { display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; padding: 0.35rem 0.5rem; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--fg); font: inherit; font-size: 0.9375rem; cursor: pointer; }
+.sb-result:hover { border-color: var(--accent); background: var(--panel); }
+.sb-result img { width: 24px; height: 24px; }
+.sb-loaded { margin: 0.5rem 0 0; font-size: 0.9375rem; }
+.sb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.3rem; }
+.sb-clear, .sb-share { padding: 0.35rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--fg); font: inherit; font-size: 0.9375rem; cursor: pointer; min-height: 28px; }
+.sb-clear:hover, .sb-share:hover { border-color: var(--accent); }
+.sb-share { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.sb-hint { margin: 0.3rem 0; font-size: 0.9375rem; color: var(--muted); }
+.sb-selected { margin: 0.4rem 0 0.6rem; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.sb-selected-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.2rem; }
+.sb-rank { margin: 0.2rem 0.4rem 0.2rem 0; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-size: 0.9375rem; }
+.sb-selected .chips .chip { cursor: pointer; font: inherit; }
+.sb-selected .chips .chip.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.sb-selected .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.3rem 0 0; }
+.sb-selected .sb-rank { margin: 0; }
+.sb-selected .sb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.sandbox:not(.js) .sb-layout { display: none; }
+@media (max-width: 900px) {
+  .sb-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .battle-ctl select { max-width: 12rem; }
+}
 .splash-inset { padding-top: 0.1rem; }
 .splash-inset .inset-title { display: block; font-size: 0.8125rem; color: var(--muted); margin-bottom: 0.15rem; }
 /* a bare tile shape (a back-facing attack, the splash inset): the landing cell red, the rest amber */

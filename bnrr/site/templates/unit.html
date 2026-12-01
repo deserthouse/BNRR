@@ -79,10 +79,10 @@
 
 <section id="weapons">
   <h2>{{ l('unit_weapons_title') }}</h2>
-  {#- with three or more attack cards on the page, the tile pictures start folded; the numbers stay visible -#}
-  {% set card_ids = [] %}
-  {% for w in unit.weapons %}{% for aid in w.ability_ids + w.pvp_ability_ids %}{% if aid not in card_ids and m.abilities.get(aid) %}{% set _ = card_ids.append(aid) %}{% endif %}{% endfor %}{% endfor %}
-  {% set collapse_pictures = card_ids|length > 2 %}
+  {% if battle %}
+  {#- one interactive field for every ability of the unit (and its same-name versions); the cards below keep the numbers -#}
+  {% include "battle_field.html" %}
+  {% endif %}
   {% for w in unit.weapons %}
     {% set wv = weapon_view(w, f) %}
     <div class="weapon">
@@ -174,3 +174,4 @@
 {% endif %}
 </article>
 {% endblock %}
+{% block scripts %}{% if battle %}<script src="{{ prefix }}/battle.js" defer></script>{% endif %}{% endblock %}

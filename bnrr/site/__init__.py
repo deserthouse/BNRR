@@ -17,6 +17,7 @@ import jinja2
 
 from ..diff import diff_models
 from ..model import Model, load_snapshot, snapshot_order
+from .battle import field_data, sandbox_data, to_json, unit_abilities
 from .labels import Formatter
 
 TEMPLATES = Path(__file__).parent / "templates"
@@ -30,6 +31,7 @@ SECTIONS: List[Tuple[str, str, str]] = [
     ("/units/", "nav_units", "units_index.html"),
     ("/abilities/", "nav_abilities", "abilities_index.html"),
     ("/promotions/", "nav_promotions", "promotions.html"),
+    ("/battle/", "tab_battle", "battle.html"),
     ("/buildings/", "nav_buildings", "buildings_index.html"),
     ("/encounters/", "nav_encounters", "encounters_index.html"),
     ("/spawn-tables/", "nav_tables", "tables_index.html"),
@@ -45,7 +47,7 @@ SECTIONS: List[Tuple[str, str, str]] = [
 # navigation link goes; the others are reached through the group's tab bar, which every page of the group
 # carries. Every page keeps its address, so links from elsewhere keep working.
 SECTION_GROUPS: List[Tuple[str, List[str]]] = [
-    ("nav_units", ["/units/", "/abilities/", "/promotions/"]),
+    ("nav_units", ["/units/", "/abilities/", "/promotions/", "/battle/"]),
     ("nav_buildings", ["/buildings/"]),
     ("nav_encounters", ["/encounters/", "/spawn-tables/", "/boss-strike/"]),
     ("nav_missions_levels", ["/missions/", "/levels/"]),
@@ -56,6 +58,7 @@ SECTION_OF = {path: key for key, paths in SECTION_GROUPS for path in paths}
 TAB_LABELS = {
     "/units/": "tab_units", "/abilities/": "tab_abilities", "/promotions/": "tab_promotions",
     "/encounters/": "tab_encounters",
+    "/battle/": "tab_battle",
 }
 KIND_LABEL_KEYS = {
     "unit": "nav_units", "ability": "nav_abilities", "status": "nav_status", "encounter": "nav_encounters",
@@ -248,12 +251,16 @@ class SiteBuilder:
         m = self.m
         self.writer.begin()
         diffs = self.changelog() if len(self.builds) > 1 else []
+        # the encounters whose units (or preset player units) stand on named cells: what the sandbox can load
+        lineup_encounters = sum(1 for army in m.encounters.values()
+                                if any(u.get("grid_id") is not None for u in (army.get("units") or []) + (army.get("player_units") or [])))
         for lang in (DEFAULT_LANG, OTHER_LANG):
             f = self.formatters[lang]
             register = lang == DEFAULT_LANG  # every entity goes into both search indexes exactly once
             self.page(lang, "/", "home.html", "", "/")
             for path, key, template in SECTIONS:
-                self.page(lang, path, template, f.l(key), path)
+                extra = {"lineup_encounters": lineup_encounters} if path == "/battle/" else {}
+                self.page(lang, path, template, f.l(key), path, **extra)
             self.page(lang, "/changelog/", "changelog.html", f.l("nav_changelog"), "/changelog/", diffs=diffs,
                       builds=[b.meta for b in self.builds][::-1])
             self.page(lang, "/about/", "about.html", f.l("nav_about"), "/about/")
@@ -264,8 +271,13 @@ class SiteBuilder:
                 for unit in group:  # every version keeps its own page and URL; the header links the siblings
                     path = f"/units/{unit.id}/"
                     overview = self.unit_path(name_key)
+                    battle = field_data(m, f, unit)
+                    if battle:  # the picture shown before the script takes over: the unit's first ability
+                        from .views import ability_view
+                        first = ability_view(m.abilities[unit_abilities(unit)[0]], m, f)["field"]
                     self.page(lang, path, "unit.html", f.unit(unit.id), "/units/", unit=unit, group=group,
-                              group_path=overview)
+                              group_path=overview, battle=battle, battle_json=to_json(battle) if battle else "",
+                              first_field=first if battle else None)
                 if overview != f"/units/{primary.id}/":
                     self.page(lang, overview, "unit_group.html", f.unit(primary.id), "/units/", name_key=name_key, group=group)
                 if register:
@@ -274,7 +286,7 @@ class SiteBuilder:
                 path = f"/abilities/{ability.id}/"
                 home = m.ability_home(ability.id)  # abilities live on the pages of the units that have them
                 if home is None:
-                    self.page(lang, path, "ability.html", f.ability(ability.id), "/abilities/", ability=ability)
+                    self.page(lang, path, "ability.html", f.ability(ability.id), "/units/", ability=ability, static_picture=True)
                 else:
                     self.page(lang, path, "redirect.html", f.ability(ability.id), "/abilities/", ability=ability, home=home)
                 if register:
@@ -314,6 +326,9 @@ class SiteBuilder:
 
         for lang in (DEFAULT_LANG, OTHER_LANG):
             payload = {"entries": sorted(self.search[lang], key=lambda e: (e["k"], e["i"]))}
+            # the lineup sandbox loads its data lazily: three files per language, named in that language
+            for name, battle_payload in sandbox_data(m, self.formatters[lang]).items():
+                self.writer.write(f"data/{lang}/battle-{name}.json", to_json(battle_payload))
             self.writer.write("search-index.json" if lang == DEFAULT_LANG else f"{OTHER_LANG}/search-index.json",
                               json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
         for static in sorted(STATIC.iterdir()):

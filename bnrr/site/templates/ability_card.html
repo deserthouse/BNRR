@@ -1,8 +1,8 @@
 {#- One ability's attack card. Included where an ability is shown: inside a unit's weapon block, and on
     the page of an ability that no unit has. Expects `a` (the ability), `v` (its ability_view) and
     `anchor` (the id attribute). Optional: `unlock_req` (the requirement for this unit), `hide_head`
-    (the page already names the ability), `collapse_pictures` (many cards on one page: fold the tile
-    pictures, the numbers and the range table stay visible). -#}
+    (the page already names the ability), `static_picture` (draw the server-made battlefield picture here,
+    for a page that has no interactive battlefield of its own). -#}
 <div class="ability-card" id="{{ anchor }}">
   {% if not (hide_head is defined and hide_head) %}
   <div class="ability-card-head">
@@ -19,20 +19,13 @@
     {% for t in v.tiles %}<div class="tile"><dt>{{ t.label }}</dt><dd>{{ t.value }}{% if t.get('note') %}<small>{{ t.note }}</small>{% endif %}</dd></div>{% endfor %}
   </dl>
 
-  {#- The battlefield picture says the range and the damage in one look; the row-by-row table and the notes
-      sit folded below. With many cards on one page the picture starts folded too. -#}
-  {% set folded = v.field and (collapse_pictures is defined and collapse_pictures) %}
-  {% if v.field %}
-    {% if folded %}
-    <details class="note pictures">
-      <summary>{{ l('area_title') }}{% if v.tags %} · {% for key, label in v.tags %}{{ label }}{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</summary>
-      {% include "ability_area.html" %}
-    </details>
-    {% else %}
-    <div class="card-part standalone">
-      {% include "ability_area.html" %}
-    </div>
-    {% endif %}
+  {#- On a unit page the battlefield above the cards shows every ability, switched by hand, so a card carries
+      no picture of its own; on the page of an ability that no unit has (`static_picture`) the server-drawn
+      picture stands here. -#}
+  {% if v.field and (static_picture is defined and static_picture) %}
+  <div class="card-part standalone">
+    {% include "ability_area.html" %}
+  </div>
   {% endif %}
 
   {% if v.statuses %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ l('tab_battle') }}{% endblock %}
+{% block content %}
+<h1>{{ l('tab_battle') }} <span class="muted">{{ l('sb_count', units=m.units|length, encounters=lineup_encounters) }}</span></h1>
+<p class="note">{{ l('sb_intro') }}</p>
+{#- everything below is drawn by battle.js from three data files; without JavaScript only this note shows -#}
+<div class="sandbox" data-prefix="{{ prefix }}" data-lang="{{ lang }}">
+  <noscript><p class="note">{{ l('sb_need_js') }}</p></noscript>
+  <div class="sb-layout">
+    <aside class="sb-side">
+      <section class="sb-panel">
+        <h2>{{ l('sb_units_title') }}</h2>
+        <input class="sb-unit-search" type="search" placeholder="{{ l('sb_search_units') }}" autocomplete="off" aria-label="{{ l('sb_search_units') }}">
+        <ul class="sb-unit-results"></ul>
+      </section>
+      <section class="sb-panel">
+        <h2>{{ l('sb_presets_title') }}</h2>
+        <p class="note">{{ l('sb_pick_encounter') }}</p>
+        <input class="sb-enc-search" type="search" placeholder="{{ l('sb_search_encounters') }}" autocomplete="off" aria-label="{{ l('sb_search_encounters') }}">
+        <ul class="sb-enc-results"></ul>
+        <p class="sb-loaded"></p>
+        <p><label>{{ l('sb_wave') }} <select class="sb-wave" disabled></select></label></p>
+      </section>
+    </aside>
+    <div class="sb-main">
+      <div class="sb-toolbar">
+        <label class="battle-ctl battle-toggle"><input type="checkbox" class="battle-show" data-toggle="pct" checked> {{ l('battle_show_pct') }}</label>
+        <label class="battle-ctl battle-toggle"><input type="checkbox" class="battle-show" data-toggle="dmg" checked> {{ l('battle_show_dmg') }}</label>
+        <button class="sb-clear" type="button">{{ l('sb_clear') }}</button>
+        <button class="sb-share" type="button">{{ l('sb_share') }}</button>
+      </div>
+      <div class="field"></div>
+      <p class="sb-hint"></p>
+      <div class="sb-selected"></div>
+      <p class="note battle-damage-note">{{ l('battle_damage_note') }}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ prefix }}/battle.js" defer></script>{% endblock %}

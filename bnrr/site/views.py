@@ -9,6 +9,7 @@ from collections import Counter
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from ..model import Ability, StatusEffect, Unit, Weapon
+from .battle import grid_rows
 from .labels import ABILITY_FIELDS, Formatter
 
 RANK_STAT_FIELDS = ["hp", "armor_hp", "accuracy", "dodge", "bravery", "critical", "defense", "power", "pv", "ability_slots"]
@@ -196,7 +197,10 @@ def battlefield(stats: Dict[str, Any], m, f: Formatter) -> Optional[Dict[str, An
         else:  # one target cell (or none): the hit lands there and its splash, if any, spreads around it
             hits = {anchor: {"pct": 100, "order": None, "weight": None, "target": True}}
             hits.update({(x, y + landing): {**tile, "target": False} for (x, y), tile in splash.items() if (x, y) != (0, 0)})
-    on = lambda x, y: -HALF_WIDTH <= x <= HALF_WIDTH and y in ENEMY_ROWS
+    grid = grid_rows(m)  # per side: three rows of five flags, row 0 the front row (the back row has three cells)
+    def on(x, y):
+        row, col = (y if y >= 0 else -1 - y), x + HALF_WIDTH
+        return 0 <= row < 3 and 0 <= col < 5 and grid[row][col] == 1
     total = len(hits)
     hits = {xy: tile for xy, tile in hits.items() if on(*xy)}
     numbers = _numbers(hits)
@@ -205,6 +209,9 @@ def battlefield(stats: Dict[str, Any], m, f: Formatter) -> Optional[Dict[str, An
         side = "enemy" if y in ENEMY_ROWS else "own"
         row_cells = []
         for x in range(-HALF_WIDTH, HALF_WIDTH + 1):
+            if not on(x, y):  # a corner the game never uses
+                row_cells.append(None)
+                continue
             cell = {"range": False, "near": False, "hit": False, "target": False, "unit": False, "value": None}
             if side == "enemy":
                 _, reach, near = range_["cells"][0][-1 - y]
@@ -218,15 +225,16 @@ def battlefield(stats: Dict[str, Any], m, f: Formatter) -> Optional[Dict[str, An
             row_cells.append(cell)
         rows.append({"side": side, "label": f.l(f"field_{side}_row", row=f.l(f"row_{ROW_NAMES[y]}")), "cells": row_cells})
     key = []
-    if any(c["range"] for r in rows for c in r["cells"]):
+    cells = [c for r in rows for c in r["cells"] if c]
+    if any(c["range"] for c in cells):
         key.append(("range", f.l("key_range")))
-    if any(c["near"] for r in rows for c in r["cells"]):
+    if any(c["near"] for c in cells):
         key.append(("near", f.l("key_near")))
     if numbers == "weight":
         key.append(("weight", f.l("key_weight")))
     elif numbers is None and hits:
         key.append(("uniform", f.l("key_uniform", pct="100%")))
-    if any(c["target"] for r in rows for c in r["cells"]):
+    if any(c["target"] for c in cells):
         key.append(("target", f.l("key_target")))
     if total > len(hits):
         key.append(("clipped", f.l("key_clipped", n=total - len(hits))))

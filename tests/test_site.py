@@ -60,7 +60,7 @@ def all_pages(site: Path) -> List[Path]:
 
 def test_every_page_links_to_an_existing_file_or_anchor(site):
     pages = all_pages(site)
-    assert len(pages) == 7820
+    assert len(pages) == 7822  # + the lineup sandbox in both languages
     assert broken_links(site, pages) == set()
 
 
@@ -389,8 +389,8 @@ def test_navigation_lists_groups_and_each_group_carries_its_pages_as_tabs(site):
     assert [(href, text) for href, text, _ in _nav(home, "nav")] == [
         ("/", "首页"), ("/units/", "兵种"), ("/buildings/", "建筑"), ("/encounters/", "遭遇战"),
         ("/missions/", "任务与等级"), ("/status-effects/", "战斗数据"), ("/changelog/", "版本对比")]
-    units_pages = [("/units/", "单位"), ("/abilities/", "技能总表"), ("/promotions/", "晋升总表")]
-    for page in ("units/index.html", "units/9/index.html", "abilities/index.html", "promotions/index.html"):
+    units_pages = [("/units/", "单位"), ("/abilities/", "技能总表"), ("/promotions/", "晋升总表"), ("/battle/", "阵容沙盘")]
+    for page in ("units/index.html", "units/9/index.html", "abilities/index.html", "promotions/index.html", "battle/index.html"):
         html = (site / page).read_text(encoding="utf-8")
         assert [(href, text) for href, text, _ in _nav(html, "subnav")] == units_pages, page
         assert [text for _, text, current in _nav(html, "nav") if current] == ["兵种"], page
@@ -402,7 +402,7 @@ def test_navigation_lists_groups_and_each_group_carries_its_pages_as_tabs(site):
     for page in ("index.html", "buildings/index.html", "buildings/119/index.html", "changelog/index.html", "about/index.html"):
         assert _nav((site / page).read_text(encoding="utf-8"), "subnav") == [], page  # one page, or no group: no tab bar
     english = (site / OTHER_LANG / "units" / "9" / "index.html").read_text(encoding="utf-8")
-    assert [text for _, text, _ in _nav(english, "subnav")] == ["Units", "Abilities", "Promotions"]
+    assert [text for _, text, _ in _nav(english, "subnav")] == ["Units", "Abilities", "Promotions", "Lineup sandbox"]
     assert [text for _, text, _ in _nav(english, "nav")] == ["Home", "Units", "Buildings", "Encounters", "Missions &amp; levels", "Combat data", "Version diff"]
     # the home page names each group once and says what it holds
     assert home.count('class="card"') == 6 and "技能总表 588 条" in home and "晋升总表 1705 条" in home and "295 张刷新表" in home
