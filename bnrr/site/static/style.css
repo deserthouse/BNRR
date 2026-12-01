@@ -115,6 +115,11 @@ th[scope="row"] .icon-s { margin-right: 0.1rem; }
 .nav a { color: var(--muted); padding: 0.35rem 0; }
 .nav a:hover { color: var(--fg); text-decoration: none; }
 .nav a[aria-current="page"] { color: var(--fg); font-weight: 600; border-bottom: 2px solid var(--accent); }
+/* the pages of one section, as a second navigation row under the main one */
+.subnav { max-width: 1200px; margin: 0 auto; padding: 0.35rem 1rem 0.5rem; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.subnav a { font-size: 0.9rem; padding: 0.25rem 0.75rem; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); min-height: 24px; }
+.subnav a:hover { color: var(--fg); border-color: var(--accent); text-decoration: none; }
+.subnav a[aria-current="page"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
 
 /* header search */
 .search { position: relative; flex: 1 1 220px; max-width: 440px; }

@@ -8,24 +8,19 @@
 </section>
 
 <section class="cards">
-  {% for path, key, text_key, count in [
-    ('/units/', 'home_units', 'home_units_text', m.unit_groups|length),
-    ('/abilities/', 'home_abilities', 'home_abilities_text', m.abilities|length),
-    ('/status-effects/', 'home_status', 'home_status_text', m.status_effects|length),
-    ('/damage-types/', 'home_damage', 'home_damage_text', (m.damage_types|length) - 1),
-    ('/encounters/', 'home_encounters', 'home_encounters_text', m.encounter_groups|length),
-    ('/spawn-tables/', 'home_tables', 'home_tables_text', m.spawn_tables|length),
-    ('/missions/', 'home_missions', 'home_missions_text', m.missions|length),
-    ('/levels/', 'home_levels', 'home_levels_text', m.levels|length),
-    ('/buildings/', 'home_buildings', 'home_buildings_text', m.buildings|length),
-    ('/boss-strike/', 'home_boss_strike', 'home_boss_strike_text', m.boss_strikes|length),
-    ('/promotions/', 'nav_promotions', 'promotions_note', promotion_rows(m, f)[0]|length),
-    ('/settings/', 'home_settings', 'home_settings_text', m.settings|length),
+  {#- one card per navigation group; the text names what the group holds, with the counts -#}
+  {% set rankups = promotion_rows(m, f)[0]|length %}
+  {% for path, key, text in [
+    ('/units/', 'nav_units', l('home_units_text', names=m.unit_groups|length, units=m.units|length, abilities=m.abilities|length, promotions=rankups)),
+    ('/buildings/', 'nav_buildings', l('home_buildings_text')),
+    ('/encounters/', 'nav_encounters', l('home_encounters_text', groups=m.encounter_groups|length, tables=m.spawn_tables|length, strikes=m.boss_strikes|length)),
+    ('/missions/', 'nav_missions_levels', l('home_missions_levels_text', missions=m.missions|length, levels=m.levels|length)),
+    ('/status-effects/', 'nav_combat_data', l('home_combat_data_text', statuses=m.status_effects|length)),
+    ('/changelog/', 'nav_changelog', l('home_changelog_text')),
   ] %}
   <a class="card" href="{{ base }}{{ path }}">
-    <span class="card-count">{{ count }}</span>
     <span class="card-title">{{ l(key) }}</span>
-    <span class="card-text">{{ l(text_key) }}</span>
+    <span class="card-text">{{ text }}</span>
   </a>
   {% endfor %}
 </section>

@@ -25,21 +25,38 @@ DEFAULT_LANG = "zh-hans"
 OTHER_LANG = "en"
 MANIFEST_NAME = ".build-manifest.json"
 
-# (url path, navigation label key, template)
+# (url path, label key, template) of every table page.
 SECTIONS: List[Tuple[str, str, str]] = [
     ("/units/", "nav_units", "units_index.html"),
     ("/abilities/", "nav_abilities", "abilities_index.html"),
-    ("/status-effects/", "nav_status", "status_index.html"),
-    ("/damage-types/", "nav_damage", "damage_types.html"),
+    ("/promotions/", "nav_promotions", "promotions.html"),
+    ("/buildings/", "nav_buildings", "buildings_index.html"),
     ("/encounters/", "nav_encounters", "encounters_index.html"),
     ("/spawn-tables/", "nav_tables", "tables_index.html"),
+    ("/boss-strike/", "nav_boss_strike", "boss_strikes.html"),
     ("/missions/", "nav_missions", "missions_index.html"),
     ("/levels/", "nav_levels", "levels.html"),
+    ("/status-effects/", "nav_status", "status_index.html"),
+    ("/damage-types/", "nav_damage", "damage_types.html"),
     ("/settings/", "nav_settings", "settings.html"),
-    ("/buildings/", "nav_buildings", "buildings_index.html"),
-    ("/boss-strike/", "nav_boss_strike", "boss_strikes.html"),
-    ("/promotions/", "nav_promotions", "promotions.html"),
 ]
+# What the top navigation shows: the pages above grouped the way a player looks for them (2026-12-01 project
+# owner: concise where it should be concise, rich where it should be rich). A group's first page is where its
+# navigation link goes; the others are reached through the group's tab bar, which every page of the group
+# carries. Every page keeps its address, so links from elsewhere keep working.
+SECTION_GROUPS: List[Tuple[str, List[str]]] = [
+    ("nav_units", ["/units/", "/abilities/", "/promotions/"]),
+    ("nav_buildings", ["/buildings/"]),
+    ("nav_encounters", ["/encounters/", "/spawn-tables/", "/boss-strike/"]),
+    ("nav_missions_levels", ["/missions/", "/levels/"]),
+    ("nav_combat_data", ["/status-effects/", "/damage-types/", "/settings/"]),
+]
+SECTION_OF = {path: key for key, paths in SECTION_GROUPS for path in paths}
+# Tab labels differ from navigation labels where the group already carries the page's name.
+TAB_LABELS = {
+    "/units/": "tab_units", "/abilities/": "tab_abilities", "/promotions/": "tab_promotions",
+    "/encounters/": "tab_encounters",
+}
 KIND_LABEL_KEYS = {
     "unit": "nav_units", "ability": "nav_abilities", "status": "nav_status", "encounter": "nav_encounters",
     "spawn_table": "nav_tables", "mission": "nav_missions", "building": "nav_buildings",
@@ -174,11 +191,16 @@ class SiteBuilder:
     def page(self, lang: str, path: str, template: str, title: str, active: str, **extra: Any) -> None:
         base = self.prefix + ("" if lang == DEFAULT_LANG else "/" + OTHER_LANG)
         other_base = self.prefix + ("" if lang == OTHER_LANG else "/" + OTHER_LANG)
-        nav = [{"path": p, "key": key, "active": active == p} for p, key, _ in SECTIONS]
+        section = SECTION_OF.get(active)
+        group = dict(SECTION_GROUPS).get(section, [])
+        nav = [{"path": paths[0], "key": key, "active": key == section} for key, paths in SECTION_GROUPS]
+        labels = {p: key for p, key, _ in SECTIONS}
+        tabs = [(p, TAB_LABELS.get(p, labels[p]), p == active) for p in group] if len(group) > 1 else []
         context = {
             "m": self.m, "f": self.formatters[lang], "l": self.formatters[lang].l, "lang": lang,
             "f_alt": self.formatters[self.other[lang]],
             "base": base, "prefix": self.prefix, "switch": other_base + path, "path": path, "title": title, "nav": nav,
+            "tabs": tabs,
             "slugs": self.group_slugs, "icon_px": ICON_PX, "unit_slugs": self.unit_slugs,
             **extra,
         }

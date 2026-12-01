@@ -32,6 +32,12 @@
     {% endfor %}
     <a href="{{ base }}/changelog/" {% if path == '/changelog/' %}aria-current="page"{% endif %}>{{ l('nav_changelog') }}</a>
   </nav>
+  {#- a section with several pages shows them as a second navigation row; every page of the section carries it -#}
+  {% if tabs %}
+  <nav class="subnav" aria-label="{{ l('section_tabs_label') }}">
+    {% for p, key, current in tabs %}<a href="{{ base }}{{ p }}" {% if current %}aria-current="page"{% endif %}>{{ l(key) }}</a>{% endfor %}
+  </nav>
+  {% endif %}
 </header>
 <main class="page" id="main">
 {% block content %}{% endblock %}

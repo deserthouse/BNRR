@@ -375,6 +375,39 @@ def test_every_page_offers_the_theme_switch(site):
     assert "THEME_ORDER = ['auto', 'light', 'dark']" in script
 
 
+def _nav(html: str, cls: str) -> List[Tuple[str, str, bool]]:
+    """(href, text, current) of every link in the navigation bar of the given class."""
+    bar = re.search(rf'<nav class="{cls}".*?</nav>', html, re.S)
+    return [(href, text, 'aria-current="page"' in attrs) for href, attrs, text in
+            re.findall(r'<a href="([^"]+)"([^>]*)>([^<]+)</a>', bar.group(0))] if bar else []
+
+
+def test_navigation_lists_groups_and_each_group_carries_its_pages_as_tabs(site):
+    """Concise at the top, rich inside (2026-12-01): the navigation lists five groups plus home and the version
+    diff; the pages of a group are tabs on every page of that group; no page moved."""
+    home = (site / "index.html").read_text(encoding="utf-8")
+    assert [(href, text) for href, text, _ in _nav(home, "nav")] == [
+        ("/", "首页"), ("/units/", "兵种"), ("/buildings/", "建筑"), ("/encounters/", "遭遇战"),
+        ("/missions/", "任务与等级"), ("/status-effects/", "战斗数据"), ("/changelog/", "版本对比")]
+    units_pages = [("/units/", "单位"), ("/abilities/", "技能总表"), ("/promotions/", "晋升总表")]
+    for page in ("units/index.html", "units/9/index.html", "abilities/index.html", "promotions/index.html"):
+        html = (site / page).read_text(encoding="utf-8")
+        assert [(href, text) for href, text, _ in _nav(html, "subnav")] == units_pages, page
+        assert [text for _, text, current in _nav(html, "nav") if current] == ["兵种"], page
+    assert [href for href, _, current in _nav((site / "promotions" / "index.html").read_text(encoding="utf-8"), "subnav") if current] == ["/promotions/"]
+    for page in ("encounters/index.html", "spawn-tables/index.html", "boss-strike/3/index.html"):
+        assert [text for _, text, _ in _nav((site / page).read_text(encoding="utf-8"), "subnav")] == ["遭遇", "刷新表", "Boss Strike"], page
+    assert [text for _, text, _ in _nav((site / "levels" / "index.html").read_text(encoding="utf-8"), "subnav")] == ["任务", "玩家等级"]
+    assert [text for _, text, _ in _nav((site / "settings" / "index.html").read_text(encoding="utf-8"), "subnav")] == ["状态效果", "伤害类型", "全局参数"]
+    for page in ("index.html", "buildings/index.html", "buildings/119/index.html", "changelog/index.html", "about/index.html"):
+        assert _nav((site / page).read_text(encoding="utf-8"), "subnav") == [], page  # one page, or no group: no tab bar
+    english = (site / OTHER_LANG / "units" / "9" / "index.html").read_text(encoding="utf-8")
+    assert [text for _, text, _ in _nav(english, "subnav")] == ["Units", "Abilities", "Promotions"]
+    assert [text for _, text, _ in _nav(english, "nav")] == ["Home", "Units", "Buildings", "Encounters", "Missions &amp; levels", "Combat data", "Version diff"]
+    # the home page names each group once and says what it holds
+    assert home.count('class="card"') == 6 and "技能总表 588 条" in home and "晋升总表 1705 条" in home and "295 张刷新表" in home
+
+
 def test_boss_strike_building_and_wave_pages(site, model):
     for lang, folder in ((DEFAULT_LANG, ""), (OTHER_LANG, "en")):
         assert (site / folder / "boss-strike" / "index.html").is_file()
