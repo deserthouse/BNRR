@@ -17,7 +17,7 @@ import jinja2
 
 from ..diff import diff_models
 from ..model import Model, load_snapshot, snapshot_order
-from .battle import field_data, sandbox_data, to_json, unit_abilities
+from .battle import field_data, key_labels, sandbox_data, to_json, unit_abilities
 from .labels import Formatter
 
 TEMPLATES = Path(__file__).parent / "templates"
@@ -259,7 +259,7 @@ class SiteBuilder:
             register = lang == DEFAULT_LANG  # every entity goes into both search indexes exactly once
             self.page(lang, "/", "home.html", "", "/")
             for path, key, template in SECTIONS:
-                extra = {"lineup_encounters": lineup_encounters} if path == "/battle/" else {}
+                extra = {"lineup_encounters": lineup_encounters, "key": key_labels(f)} if path == "/battle/" else {}
                 self.page(lang, path, template, f.l(key), path, **extra)
             self.page(lang, "/changelog/", "changelog.html", f.l("nav_changelog"), "/changelog/", diffs=diffs,
                       builds=[b.meta for b in self.builds][::-1])
@@ -272,9 +272,14 @@ class SiteBuilder:
                     path = f"/units/{unit.id}/"
                     overview = self.unit_path(name_key)
                     battle = field_data(m, f, unit)
-                    if battle:  # the picture shown before the script takes over: the unit's first ability
+                    first = None
+                    if battle:  # the picture shown before the script takes over: the unit's first ability with a battlefield
                         from .views import ability_view
-                        first = ability_view(m.abilities[unit_abilities(unit)[0]], m, f)["field"]
+                        for aid in unit_abilities(unit):
+                            field = ability_view(m.abilities[aid], m, f)["field"]
+                            if field and field["rows"]:
+                                first = field
+                                break
                     self.page(lang, path, "unit.html", f.unit(unit.id), "/units/", unit=unit, group=group,
                               group_path=overview, battle=battle, battle_json=to_json(battle) if battle else "",
                               first_field=first if battle else None)

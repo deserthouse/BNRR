@@ -261,13 +261,16 @@ table.grid th { font-size: 0.8125rem; font-weight: 500; color: var(--muted); tex
    row. Enemy cells in reach are outlined, cells inside the minimum range hatched, the cells a hit damages
    amber with their share of the damage, the landing cell red. The key under it names only what colour cannot. */
 .field { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.6rem 1.5rem; margin: 0.6rem 0 0.2rem; max-width: 100%; overflow-x: auto; }
-table.field-grid { border-collapse: separate; border-spacing: 4px; font-size: 0.9rem; }
+table.field-grid { border-collapse: separate; border-spacing: 4px; font-size: 0.9rem; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .field td.cell { width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 8px; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px var(--line); }
 .field td.cell b { font-weight: 700; }
 .field td.own { background: var(--panel); }
 .field td.enemy { background: var(--chip-bg); }
 .field td.enemy.range { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--chip-bg)); }
 .field td.enemy.near { background: repeating-linear-gradient(135deg, var(--chip-bg) 0 6px, color-mix(in srgb, var(--weak-fg) 22%, var(--chip-bg)) 6px 12px); }
+/* the same on our rows, while an attacking enemy's attack is shown */
+.field td.own.range { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.field td.own.near { background: repeating-linear-gradient(135deg, var(--panel) 0 6px, color-mix(in srgb, var(--weak-fg) 22%, var(--panel)) 6px 12px); }
 .field td.cell.hit { background: var(--hit-bg); color: var(--hit-fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hit-fg) 35%, transparent); }
 .field td.cell.target { background: var(--mark-bg); color: var(--mark-fg); }
 .field td.cell.unit { background: var(--panel); box-shadow: inset 0 0 0 2px var(--accent); }
@@ -282,9 +285,11 @@ table.field-grid { border-collapse: separate; border-spacing: 4px; font-size: 0.
 .field-key .swatch.hit { background: var(--hit-bg); }
 .field-key .swatch.target { background: var(--mark-bg); }
 .field-key .swatch.weight, .field-key .swatch.uniform, .field-key .swatch.clipped, .field-key .swatch.unreachable { display: none; }
-.cell.void { background: transparent; box-shadow: none; }
+/* a corner the game never uses: no surface at all, in the server-drawn picture and in the interactive one */
+.field td.cell.void { background: transparent; box-shadow: none; }
 /* the interactive field: what can be moved, where it may go, what is selected */
-.field td.cell.movable { cursor: grab; box-shadow: inset 0 0 0 2px var(--accent); }
+.field td.cell.movable { cursor: grab; box-shadow: inset 0 0 0 2px var(--accent); touch-action: none; }  /* a finger drags it instead of scrolling */
+.field td.cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }  /* the keyboard's place on the field */
 .field td.cell.movable:active { cursor: grabbing; }
 .field td.cell.unit.movable { background: var(--panel); }
 .field td.cell.landing { box-shadow: inset 0 0 0 2px var(--mark-bg); }
@@ -292,23 +297,35 @@ table.field-grid { border-collapse: separate; border-spacing: 4px; font-size: 0.
 .field td.cell.drop-ok { background: color-mix(in srgb, var(--resist-fg) 22%, var(--panel)); box-shadow: inset 0 0 0 2px var(--resist-fg); }
 .field td.cell.drop-ok.hover { background: var(--resist-bg); }
 .field td.cell.selected { box-shadow: inset 0 0 0 3px var(--accent); }
-.field td.cell b { display: block; font-size: 0.8125rem; line-height: 1.1; }
+.field td.cell b { display: block; font-size: 0.8125rem; line-height: 1.1; white-space: nowrap; }  /* a range stays on one line, even in a phone's cell */
 .field td.cell small { display: block; font-size: 0.8125rem; line-height: 1.1; opacity: 0.85; }
-.field td.cell .rank-badge { position: absolute; right: 1px; bottom: 0; font-size: 0.8125rem; color: var(--muted); }
+/* an occupied cell: the icon, the damage it takes in the top-left corner, the rank in a corner of its own. Each
+   takes a little of the icon's place rather than the other's; where a cell also shows a number, the share of
+   the damage it takes moves to the cell's tooltip. */
+.field td.cell .rank-badge { position: absolute; right: 3px; bottom: 2px; padding: 0 0.2rem; border-radius: 999px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font-size: 0.8125rem; line-height: 1.15; color: var(--muted); }
 .field td.cell { position: relative; }
 .field td.cell.unit img { width: 28px; height: 28px; }
-.field td.cell.unit b, .field td.cell.unit small:not(.rank-badge) { display: none; }
+.field td.cell.unit:has(> b) img { width: 24px; height: 24px; margin: 19px 0 0 19px; }  /* a number: top-left corner; the icon moves to the one facing it */
+.field td.cell.unit:has(> b) > small:not(.rank-badge) { display: none; }
+.field td.cell.unit:has(.rank-badge) img { width: 24px; height: 24px; margin: 1px 3px 3px 1px; }  /* a rank: the icon keeps to the top-left */
+.field td.cell.unit:has(> b):has(.rank-badge) img { width: 22px; height: 22px; margin: 20px 0 0 20px; }  /* both: icon bottom-right, rank bottom-left */
+.field td.cell.unit:has(> b) .rank-badge { right: auto; left: 2px; }
+.field td.cell.unit b { position: absolute; left: 2px; top: 2px; padding: 0 0.15rem; border-radius: 4px; background: var(--hit-bg); color: var(--hit-fg); white-space: nowrap; }
+.field td.cell.unit small:not(.rank-badge) { display: none; }
+.field td.cell .no-icon { display: block; font-size: 0.8125rem; line-height: 1.1; font-weight: 600; }  /* a unit the game ships no icon for */
 /* the controls above the field on a unit page */
 .battle-lab { margin: 0.8rem 0 1rem; padding: 0.7rem 0.9rem 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 .battle-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-bottom: 0.4rem; }
 .battle-abilities { display: flex; flex-wrap: wrap; gap: 0.3rem; flex: 1 1 100%; }
 .battle-abilities .chip { cursor: pointer; font: inherit; }
 .battle-abilities .chip.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
-.battle-abilities .chip.locked { opacity: 0.5; cursor: not-allowed; }
+.chip.locked { opacity: 0.6; cursor: not-allowed; }  /* a skill the rank does not have yet: the chip says when it comes */
 .battle-ctl { font-size: 0.9375rem; display: inline-flex; align-items: center; gap: 0.35rem; }
 .battle-ctl select { padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-size: 0.9375rem; min-height: 28px; max-width: 16rem; }
 .battle-hint { margin: 0.3rem 0 0.2rem; font-size: 0.9375rem; color: var(--muted); }
-.battle-lab.js > .field-key { display: none; }  /* the server-drawn key goes once the field answers to clicks */
+.battle-lab.js > .field-key:not(.js-key) { display: none; }  /* the server-drawn key goes once the script paints its own */
+.field-key.js-key:empty { display: none; }
+.battle-variant-note { margin: 0.2rem 0 0; font-size: 0.9rem; color: var(--muted); }
 .battle-lab .field { margin-top: 0.4rem; }
 /* the lineup sandbox page */
 .sb-layout { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1.2rem; align-items: start; }
@@ -329,6 +346,12 @@ table.field-grid { border-collapse: separate; border-spacing: 4px; font-size: 0.
 .sb-selected-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.2rem; }
 .sb-rank { margin: 0.2rem 0.4rem 0.2rem 0; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-size: 0.9375rem; }
 .sb-selected .chips .chip { cursor: pointer; font: inherit; }
+.sb-result .no-icon, .sb-selected-head .no-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 4px; background: var(--chip-bg); }
+.sb-selected-head .no-icon { width: 32px; height: 32px; flex: none; }
+.sb-share-out { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; margin: 0.4rem 0; font-size: 0.9rem; }
+.sb-share-out[hidden] { display: none; }
+.sb-share-out input { flex: 1 1 14rem; min-width: 0; padding: 0.3rem 0.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-size: 0.9rem; }
+.sb-retry { padding: 0.2rem 0.7rem; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--fg); font: inherit; cursor: pointer; min-height: 28px; }
 .sb-selected .chips .chip.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .sb-selected .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.3rem 0 0; }
 .sb-selected .sb-rank { margin: 0; }
@@ -353,7 +376,16 @@ table.board-grid { border-collapse: separate; border-spacing: 3px; font-size: 0.
 .card-part.standalone { margin: 0.3rem 0 0.6rem; }
 @media (max-width: 600px) {
   .field td.cell { width: 2.2rem; height: 2.2rem; }
+  .field td.cell.unit img { width: 24px; height: 24px; }
+  .field td.cell.unit:has(.rank-badge) img { width: 20px; height: 20px; }
+  .field td.cell.unit:has(> b) img { width: 18px; height: 18px; margin: 15px 0 0 15px; }
+  .field td.cell.unit:has(> b) .rank-badge { display: none; }  /* a phone's cell holds the number and the icon; the rank is in the unit's panel */
+  .field td.cell b { padding-left: 0; padding-right: 0; letter-spacing: -0.05em; }  /* a range such as 99–121 stays clear of the next cell's */
   table.field-grid { border-spacing: 3px; }
+}
+@media (min-width: 380px) and (max-width: 600px) {  /* a wider phone has room for larger cells */
+  .field td.cell { width: 2.5rem; height: 2.5rem; }
+  .field td.cell.unit:has(> b) img { width: 20px; height: 20px; margin: 18px 0 0 18px; }
 }
 /* range by rows: green reaches, red is inside the minimum range, grey is out of range */
 table.matrix td.ok { background: var(--resist-bg); color: var(--resist-fg); font-weight: 700; }

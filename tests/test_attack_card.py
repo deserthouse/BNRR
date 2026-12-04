@@ -82,11 +82,11 @@ def test_battlefield_shows_the_unit_its_reach_and_the_damage(model):
     gas = battlefield(model.abilities[4].stats, model, f)  # Stinging Gas: a fixed block covering the whole enemy side
     assert (flag(gas, 0, "hit"), flag(gas, 1, "hit"), flag(gas, 2, "hit")) == (" 111 ", "11111", "11111")
     assert all(flag(gas, row, "target") == (" ... " if row == 0 else ".....") for row in range(3))
-    assert dict(gas["key"])["clipped"] == "另有 32 格在场地外"
+    assert dict(gas["key"])["clipped"] == "另有 32 格落在敌方场地之外"
 
     raid = battlefield(model.abilities[5].stats, model, f)  # Air Raid: a spread of cells, each splashing sideways
     assert (flag(raid, 0, "hit"), flag(raid, 1, "hit"), flag(raid, 2, "hit")) == (" 1.1 ", "1.1.1", ".1.1.")
-    assert flag(raid, 1, "target") == "..1.." and dict(raid["key"])["clipped"] == "另有 11 格在场地外"
+    assert flag(raid, 1, "target") == "..1.." and dict(raid["key"])["clipped"] == "另有 14 格落在敌方场地之外"  # 4 off the board, 3 on our own front row
     assert [[cell["value"] for cell in row["cells"]] for row in raid["splash"]["rows"]] == [["20%", "100%", "20%"]]
 
     yo_yo = battlefield(model.abilities[2].stats, model, f)  # Low Yo-Yo: random drops, the weights in the cells
@@ -94,7 +94,7 @@ def test_battlefield_shows_the_unit_its_reach_and_the_damage(model):
     assert "weight" in dict(yo_yo["key"]) and yo_yo["splash"] is not None
 
     flame = battlefield(model.abilities[172].stats, model, f)  # Deep Flame: one column ahead, falling off with distance
-    assert [values(flame, row)[2] for row in range(3)] == ["85%", "100%", "100%"] and dict(flame["key"])["clipped"] == "另有 1 格在场地外"
+    assert [values(flame, row)[2] for row in range(3)] == ["85%", "100%", "100%"] and dict(flame["key"])["clipped"] == "另有 1 格落在敌方场地之外"
 
     far = battlefield(model.abilities[261].stats, model, f)  # minimum range 4: nothing in reach from the front row
     assert all(flag(far, row, "near") == (" 111 " if row == 0 else "11111") and flag(far, row, "range") == (" ... " if row == 0 else ".....") for row in range(3))
@@ -156,9 +156,10 @@ def test_tile_data_stays_reachable_without_cluttering_the_picture(model, site):
     """The picture and its key carry no raw field names; every tile's config numbers sit in a folded table instead."""
     flame = card(site, model, 172)  # Deep Flame: four cells ahead
     page = (site / "units" / "32" / "index.html").read_text(encoding="utf-8")
-    lab = page.split('<div class="battle-lab"', 1)[1].split("<details", 1)[0]
-    assert not re.search(r"damage_percent|\border\b|weight|target_area", lab)
-    assert 'class="field-key"' in lab and 'class="battle-data"' in lab  # the picture shows the first ability; the script switches
+    lab = page.split('<div class="battle-lab"', 1)[1]
+    shown = lab.split('<script type="application/json"', 1)[0].split("<details", 1)[0]  # the markup, not the script's data
+    assert not re.search(r"damage_percent|\border\b|weight|target_area", shown)
+    assert 'class="field-key"' in shown and 'class="battle-data"' in lab  # the picture shows the first ability; the script switches
     assert flame.count('<th scope="col">pos</th>') == 1 and "damage_percent" in flame and "<td>55</td>" in flame and "<td>4</td>" in flame
     f = Formatter(model, "zh-hans")
     view = ability_view(model.abilities[4], model, f)

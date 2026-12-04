@@ -6,6 +6,7 @@
 {#- everything below is drawn by battle.js from three data files; without JavaScript only this note shows -#}
 <div class="sandbox" data-prefix="{{ prefix }}" data-lang="{{ lang }}">
   <noscript><p class="note">{{ l('sb_need_js') }}</p></noscript>
+  <p class="note sb-load-error" hidden><span class="sb-load-error-text"></span> <button class="sb-retry" type="button">{{ l('sb_retry') }}</button></p>
   <div class="sb-layout">
     <aside class="sb-side">
       <section class="sb-panel">
@@ -30,11 +31,16 @@
         <button class="sb-share" type="button">{{ l('sb_share') }}</button>
       </div>
       <div class="field"></div>
+      <p class="field-key js-key"></p>
       <p class="sb-hint"></p>
       <div class="sb-selected"></div>
+      {#- shown when the clipboard refuses: the link itself, selected, to copy by hand -#}
+      <p class="sb-share-out" hidden><span class="sb-copy-failed"></span> <input class="sb-share-link" type="text" readonly aria-label="{{ l('sb_share_link') }}"></p>
       <p class="note battle-damage-note">{{ l('battle_damage_note') }}</p>
     </div>
   </div>
+  {#- the words of the field's key come from the site's labels, so the script keeps no copy of them -#}
+  <script type="application/json" class="sandbox-labels">{{ key|tojson }}</script>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ prefix }}/battle.js" defer></script>{% endblock %}

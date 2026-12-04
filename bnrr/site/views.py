@@ -9,7 +9,7 @@ from collections import Counter
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from ..model import Ability, StatusEffect, Unit, Weapon
-from .battle import grid_rows
+from .battle import area, coverage, grid_rows, row_index
 from .labels import ABILITY_FIELDS, Formatter
 
 RANK_STAT_FIELDS = ["hp", "armor_hp", "accuracy", "dodge", "bravery", "critical", "defense", "power", "pv", "ability_slots"]
@@ -96,12 +96,12 @@ def _clamp(value: Any) -> int:
 
 
 # The battlefield: three rows of five cells on each side (battle_config.layouts[*].base_grids), drawn from
-# above with the enemy at the top and the attacker in the middle of its own front row. y counts rows from the
-# attacker's own row, negative towards the enemy; x counts columns from the middle.
+# above with the enemy at the top and the attacker in the middle of its own front row. What an attack covers
+# comes from battle.coverage, which the page's script restates; absolute rows 0..5 run from the enemy's back row
+# to ours. A tile shape keeps the config's (x, y): y counts rows from the attacker's own row, negative towards
+# the enemy; x counts columns from the middle.
 HALF_WIDTH = 2
-ENEMY_ROWS = (-3, -2, -1)  # back, middle, front
-OWN_ROWS = (0, 1, 2)  # front, middle, back
-ROW_NAMES = {-3: "back", -2: "mid", -1: "front", 0: "front", 1: "mid", 2: "back"}
+FIELD_ROWS = (("enemy", "back"), ("enemy", "mid"), ("enemy", "front"), ("own", "front"), ("own", "mid"), ("own", "back"))
 
 
 def _tiles(entries: List[dict]) -> Dict[Tuple[int, int], Dict[str, Any]]:
@@ -151,96 +151,63 @@ def splash_board(stats: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     return _shape(cells, "pct") if len(cells) > 1 else None
 
 
-def _landing_row(range_: Dict[str, Any]) -> Optional[int]:
-    """The enemy row a target-centred area is drawn landing on: the row in reach from the front row that lies
-    nearest the enemy's middle row (the nearer one on a tie)."""
-    reachable = [e for e, (_, reach, _) in enumerate(range_["cells"][0]) if reach]
-    if not reachable:
-        return None
-    e = min(reachable, key=lambda e: (abs(-1 - e + 2), e))  # y = -1 - e; distance to the middle row y = -2
-    return -1 - e
-
-
 def battlefield(stats: Dict[str, Any], m, f: Formatter) -> Optional[Dict[str, Any]]:
     """One picture of an attack, the way a player reads it off the screen.
 
     The unit stands in the middle of its own front row; the enemy cells it can reach from there are outlined
-    and the ones inside its minimum range are marked; the cells a hit damages are amber with their share of
-    the damage, the landing cell red. A fixed area lies where it lies relative to the attacker. A
-    target-centred area is drawn landing on ``_landing_row``; the splash of a single-cell area is drawn
-    around that cell, while a multi-cell area with a splash keeps the splash as a small picture beside the
-    field, because how the splashes of several cells add up is not in the configs. A random drop shows its
-    weights in the candidate cells. Cells outside the enemy half are left out and counted. A back-facing
-    attack has no row geometry and gets its bare shape.
+    and the ones inside its minimum range are marked; the cells a hit damages are amber with their share of the
+    damage, the landing cell red. A fixed area lies where it lies relative to the attacker. A target-centred
+    area is drawn landing on the reachable enemy row nearest the enemy's middle row; the splash of a single-cell
+    area is drawn around that cell, while a multi-cell area with a splash keeps the splash as a small picture
+    beside the field. A random drop shows its weights in the candidate cells. Cells outside the enemy's field
+    are left out and counted. A back-facing attack has no row geometry and gets its bare shape.
+
+    What is covered comes from ``battle.coverage``; this only lays it out for the attacker's default cell.
     """
-    area = stats.get("target_area") or {}
-    cells = _tiles(area.get("data") or [])
-    splash = _tiles(stats.get("damage_area") or [])
-    range_ = m.range_matrix(stats)
-    if range_ is None:  # back-facing: no rows to anchor to
+    cells = _tiles((stats.get("target_area") or {}).get("data") or [])
+    geometry = area(stats)
+    cov = coverage(geometry, "own", 0, HALF_WIDTH, None, grid_rows(m))
+    if cov["back"] or geometry["min"] is None:  # no rows to anchor to: the bare shape, if there is one
         if not cells:
             return None
         key = [("hit", f.l("key_hit"))] + ([("target", f.l("key_target"))] if (0, 0) in cells else [])
         return {"shape": _shape(cells, _numbers(cells)), "key": key, "rows": None, "splash": None}
-    fixed = area.get("target_type") == 1
-    landing = _landing_row(range_)
-    hits: Dict[Tuple[int, int], Dict[str, Any]] = {}
-    inset = None
-    if fixed:
-        hits = dict(cells)
-    elif landing is not None:
-        anchor = (0, landing)
-        if len(cells) > 1:  # a spread of cells: drawn where it lands; its splash goes to the side
-            hits = {(x, y + landing): {**tile, "target": (x, y) == (0, 0)} for (x, y), tile in cells.items()}
-            if splash:
-                inset = splash_board(stats)
-        else:  # one target cell (or none): the hit lands there and its splash, if any, spreads around it
-            hits = {anchor: {"pct": 100, "order": None, "weight": None, "target": True}}
-            hits.update({(x, y + landing): {**tile, "target": False} for (x, y), tile in splash.items() if (x, y) != (0, 0)})
     grid = grid_rows(m)  # per side: three rows of five flags, row 0 the front row (the back row has three cells)
-    def on(x, y):
-        row, col = (y if y >= 0 else -1 - y), x + HALF_WIDTH
-        return 0 <= row < 3 and 0 <= col < 5 and grid[row][col] == 1
-    total = len(hits)
-    hits = {xy: tile for xy, tile in hits.items() if on(*xy)}
-    numbers = _numbers(hits)
     rows = []
-    for y in ENEMY_ROWS + OWN_ROWS:
-        side = "enemy" if y in ENEMY_ROWS else "own"
+    for R, (side, name) in enumerate(FIELD_ROWS):
         row_cells = []
-        for x in range(-HALF_WIDTH, HALF_WIDTH + 1):
-            if not on(x, y):  # a corner the game never uses
+        for col in range(5):
+            if not grid[row_index(R)][col]:  # a corner the game never uses
                 row_cells.append(None)
                 continue
-            cell = {"range": False, "near": False, "hit": False, "target": False, "unit": False, "value": None}
-            if side == "enemy":
-                _, reach, near = range_["cells"][0][-1 - y]
-                cell["range"], cell["near"] = reach, near
-                tile = hits.get((x, y))
-                if tile:  # a damaged cell shows the damage, not the reach it sits in
-                    cell["hit"], cell["target"], cell["range"], cell["near"] = True, bool(tile["target"]), False, False
-                    cell["value"] = tile["weight"] if numbers == "weight" else f"{tile['pct']}%" if numbers == "pct" else None
-            elif (x, y) == (0, 0):
+            cell = {"range": R in cov["reach"], "near": R in cov["near"], "hit": False, "target": False, "unit": False, "value": None}
+            hit = cov["hits"].get((R, col))
+            if hit:  # a damaged cell shows the damage, not the reach it sits in
+                cell.update(hit=True, target=hit["target"], range=False, near=False,
+                            value=hit["weight"] if cov["numbers"] == "weight" else f"{hit['pct']}%" if cov["numbers"] == "pct" else None)
+            elif side == "own" and (R, col) == (3, HALF_WIDTH):
                 cell["unit"] = True
             row_cells.append(cell)
-        rows.append({"side": side, "label": f.l(f"field_{side}_row", row=f.l(f"row_{ROW_NAMES[y]}")), "cells": row_cells})
+        rows.append({"side": side, "label": f.l(f"field_{side}_row", row=f.l(f"row_{name}")), "cells": row_cells})
+    drawn = [cell for row in rows for cell in row["cells"] if cell]
     key = []
-    cells = [c for r in rows for c in r["cells"] if c]
-    if any(c["range"] for c in cells):
+    if any(cell["range"] for cell in drawn):  # a reach outline is named only when one is left to see
         key.append(("range", f.l("key_range")))
-    if any(c["near"] for c in cells):
+    if any(cell["near"] for cell in drawn):
         key.append(("near", f.l("key_near")))
-    if numbers == "weight":
+    if cov["numbers"] == "weight":
         key.append(("weight", f.l("key_weight")))
-    elif numbers is None and hits:
+    elif cov["numbers"] == "uniform":
         key.append(("uniform", f.l("key_uniform", pct="100%")))
-    if any(c["target"] for c in cells):
+    if any(hit["target"] for hit in cov["hits"].values()):
         key.append(("target", f.l("key_target")))
-    if total > len(hits):
-        key.append(("clipped", f.l("key_clipped", n=total - len(hits))))
-    if landing is None and not fixed:
+    if cov["clipped"]:
+        key.append(("clipped", f.l("key_clipped", n=cov["clipped"])))
+    if cov["landing"] is None and not cov["fixed"]:
         key.append(("unreachable", f.l("key_unreachable", min=stats.get("min_range"))))
-    return {"rows": rows, "key": key, "splash": inset, "numbers": numbers, "shape": None}
+    # numbers: what the value in a cell means — a weight, a share below 100%, or nothing (every cell takes 100%)
+    return {"rows": rows, "key": key, "splash": splash_board(stats) if cov["inset"] else None,
+            "numbers": None if cov["numbers"] in (None, "uniform") else cov["numbers"], "shape": None}
 
 
 def tile_rows(stats: Dict[str, Any], f: Formatter) -> List[Tuple[str, str, str, str]]:
