@@ -109,6 +109,21 @@ def test_the_first_real_update_is_reported_field_by_field():
     assert "108 changes" in result["summary_text"]
 
 
+def test_the_second_real_update_repeats_the_previous_snapshot_byte_for_byte():
+    """4.21.1 → 4.21.3 fixed bugs only: every config, text, icon and enum file of the two snapshots is
+    byte-identical and only meta.json (version, build id, fingerprints) differs. Pinned so that the empty
+    comparison on the changelog page is a checked fact, not an assumption."""
+    older, newer = committed_snapshot("4.21.1-steam-27031189"), committed_snapshot("4.21.3-steam-27106409")
+
+    def listing(root: Path):
+        return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+    before, after = listing(older), listing(newer)
+    assert before.keys() == after.keys() and len(before) == 1550
+    assert [name for name in sorted(before) if before[name] != after[name]] == ["meta.json"]
+    assert diff_snapshots(older, newer)["changes"] == []
+
+
 def test_diff_snapshots_cli_shape(snapshot_dir):
     result = diff_snapshots(snapshot_dir, snapshot_dir)
     assert result["changes"] == [] and result["by_kind"] == {}

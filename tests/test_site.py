@@ -284,6 +284,20 @@ def test_changelog_page_lists_the_first_real_update(site, model):
     assert 'id="zones"' in (site / "settings" / "index.html").read_text(encoding="utf-8")  # the zone row's target
 
 
+def test_changelog_page_names_an_update_that_changed_no_data(site):
+    """4.21.1 → 4.21.3 is the newest pair, so it comes first and says in so many words that nothing changed;
+    the 108 changes of the pair before it stay on the page."""
+    zh = (site / "changelog" / "index.html").read_text(encoding="utf-8")
+    empty = re.search(r'<h2><code>4\.21\.1-steam-27031189</code> → <code>4\.21\.3-steam-27106409</code> '
+                      r'<span class="muted">0</span></h2>\s*<p>两个版本之间没有检测到数值变化。</p>', zh)
+    first = re.search(r"<h2><code>4\.21\.0-steam-26921030</code>", zh)
+    assert empty and first and empty.start() < first.start()
+    assert "<h2><code>4.21.0-steam-26921030</code> → <code>4.21.1-steam-27031189</code> " in zh
+    assert zh.count("<li><code>") == 3  # the three snapshots are listed at the top
+    english = (site / "en" / "changelog" / "index.html").read_text(encoding="utf-8")
+    assert "No numeric changes between these builds." in english
+
+
 def test_changelog_page_lists_changes_in_the_tables_it_shows_as_they_are(tmp_path, snapshot_dir, model):
     """A change in a table the site shows without a normalized comparison of its own (here a job's cost) is
     listed under the file's name, in both languages. Only the comparison page is rendered, not the whole site."""

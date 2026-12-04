@@ -15,7 +15,7 @@ An unofficial reference database for Battle Nations (Madrona Games remake), gene
 
 </div>
 
-Everything here is unpacked from the latest version of the game files: **4.21.1** (Steam build 27031189, released 2026-12-01), extracted on 2026-12-01 — units, abilities, status effects, damage types, encounters, spawn tables, missions, player levels and global settings, shown with the game's own icons. After a game update the files are unpacked again.
+Everything here is unpacked from the latest version of the game files: **4.21.3** (Steam build 27106409, released 2026-12-03), extracted on 2026-12-05 — units, abilities, status effects, damage types, encounters, spawn tables, missions, player levels and global settings, shown with the game's own icons. After a game update the files are unpacked again.
 
 ## 📸 Screenshots
 
@@ -59,7 +59,7 @@ python -m bnrr build      # generates the site from the newest snapshot in data/
 python -m bnrr serve      # preview at http://127.0.0.1:8787/ (add --port if it is taken)
 ```
 
-The repository already contains two snapshots (Steam build 26921030 / game 4.21.0 and Steam build 27031189 / game 4.21.1), so the game itself is not needed to build; the version diff page is generated from them.
+The repository already contains three snapshots (Steam build 26921030 / game 4.21.0, Steam build 27031189 / game 4.21.1 and Steam build 27106409 / game 4.21.3), so the game itself is not needed to build; the version diff page is generated from them.
 
 ## ❓ Known limits
 

@@ -1,0 +1,37 @@
+{
+ "build_id": "4.21.3-steam-27106409",
+ "company": "Madrona Games",
+ "counts": {
+  "configs": 31,
+  "icons": 1515,
+  "localization_keys": {
+   "en": 6383,
+   "zh-hans": 6382
+  }
+ },
+ "depot_manifest": "1013076163561061741",
+ "extracted_at_utc": "2026-12-04T19:14:57+00:00",
+ "extractor_version": 7,
+ "game_version": "4.21.3",
+ "icons": {
+  "format": "webp",
+  "size": 96
+ },
+ "product_name": "Battle Nations",
+ "source_sha256": {
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/abilities_assets_all_5ef84b1bef97142458e626557bb8604e.bundle": "65bd86ff8ee23d3ce398b4348f55a1a24b2e0cfb55531537a7989cba0ca3a089",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/configs_assets_all_af957557c6eb44f89a0b2df01939439f.bundle": "5bc60b1eab451014bcaef62981b619d62a2531afb3694f07cf1d9d5baa9cf22b",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/damageicons_assets_all_55931477017a52e448d265d2ab4129a6.bundle": "c68dcf49210b792fa89321bd4ac1339847ffd4ad7d1ff051239c63dc5a412640",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/encountericons_assets_all_ddf1adcd305e54de3e9c15f0500ebbe0.bundle": "5accca306947e24f61fafede5f85703680f9f80d8c290a92bb07dc4a10b4ce2e",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/localization-assets-shared_assets_all.bundle": "3b41167899fbced3857598444991fe6af1a25f79b1ffea87923c126ed5a100ea",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/localization-string-tables-chinese(simplified)(zh-hans)_assets_all.bundle": "a6db0efcb883ece86d904242045bc3093aa200dcf5267a1404c66ce01464583a",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/localization-string-tables-english(en)_assets_all.bundle": "364d16d081499d1f49f0f36a9258818661c64936afd503f2a03a75e34c44eb6e",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/missionicons_assets_all_4e2396cbc34444c2e6a8772e06bb8a26.bundle": "243bbf84aeae37cd99a6471b41acb00e8ef8b9e52893b82d86b6672d4b5c3b6e",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/resources_assets_all_36a1fff9c6dab4bd3ea3688380e3f8ed.bundle": "7922a4ca695333ff81e8908369b547867f020dbfe7909f3da39a21cdfacca3d2",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/statuseffects_assets_all_2a9e823e132d26c02af9c65c7430a103.bundle": "fefc0a1f248cbc42f4087d18f40b556b06d6f83ea024bd2cf3c3b5eeb6dbb386",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/uniticons_assets_all_229b067a2c7de7de1090fdf281265c09.bundle": "7b84366a2734f483143ece0ddbe6c166f7d64e226fe1b823b85c8a58beb1c7fd",
+  "BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/unitstats_assets_all_1419f602ac25a0fe90397ae491f9da8e.bundle": "3d48584b10d6b9f83de552000e256bee0b009787680bb672b69fd12330b5af50",
+  "BattleNations_Data/il2cpp_data/Metadata/global-metadata.dat": "aaeac1c64286a864ae19702c912b04508427667ca6534188947033ff978aa10b"
+ },
+ "steam_build_id": "27106409"
+}

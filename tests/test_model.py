@@ -1,6 +1,6 @@
 """The committed snapshot must load into a model that passes every referential check.
 
-Pinned values were read from Steam build 26921030 and hold unchanged for 27031189 (4.21.1). A game update
+Pinned values were read from Steam build 26921030 and hold unchanged for 27031189 (4.21.1) and 27106409 (4.21.3). A game update
 legitimately changes them: after re-extracting, review the new numbers and update them together with the
 snapshot.
 """
