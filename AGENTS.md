@@ -22,6 +22,8 @@ BNRR 是由本机游戏客户端文件自动生成的 Battle Nations（Madrona G
 # 环境：项目独立虚拟环境
 uv venv .venv --python 3.12      # 3.12 或更高；本机验证环境为 3.14
 .venv/Scripts/python -m pip install -r requirements-dev.txt
+.venv/Scripts/python -m pip install -r requirements-ci.txt   # 浏览器测试用的（可不装，装了再执行下一行，不装则那组测试跳过）
+.venv/Scripts/python -m playwright install --only-shell chromium
 
 python -m bnrr extract            # 快照本机游戏 → data/builds/<版本>-steam-<构建号>/
 python -m bnrr check              # 校验最新快照的引用完整性，并比对已安装游戏
@@ -29,7 +31,7 @@ python -m bnrr build              # 生成站点 → dist/
 python -m bnrr serve --port 8787  # 本地预览
 python -m bnrr diff <旧快照目录> <新快照目录>
 python -m bnrr update             # 游戏更新后：解包 → 校验 → 构建 → 测试，一步失败即停
-python -m pytest                  # 约 4 分半：会完整构建一次站点并爬取全部链接
+python -m pytest                  # 本机约 8 分钟：会完整构建一次站点、爬取全部链接，并在浏览器引擎里跑交互流程和全量比对
 ```
 
 ## 流程要点
@@ -40,22 +42,25 @@ python -m pytest                  # 约 4 分半：会完整构建一次站点�
   - 配置包的文件名带内容哈希，每次数据更新都会变：测试里按模式匹配，不写死文件名。
   - 官方更新说明可能晚于构建推送（Steam 新闻接口当时还没有 4.21.1 的帖子）；README 的推送日期以项目所有者的说法和本机更新时间为据，并在汇报里说明依据。
   - 提交拆成三个：`fix`（差异覆盖，先于快照，独立可测）、`data`（快照 + 钉住旧值的断言 + README 版本行）、`chore(release)`。
-- **元数据布局**：`bnrr/metadata.py` 只在 IL2CPP 元数据版本 108 上验证过（Unity 6000.6.8f1，Steam 构建 26921030 与 27031189）。版本号变化会直接报错；需要重新推导布局，并用合成样本和真实文件两组测试重新钉住。
+- **元数据布局**：`bnrr/metadata.py` 只在 IL2CPP 元数据版本 108 上验证过（Unity 6000.6.8f1，Steam 构建 26921030、27031189 与 27106409）。版本号变化会直接报错；需要重新推导布局，并用合成样本和真实文件两组测试重新钉住。
 - **快照里发现游戏数据的悬空引用**（键存在但文本表没有对应条目，或配置/代码指向游戏未附带的图标）属于数据事实：页面兜底显示，`check` 以警告报告，不算项目缺陷。
 - **图标导出范围**：只导出 `ICON_CONFIGS`（单位、技能、状态族、遭遇、battle_config、boss_strike_config、compositions、job_info）里 `ICON_KEYS`（icon、ui_icon、effect_icon、reward_image、mission_icon、status_effect_icon）引用到的精灵名，外加小型图标包（`ICON_PACKS`）的全部精灵；大型包（`LARGE_ICON_PACKS`，含界面包 `ui_assets`）按名取用，不全量导出（全量曾是 1543 张、5 分钟）。精灵居中放在 96×96 画布存 WebP（质量 85、method 4）。快照 `icons/` 里新一次提取不再产生的 `*.webp` 会被清掉。视图层向宏 `mac.icon` 传的是**裸精灵名**，只有 `Model.icon()` 和搜索索引条目用站点路径——传错不会报错，只会静默丢图标，`test_every_chip_renders_the_icon_of_its_entity` 钉这一点。`GameFiles._bundle()` 的片段是子串匹配，以 `/` 开头表示锚定文件名开头（`/ui_assets_all_`，否则会同时匹配到 `vectorui_assets`）。
 - **建筑数据的三种“列表”别混**：`job_list_config.jobs` 是 `job_info` 里的生产任务编号，`project_list_config.jobs` 是该建筑训练的**单位**编号（同一数字在两张表里都可能存在，只看字段名判断）；建造菜单（`structure_menu`）里列出的才是可建造建筑，`compositions` 里其余 500 多个是升级形态、战利品等内部组合。
 - **栏目按组组织**（2026-12-01 项目所有者：“该简洁的地方尽可能简洁，该丰富的地方尽可能丰富”；技能、晋升这类东西不要单列）：顶层导航由 `bnrr/site/__init__.py` 的 `SECTION_GROUPS` 决定（兵种 / 建筑 / 遭遇战 / 任务与等级 / 战斗数据），组内的页面用 `TAB_LABELS` 那一行标签切换，详情页也带。新增页面先归入现有的组，不轻易加顶层项；页面地址保持不变，改组只改导航和标签。
 - **技能不是独立页面**（2026-12-01 项目所有者：技能和单位高度绑定，直接做在单位里）：每个技能是一张攻击卡（`templates/ability_card.html`，用 `include`，范围图在 `ability_area.html`），出现在每个使用它的单位页的“武器与技能”里，含仅 PvP 使用的技能；`/abilities/<id>/` 是跳转页（`redirect.html`），指向 `Model.ability_home()` 选出的单位页锚点（有玩家版取编号最小的玩家版，否则取编号最小的使用者）；只有没有任何单位使用的技能才保留独立页。技能总表只是导航。新增技能相关的展示一律改攻击卡，不要另起页面。
 - **战场几何以配置为准**：每边 13 格——前排 5、中排 5、后排中间 3 个（`battle_config.layouts` 里值 2 的格子不可用；遭遇里所有站位都落在可用格上，`grid_id // 5` 是行、`% 5` 是列，编号 0 起的那行是前排，阻挡型单位集中在那里）。两边格子形状相同；突袭布局（layout 1）是 3/3/3。
-- **可交互战场与沙盘**（2026-12-01 项目所有者选了方案 A、B，C 模拟器不做）：数据由 `bnrr/site/battle.py` 生成——单位页内联一份 `field_data`（用 `|safe` 原样嵌进 `<script type="application/json">`，autoescape 会把引号变成实体导致 JSON 解析失败；`</` 要替换掉），沙盘页按语言懒加载 `data/<lang>/battle-*.json`（每语言要用各自的 Formatter 生成）。逻辑在 `static/battle.js`（无依赖、ES5 风格），`attack()` 是纯函数、与 `views.battlefield` 同一套规则，改一处要同步另一处。没有 JavaScript 时单位页保留服务器画的静态图，攻击卡不再带图（无主技能页除外）。预期伤害只给“基础伤害 × 比例”，不引入任何命中率或伤害公式。遭遇里没标波次编号的单位在沙盘里单独成组，与遭遇页的未标注波次一致。
+- **可交互战场与沙盘**（2026-12-01 项目所有者选了方案 A、B，C 模拟器不做）：数据由 `bnrr/site/battle.py` 生成——单位页内联一份 `field_data`（用 `|safe` 原样嵌进 `<script type="application/json">`，autoescape 会把引号变成实体导致 JSON 解析失败；`</` 要替换掉），沙盘页按语言懒加载 `data/<lang>/battle-*.json`（每语言要用各自的 Formatter 生成）。逻辑在 `static/battle.js`（无依赖、ES5 风格）。没有 JavaScript 时单位页保留服务器画的静态图，攻击卡不再带图（无主技能页除外）。预期伤害只给“基础伤害 × 比例”，不引入任何命中率或伤害公式。遭遇里没标波次编号的单位在沙盘里单独成组，与遭遇页的未标注波次一致。
+- **战场几何只有一份**（2026-12-05；外部审查发现交互图把 141 个技能的方向画反了，静态图却是对的）：`battle.coverage(area, side, row, col, landing, grid)` 是基准，`views.battlefield` 的静态图就是它在前排正中、默认落点下的结果排成行列，`battle.js` 的 `attack()` 逐句对照它。改几何的顺序：先改 `coverage`，再逐句改 `attack()`，再跑 `test_the_script_and_the_server_agree_on_what_every_attack_covers`（588 个技能 × 双方 × 每个格子 × 每个落点，275,872 种情形，脚本在浏览器引擎或 node 里跑）。`coverage` 的约定：格子的 (x, y) 沿用配置原值，y 是远离攻击者的行数（依据：固定区域技能的格子 y 全为负、越靠近攻击者伤害越高；目标居中的范围若反向读会落到攻击者自己那一排）；敌方攻击者前后、左右都对调——x 的方向在配置里看不出来，28 个左右不对称的技能受影响，页面上注明这是本站的处理；`type == 1` 是固定区域（锚定攻击者，没有落点），`dir == 2` 是后向（没有行，只画形状，配置也没说它相对哪一格摆放）；默认落点是能打到的、离敌方中排最近的一行（并列时前排在前）的第 3 列。
+- **交互控件的行为约定**（2026-12-05，逐条对应外部审查的复现步骤）：单位与落点既响应点击也响应拖动——指针移动不足 6 像素算点击，超出才算拖动，按下和松开落在同一个可移动格上不算拖放；不存在的角格（`.cell.void`）不画边框、不接受放置；格子可聚焦，回车 / 空格等于点击，方向键逐格移动；行名始终是上方敌方、下方己方，敌方单位固定站在上方；军阶降到当前技能的解锁军阶以下时换成已解锁的技能并在提示里说明，未解锁的芯片写“R4 解锁”且不可点；沙盘的分享链接总是写上双方（空的一方也写），剪贴板写入失败时给出可手动复制的链接。
 - **攻击范围图的画法**（2026-12-01 项目所有者两次打回：“参考 wiki，格子画得一团糟”；“要一张图：单位站在第一排正中间，画出可释放范围、命中后的伤害范围和每格伤害，要一眼看懂，不要专门说明怎么读”）：`views.battlefield` 画完整战场（己方三行在下、敌方三行在上，各 5 列，来自 `battle_config.layouts`），单位图标在己方前排正中；能打到的敌方格描边、最小射程以内的格画斜纹、波及的格黄色并标伤害比例、落点红色；图下只留一行图例，说明段落一律进折叠区（射程表按攻击者所在行、距离与伤害的关系、射击方法的依据）。目标居中的范围落在能打到的、离敌方中排最近的一行；多格范围各带溅射时溅射画成小图，因为配置里没有多格溅射如何叠加的字段。命中顺序等原始字段只进折叠的“每格的原始数据”表，页面上不出现字段名。依据是游戏自己的选目标画面（Fandom 用的就是这些截图）和 bn-db 的雷达图；bn-db 的 4 列底图与它自己的 5/5/3 编阵页不一致，不采用。改模板前先用字符画核对坐标（y 越小越远离攻击者）。
 - **武器射击方法（line_of_fire）与名称的对应是推断**：证据写在 `bnrr/model.py` 的 `LINE_OF_FIRE_KEYS` 注释里（各编码下技能的名称特征、最小射程分布、游戏文本里恰有四个名称），并由 `tests/test_attack_card.py` 钉住；改映射先改证据，页面上必须保留“本站推断”的说明。
 - **include 模板的变量**：被包含的模板用 `is defined` 判断可选变量（`unlock_req`、`hide_head`、`collapse_pictures`），因为环境是 StrictUndefined，直接访问未定义变量会在构建时报错。
 - **长页面的写法**：小节写成 `<section id="…">`，页首用 `mac.toc([(id, 标题), …])` 生成本页目录；链接爬虫把纯 `#锚点` 链接的目标视为当前页。
 - **可读性是硬约束，有测试把关**：`tests/test_site.py` 断言每个文字/背景配对 ≥ 4.5:1、两套深色变量一致、没有小于 13px 的字号。改样式前先对照这些；依据（WCAG 2.2、W3C 中文排版需求、Carbon 数据表规范、斑马纹对照实验）记在 `project_status.md`。
 - **视觉改动**：模板或样式有变化时，必须本地构建后用浏览器截图复核桌面与窄屏两种宽度。内置浏览器的整页截图和裁剪截图会拼接错乱，只能用普通视口截图；精确文本以 DOM 为准，截图只用来判断版式。页面图标是懒加载，内置浏览器离屏时渲染帧被节流、懒加载不会触发，截图前要把视口附近的 `img.loading` 改成 `eager` 并等 `complete`，否则会误判成图标缺失。窄屏复核要查页面级横向溢出（`document.documentElement.scrollWidth`），长键名和不换行的芯片会把网格撑开。
+- **验证可交互控件必须走完整的指针序列**（2026-12-05）：Playwright 的 `page.mouse.down / move / up`、`tap`、`press`，或逐个派发 `pointerdown / pointermove / pointerup`。`el.click()` 只派发 click、不经过指针事件——0.5.0 的“点击换位从未生效”就是这样漏掉的，当时所有测试都是绿的。本机的浏览器自动化用 pytest-playwright（装 `requirements-ci.txt`，再 `python -m playwright install --only-shell chromium`，引擎在 `%LOCALAPPDATA%\ms-playwright`，装好后约 300 MB）：`tests/test_browser.py` 用插件自带的 `page` 夹具并申请 `need_chromium`（本机没装引擎就跳过，CI 上不跳）；插件启动后不能再自己开 `sync_playwright()`（“Sync API inside the asyncio loop”），一次性脚本要在任何插件夹具运行之前起自己的引擎；`page.evaluate` 返回大对象会冲掉执行上下文，要返回 `JSON.stringify` 的文本并分批（一次 150 个技能）；剪贴板是异步写入，断言前用 `wait_for_function` 等提示文字变化。手机宽度的截图用视口截图并把目标滚到页头下方——固定页头比元素截图留出的空间高，拼接会把它叠进图中间。
 - **提交**：阶段性功能通过自测后做原子提交，语义化提交信息（`type(scope): …`，与项目所有者的其他仓库一致）；不夹带无关改动，不自动推送。**提交信息一律经 `git commit -F <文件>` 传递**：2026-12-01 在双引号里用反引号写命令名，shell 当场执行了那条 `bnrr update`，输出被塞进提交信息（事后 amend 修正）。
-- **CI 与站点发布都在 Linux 运行器上跑**（`.github/workflows/ci.yml`、`pages.yml`）：模块顶层不得导入 Windows 专有模块（首次发布时 `import winreg` 让两个工作流一启动就失败，本机是 Windows 所以从未暴露）；本机复现的办法是 `sys.modules['winreg'] = None` 后再跑 `check` / `build` / `pytest`。文件名大小写错误在本机（不区分大小写）会被掩盖，由 Linux 上的 CI 链接爬取兜底。站点基路径取自仓库名（`--url-prefix /BNRR`），仓库改名即自动跟随。
+- **CI 与站点发布都在 Linux 运行器上跑**（`.github/workflows/ci.yml`、`pages.yml`）：模块顶层不得导入 Windows 专有模块（首次发布时 `import winreg` 让两个工作流一启动就失败，本机是 Windows 所以从未暴露）；本机复现的办法是 `sys.modules['winreg'] = None` 后再跑 `check` / `build` / `pytest`。文件名大小写错误在本机（不区分大小写）会被掩盖，由 Linux 上的 CI 链接爬取兜底。CI 的 3.12 一轮另装 `requirements-ci.txt` 和 Chromium 无头内核，浏览器流程测试和“交互图 = 静态图”的全量比对在那里跑；3.14 一轮用 node 跑同一个比对（`tests/js/coverage.js`），本机没有 node 时语法检查那条跳过。站点基路径取自仓库名（`--url-prefix /BNRR`），仓库改名即自动跟随。
 - **发布后核验不以“工作流没报错”为准**：下载本次运行的 `github-pages` 产物与本机构建逐文件比哈希；线上抽样请求与产物比字节；再用浏览器打开线上地址看渲染和搜索。
 - **Git Bash 下验证子路径**：`--url-prefix /BNRR` 会被 shell 转换成 `C:/Program Files/Git/BNRR`。本地验证时用 `MSYS_NO_PATHCONV=1`，此时 `--out` 必须写显式 Windows 路径，否则输出会落到 `C:\c\…`。GitHub Actions 上没有这个问题。
 

@@ -29,7 +29,7 @@ Everything here is unpacked from the latest version of the game files: **4.21.3*
 - **Simplified Chinese and English**, with names taken from the game's own text.
 - **Site search and list filters** run in the browser; the search index is downloaded on first use.
 - **Versions of a unit that share a name sit together**: 494 names, 932 versions (the trainable one and enemy versions tiered by encounter level) compared side by side.
-- **Abilities stay with their units**: an ability is not a page of its own. The top of a unit page is an interactive battlefield: the unit stands in the middle of its front row; drag it or the landing cell to see where each ability reaches and what each cell takes (damage share and base damage switch separately, rank and same-name version can be changed, enemy units are mirrored); below, one attack card per ability holds the numbers.
+- **Abilities stay with their units**: an ability is not a page of its own. The top of a unit page is an interactive battlefield: the unit stands in the middle of its front row; click, drag or use the arrow keys on it or the landing cell to see where each ability reaches and what each cell takes (damage share and base damage switch separately, rank and same-name version can be changed; an enemy unit stands on the top side, drawn as it faces the player's units); below, one attack card per ability holds the numbers.
 - **Lineup sandbox**: place any unit on either side and pick it to see its abilities' reach, or load the preset lineup of an encounter from the game (wave by wave); custom lineups can be shared by link.
 - **Light and dark themes** follow the system and can be chosen by hand.
 - **Version diff**: after a game update, extract again and every change between the two versions is listed (units, abilities, status effects, classes, settings, player levels, spawn tables, encounters, and the config tables shown as they are: buildings, jobs, missions, boss strikes and others).
@@ -37,7 +37,7 @@ Everything here is unpacked from the latest version of the game files: **4.21.3*
 
 | Section | What it covers |
 |---|---|
-| Units | Four pages: units, the abilities table, the promotions table, the lineup sandbox. Units: stats and kill rewards by rank, damage modifiers, SP and costs to rank up, status immunities, training and healing costs, the building that trains it, which encounters feature it; versions that share a name are compared; an interactive battlefield at the top (drag the unit or the landing cell to see, for every ability, the cells in reach and each cell's share and base damage) and below it one attack card per ability (numbers, status effects and their chances, unlock requirements). The lineup sandbox places units on both sides, loads an encounter's preset lineup and shares lineups by link. The abilities table filters by damage type and area; the promotions table lists every rank-up's SP, cost, time, rewards and requirements, comparable across units |
+| Units | Four pages: units, the abilities table, the promotions table, the lineup sandbox. Units: stats and kill rewards by rank, damage modifiers, SP and costs to rank up, status immunities, training and healing costs, the building that trains it, which encounters feature it; versions that share a name are compared; an interactive battlefield at the top (click, drag or use the arrow keys to move the unit or the landing cell and see, for every ability, the cells in reach and each cell's share and base damage) and below it one attack card per ability (numbers, status effects and their chances, unlock requirements). The lineup sandbox places units on both sides, loads an encounter's preset lineup and shares lineups by link. The abilities table filters by damage type and area; the promotions table lists every rank-up's SP, cost, time, rewards and requirements, comparable across units |
 | Buildings | 225 buildings with descriptions, cost, footprint, upgrade table, taxes, production jobs and the units trained there |
 | Encounters | Three pages: encounters, spawn tables, Boss Strike. Enemy composition (wave by wave for multi-wave fights), level, placement, fixed rewards, missions that need it; spawn tables' player level range, respawn interval and concurrent limit; every Boss Strike event's tiers with their point requirements, rewards and progress cost |
 | Missions & levels | Mission objectives and rewards; player levels' XP, population and encounter limits and unlocks |
@@ -80,8 +80,10 @@ python -m bnrr update   # after a game update: the four steps below in one go, s
 python -m bnrr extract   # read-only scan of the local Steam install -> data/builds/<version>-steam-<build>/
 python -m bnrr check     # validate the newest snapshot and report whether the installed game still matches it
 python -m bnrr build     # rebuild; the version diff page lists every change against the previous snapshot
-python -m pytest         # about 4 minutes: builds the whole site once and crawls every link
+python -m pytest         # builds the whole site once and crawls every link; one group needs a browser engine, see below
 ```
+
+Install `requirements-dev.txt` to run the tests. One group drives the built site in a real browser; it needs `pip install -r requirements-ci.txt` and `python -m playwright install --only-shell chromium` (about 300 MB once installed, kept in a cache under your home folder), and is skipped without them.
 
 ## 🛠️ How it works
 
