@@ -1,0 +1,7 @@
+# What CI adds on its Python 3.12 leg, and what a developer installs to run the same tests locally:
+#   pip install -r requirements-ci.txt && python -m playwright install chromium
+# pytest-playwright drives the built site in a real browser (tests/test_browser.py: pointer, touch and keyboard)
+# and runs the script's geometry against the server's in that engine (tests/test_battle.py).
+-r requirements-dev.txt
+pytest-playwright==0.10.0
+playwright==1.65.3
