@@ -20,3 +20,5 @@ dev = [
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+# pytest-playwright 0.10 still declares one of its fixtures the way pytest 9 deprecates (it pins pytest < 10).
+filterwarnings = ["ignore:Session-scoped fixtures defined as instance methods:pytest.PytestRemovedIn10Warning"]

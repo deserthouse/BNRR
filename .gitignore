@@ -16,3 +16,6 @@ bnrr.toml
 .idea/
 Thumbs.db
 desktop.ini
+
+# Screenshots pytest-playwright takes of failed browser tests
+test-results/

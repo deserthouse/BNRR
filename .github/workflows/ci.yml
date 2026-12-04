@@ -3,6 +3,8 @@ name: CI
 # 每次 push / PR / 手动触发都跑同一套门禁：快照引用完整性校验、全部测试（会完整构建一次站点并爬取全部链接）、
 # 版本号一致性。运行器上没有游戏，所以 bnrr check 只校验仓库里提交的那份快照，不比对已安装的游戏。
 # 在 Python 3.12（下限）和 3.14（本机验证环境）上各跑一遍。
+# 3.12 这一轮另装真实浏览器引擎（requirements-ci.txt）：tests/test_browser.py 用真实的指针、触屏和键盘操作
+# 构建出来的站点，tests/test_battle.py 在同一个引擎里把脚本的几何与服务端逐格比对；3.14 那一轮只在 node 下比对。
 
 on:
   push:
@@ -25,7 +27,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.12', '3.14']
+        include:
+          - python-version: '3.12'
+            browser: true
+          - python-version: '3.14'
+            browser: false
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -33,5 +39,17 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - run: pip install -r requirements-dev.txt
+      - run: pip install -r requirements-ci.txt
+        if: matrix.browser
+      - run: python -m playwright install --with-deps --only-shell chromium
+        if: matrix.browser
       - run: python -m bnrr check
       - run: python -m pytest
+        env:
+          PYTEST_ADDOPTS: ${{ matrix.browser && '--screenshot only-on-failure --output test-results' || '' }}
+      - uses: actions/upload-artifact@v7
+        if: failure() && matrix.browser
+        with:
+          name: browser-test-screenshots
+          path: test-results
+          if-no-files-found: ignore
