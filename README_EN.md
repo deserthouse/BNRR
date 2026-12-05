@@ -27,7 +27,8 @@ Everything here is unpacked from the latest version of the game files: **4.21.3*
 
 - **Everything comes from the game client**: config tables, localized text, code enums and icon assets. No wiki or other website is used.
 - **Simplified Chinese and English**, with names taken from the game's own text.
-- **Site search and list filters** run in the browser; the search index is downloaded on first use.
+- **Site search and list filters** run in the browser; the search index is downloaded on first use. The search box takes a bare id (`525` or `#525`); an exact name comes first; a few versions that share a name list their ids side by side ("unit #506, #525").
+- **Requirements in words**: the unlock requirements of a building and the completion conditions of a mission's objectives name the missions, encounters, buildings and units they talk about and link to them; the config itself stays in the tooltip.
 - **Versions of a unit that share a name sit together**: 494 names, 932 versions (the trainable one and enemy versions tiered by encounter level) compared side by side.
 - **Abilities stay with their units**: an ability is not a page of its own. The top of a unit page is an interactive battlefield: the unit stands in the middle of its front row; click, drag or use the arrow keys on it or the landing cell to see where each ability reaches and what each cell takes (damage share and base damage switch separately, rank and same-name version can be changed; an enemy unit stands on the top side, drawn as it faces the player's units); below, one attack card per ability holds the numbers.
 - **Lineup sandbox**: place any unit on either side and pick it to see its abilities' reach, or load the preset lineup of an encounter from the game (wave by wave); custom lineups can be shared by link.
@@ -38,11 +39,11 @@ Everything here is unpacked from the latest version of the game files: **4.21.3*
 | Section | What it covers |
 |---|---|
 | Units | Four pages: units, the abilities table, the promotions table, the lineup sandbox. Units: stats and kill rewards by rank, damage modifiers, SP and costs to rank up, status immunities, training and healing costs, the building that trains it, which encounters feature it; versions that share a name are compared; an interactive battlefield at the top (click, drag or use the arrow keys to move the unit or the landing cell and see, for every ability, the cells in reach and each cell's share and base damage) and below it one attack card per ability (numbers, status effects and their chances, unlock requirements). The lineup sandbox places units on both sides, loads an encounter's preset lineup and shares lineups by link. The abilities table filters by damage type and area; the promotions table lists every rank-up's SP, cost, time, rewards and requirements, comparable across units |
-| Buildings | 225 buildings with descriptions, cost, footprint, upgrade table, taxes, production jobs and the units trained there |
-| Encounters | Three pages: encounters, spawn tables, Boss Strike. Enemy composition (wave by wave for multi-wave fights), level, placement, fixed rewards, missions that need it; spawn tables' player level range, respawn interval and concurrent limit; every Boss Strike event's tiers with their point requirements, rewards and progress cost |
-| Missions & levels | Mission objectives and rewards; player levels' XP, population and encounter limits and unlocks |
+| Buildings | 225 buildings with descriptions, cost, footprint, upgrade table, taxes, production jobs and the units trained there; the unlock requirements name the missions and buildings they need |
+| Encounters | Three pages: encounters, spawn tables, Boss Strike. Enemy composition (wave by wave for multi-wave fights, each group one tap from the lineup sandbox), level, placement, fixed rewards, missions that need it; spawn tables' player level range, respawn interval and concurrent limit; every Boss Strike event's tiers with their point requirements, rewards and progress cost |
+| Missions & levels | Mission objectives, their completion conditions (naming the missions, encounters, buildings and units involved) and rewards; player levels' XP, population and encounter limits and unlocks |
 | Combat data | Status effects (duration, control effects, damage taken while active, abilities that apply them, units immune to them), damage types and the modifier table by unit class, zones and battle settings |
-| Version diff | Every difference between two game versions (needs two snapshots) |
+| Version diff | Every difference between two game versions (needs two snapshots); fields under readable names, switchable to the config paths |
 
 The top navigation holds only these groups; when a group has several pages, a row of tabs under the navigation switches between them.
 
