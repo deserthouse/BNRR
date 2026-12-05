@@ -132,13 +132,16 @@
     {% endif %}
     {% if unit.trainer_ids %}<div><dt>{{ l('building_trained_in') }}</dt><dd><span class="chips">{% for bid in unit.trainer_ids %}<a class="chip with-icon" href="{{ base }}/buildings/{{ bid }}/">{{ mac.icon(m.buildings[bid].menu.get('icon'), 'xs') }}{{ f.building(bid) }}</a>{% endfor %}</span></dd></div>{% endif %}
     {% if unit.requirements.get('building_level') %}<div><dt>{{ l('unit_building_level') }}</dt><dd>{{ unit.requirements.building_level }}</dd></div>{% endif %}
-    {% for p in unit.requirements.get('prereqs') or [] %}<div><dt>{{ l('col_requirement') }}</dt><dd>{{ f.prereq(p) }}</dd></div>{% endfor %}
+    {% if unit.requirements.get('prereqs') %}<div><dt>{{ l('col_requirement') }}</dt><dd><span class="chips">{% for p in unit.requirements.prereqs %}{{ f.prereq_html(p) }}{% endfor %}</span></dd></div>{% endif %}
     {% if unit.healing.get('heal_cost') %}
     <div><dt>{{ l('unit_heal_cost') }}</dt><dd>{{ mac.rewards(unit.healing.heal_cost) }}</dd></div>
     <div><dt>{{ l('unit_heal_time') }}</dt><dd>{{ f.seconds(unit.healing.get('heal_time')) }}</dd></div>
     {% endif %}
-    {% if not unit.requirements.get('cost') and not unit.healing.get('heal_cost') %}<div><dd>{{ l('none') }}</dd></div>{% endif %}
+    {#- "none" only for a unit the section says nothing about: not after a trainer or a requirement it just listed -#}
+    {% if not unit.requirements.get('cost') and not unit.trainer_ids and not unit.requirements.get('building_level')
+          and not unit.requirements.get('prereqs') and not unit.healing.get('heal_cost') %}<div><dd>{{ l('none') }}</dd></div>{% endif %}
   </dl>
+  {% if unit.requirements.get('prereqs') %}<p class="note">{{ l('prereq_note') }}</p>{% endif %}
 </section>
 
 {% if groups %}

@@ -150,7 +150,7 @@ class SiteBuilder:
                                       trim_blocks=True, lstrip_blocks=True, undefined=jinja2.StrictUndefined)
         from . import views  # noqa: E402 - local import avoids a cycle at module load
         for name in ("rank_table", "mod_grid", "promotion_table", "weapon_view", "ability_view", "status_view",
-                     "encounter_groups", "army_units", "army_waves", "mission_objectives", "settings_rows", "interval_text",
+                     "encounter_groups", "army_units", "army_waves", "sandbox_link", "mission_objectives", "settings_rows", "interval_text",
                      "diff_field_label", "diff_value", "variant_label", "unit_group_rows", "unit_group_list",
                      "boss_strike_rows", "boss_strike_list", "building_list", "building_facts", "building_upgrade_rows", "job_rows",
                      "promotion_rows", "unit_statuses", "ability_tags"):
@@ -158,6 +158,8 @@ class SiteBuilder:
         self.env.globals["ability_path"] = self.ability_path
         self.env.globals["unit_group_path"] = lambda name_key: f"/units/{self.unit_slugs[name_key]}/" if name_key in self.unit_slugs else f"/units/{model.unit_groups[name_key][0].id}/"
         self.formatters = {lang: Formatter(model, lang) for lang in (DEFAULT_LANG, OTHER_LANG)}
+        for lang, formatter in self.formatters.items():  # prerequisites link to the entities they name, each language to its own pages
+            formatter.site = lambda kind, ident, lang=lang: self.entity_href(kind, ident, lang)
         self.pages = 0
         self.search: Dict[str, List[dict]] = {DEFAULT_LANG: [], OTHER_LANG: []}
         self.group_slugs: Dict[str, str] = {}
@@ -179,6 +181,28 @@ class SiteBuilder:
                 slug += "-x"
             used.add(slug)
             self.unit_slugs[name_key] = slug
+
+    def entity_path(self, kind: str, ident: int) -> Optional[str]:
+        """Site path (without the language prefix and the base) of an entity's page; None when the site has none."""
+        if kind == "mission":
+            return f"/missions/{ident}/" if ident in self.m.missions else None
+        if kind == "encounter":
+            army = self.m.encounters.get(ident)
+            return f"/encounters/{self.group_slugs[army['name']]}/#e{ident}" if army else None
+        if kind == "building":
+            return f"/buildings/{ident}/" if ident in self.m.buildings else None
+        if kind == "unit":
+            unit = self.m.units.get(ident)
+            return self.unit_path(unit.name_key) if unit else None
+        return None
+
+    def entity_href(self, kind: str, ident: int, lang: str) -> Optional[str]:
+        """The address the pages of one language use for an entity: the url prefix and the language are included,
+        so it is ready to be an href (the base is not added a second time); None when the site has no page for it."""
+        path = self.entity_path(kind, ident)
+        if path is None:
+            return None
+        return self.prefix + ("" if lang == DEFAULT_LANG else "/" + OTHER_LANG) + path
 
     def unit_path(self, name_key: str) -> str:
         """Site path of a unit name's page: the overview when it has several versions, else the unit itself."""

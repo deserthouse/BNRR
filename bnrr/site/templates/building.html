@@ -35,11 +35,16 @@
 <section id="facts">
   <h2>{{ l('building_facts_title') }}</h2>
   <dl class="kv">
-    {% for label, value in facts %}
-    <div><dt>{{ label }}</dt><dd>{% if value is mapping %}<span class="chips">{{ mac.rewards(value) }}</span>{% else %}{{ value }}{% endif %}</dd></div>
+    {% for label, value, raw in facts %}
+    <div><dt title="{{ raw }}">{{ label }}</dt><dd>{% if value is mapping %}<span class="chips">{{ mac.rewards(value) }}</span>{% else %}{{ value }}{% endif %}</dd></div>
     {% endfor %}
     {% if building.menu.get('prereqs') %}
-    <div><dt>{{ l('building_requirements') }}</dt><dd><span class="chips">{% for p in building.menu.prereqs %}<span class="chip">{{ f.prereq(p) }}</span>{% endfor %}</span></dd></div>
+    <div><dt>{{ l('building_requirements') }}</dt><dd><span class="chips">{% for p in building.menu.prereqs %}{{ f.prereq_html(p) }}{% endfor %}</span>
+      {#- the configs the descriptions above were read from, for whoever wants to check them -#}
+      <details class="note raw-conditions"><summary>{{ l('raw_conditions') }}</summary>
+        <ul>{% for p in building.menu.prereqs %}<li><code>{{ f.prereq_raw(p) }}</code></li>{% endfor %}</ul>
+      </details>
+      <p class="note">{{ l('prereq_note') }}</p></dd></div>
     {% endif %}
   </dl>
 </section>
@@ -49,7 +54,7 @@
   <h2>{{ l('building_upgrades_title') }}</h2>
   <div class="table-wrap">
   <table class="data">
-    <thead><tr>{% for h in upgrades.headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+    <thead><tr>{% for h in upgrades.headers %}<th scope="col" title="{{ upgrades.raw_headers[loop.index0] or '' }}">{{ h }}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for row in upgrades.rows %}
     <tr>
@@ -72,7 +77,7 @@
   <table class="data">
     <thead><tr>
       <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('col_cost') }}</th><th scope="col">{{ l('col_job_time') }}</th>
-      <th scope="col">rewards</th><th scope="col">building_level</th><th scope="col">{{ l('col_requirement') }}</th>
+      <th scope="col">{{ l('job_rewards') }}</th><th scope="col">{{ l('unit_building_level') }}</th><th scope="col">{{ l('col_requirement') }}</th>
     </tr></thead>
     <tbody>
     {% for jid, icon, name, cost, time, rewards, level, prereqs in jobs %}

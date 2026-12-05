@@ -12,10 +12,11 @@
   <div><dt>{{ l('table_levels') }}</dt><dd>{% if t.levels is defined %}{{ t.levels.min }}–{{ t.levels.max }}{% else %}—{% endif %}</dd></div>
   <div><dt>{{ l('table_max') }}</dt><dd>{{ t.max_encounters if t.max_encounters is defined else '—' }}</dd></div>
   <div><dt>{{ l('table_interval') }}</dt><dd>{{ interval_text(t.get('spawn_interval_minutes')) }}</dd></div>
-  {% if t.get('prereqs') %}<div><dt>{{ l('table_prereqs') }}</dt><dd>{% for p in t.get('prereqs') or [] %}<span class="chip">{{ f.prereq(p) }}</span>{% endfor %}</dd></div>{% endif %}
+  {% if t.get('prereqs') %}<div><dt>{{ l('table_prereqs') }}</dt><dd class="chips">{% for p in t.get('prereqs') or [] %}{{ f.prereq_html(p) }}{% endfor %}</dd></div>{% endif %}
   {% if t.tag is defined %}<div><dt>{{ l('table_tag') }}</dt><dd>{{ t.tag }}</dd></div>{% endif %}
   {% if t.npc_ids is defined %}<div><dt>{{ l('table_npc') }}</dt><dd>{{ t.npc_ids|join(', ') }}</dd></div>{% endif %}
 </dl>
+{% if t.get('prereqs') %}<p class="note">{{ l('prereq_note') }}</p>{% endif %}
 
 <section>
   <h2>{{ l('nav_encounters') }}</h2>

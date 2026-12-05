@@ -38,7 +38,7 @@
   {% endif %}
   {% if unlock_req is defined and unlock_req %}
   <p class="unlock">{{ l('unit_unlock') }}:
-    {% for p in unlock_req.get('prereqs') or [] %}{{ f.prereq(p) }}{% if not loop.last %}; {% endif %}{% endfor %}
+    <span class="chips">{% for p in unlock_req.get('prereqs') or [] %}{{ f.prereq_html(p) }}{% endfor %}</span>
     {% if unlock_req.get('cost') %} · {{ f.rewards(unlock_req.cost)|join(', ') }}{% endif %}
     {% if unlock_req.get('build_time') %} · {{ f.seconds(unlock_req.build_time) }}{% endif %}
   </p>

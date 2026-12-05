@@ -19,23 +19,30 @@
     {% set rows = d.changes|selectattr('kind', 'equalto', kind)|list %}
     {% if rows %}
     <h3>{{ l('kind_' ~ kind) }} <span class="muted">{{ rows|length }}</span></h3>
+    {#- the field column names what the site can read and keeps the config's own path beside it; a button (with
+        JavaScript) turns the paths into the column, for whoever checks them against the configs -#}
+    {% if kind in ('unit', 'ability', 'status_effect', 'level') %}
+    <button type="button" class="raw-toggle" data-raw-label="{{ l('show_raw_fields') }}" data-readable-label="{{ l('show_readable_fields') }}" hidden>{{ l('show_raw_fields') }}</button>
+    {% endif %}
     <div class="table-wrap">
-    <table class="data">
+    <table class="data changes">
       <thead><tr><th scope="col">{{ l('kind_' ~ kind) }}</th><th scope="col">{{ l('col_field') }}</th>
         <th scope="col">{{ l('changelog_old') }}</th><th scope="col">{{ l('changelog_new') }}</th></tr></thead>
       <tbody>
       {% for c in rows[:2000] %}
         {% set parts = c.field.split('.') %}
+        {% set plain = c.label in ['added', 'removed'] %}
+        {% set entity = m.units.get(c.id) if kind == 'unit' else m.abilities.get(c.id) if kind == 'ability' else none %}
         <tr>
           {% if kind == 'unit' %}
           <th scope="row"><a href="{{ base }}/units/{{ c.id }}/">{{ f.unit(c.id) }}</a></th>
-          <td>{{ c.label if c.label in ['added', 'removed'] else diff_field_label(kind, c.field, f) }}</td>
+          <td class="field">{% if plain %}{{ l('changelog_' ~ c.label) }}{% else %}<span class="readable" title="{{ c.field }}">{{ diff_field_label(kind, c.field, f, entity) }}</span><code class="raw-key">{{ c.field }}</code>{% endif %}</td>
           {% elif kind == 'ability' %}
           <th scope="row"><a href="{{ base }}/abilities/{{ c.id }}/">{{ f.ability(c.id) }}</a></th>
-          <td>{{ c.label if c.label in ['added', 'removed'] else diff_field_label(kind, c.field, f) }}</td>
+          <td class="field">{% if plain %}{{ l('changelog_' ~ c.label) }}{% else %}<span class="readable" title="{{ c.field }}">{{ diff_field_label(kind, c.field, f, entity) }}</span><code class="raw-key">{{ c.field }}</code>{% endif %}</td>
           {% elif kind == 'status_effect' %}
           <th scope="row"><a href="{{ base }}/status-effects/{{ c.id }}/">{{ f.status(c.id) }}</a></th>
-          <td>{{ c.label if c.label in ['added', 'removed'] else diff_field_label(kind, c.field, f) }}</td>
+          <td class="field">{% if plain %}{{ l('changelog_' ~ c.label) }}{% else %}<span class="readable" title="{{ c.field }}">{{ diff_field_label(kind, c.field, f) }}</span><code class="raw-key">{{ c.field }}</code>{% endif %}</td>
           {% elif kind == 'spawn_table' %}
           <th scope="row"><a href="{{ base }}/spawn-tables/{{ parts[0] }}/">#{{ parts[0] }}</a></th>
           <td>{{ '.'.join(parts[1:]) }}</td>
@@ -44,7 +51,7 @@
           <td>{{ '.'.join(parts[1:]) }}</td>
           {% elif kind == 'level' %}
           <th scope="row">{{ l('nav_levels') }} {{ parts[0] }}</th>
-          <td>{{ diff_field_label(kind, '.'.join(parts[1:]), f) }}</td>
+          <td class="field"><span class="readable" title="{{ c.field }}">{{ diff_field_label(kind, '.'.join(parts[1:]), f) }}</span><code class="raw-key">{{ '.'.join(parts[1:]) }}</code></td>
           {% elif kind == 'class' %}
           <th scope="row">{% if c.label == 'cutoffs' %}{{ l('damage_cutoffs') }}{% else %}{{ f.class_name(parts[0]|int) }} {{ parts[0] }}{% endif %}</th>
           <td>{% if c.label == 'cutoffs' %}{{ parts[0] }}{% else %}{{ '.'.join(parts[1:]) }}{% endif %}</td>

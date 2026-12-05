@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ title }}{% endblock %}{% if self.title() %} · {% endif %}{{ l('site_title') }}</title>
   <meta name="description" content="{{ l('site_tagline') }}">
-  <script>/* apply a saved theme before the stylesheet loads, so the page never flashes the wrong one */
+  <script>/* before the stylesheet loads: apply a saved theme, so the page never flashes the wrong one, and mark a
+    narrow screen with JavaScript on, so the header starts out in its compact form instead of changing after the
+    first paint (app.js keeps the two marks up to date when the window is resized) */
     try { var t = localStorage.getItem('bnrr-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+    if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) document.documentElement.className += ' compact';
+    document.documentElement.className += ' js';
   </script>
   <link rel="stylesheet" href="{{ prefix }}/style.css">
   {% block head %}{% endblock %}
@@ -14,18 +18,21 @@
 <body>
 <header class="top">
   <div class="top-inner">
-    <a class="brand" href="{{ base }}/">{{ l('site_title') }}</a>
-    <div class="search" data-base="{{ base }}" data-root="{{ prefix }}">
+    {#- shown only on a narrow screen with JavaScript: the rest of the header then waits behind it -#}
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">{{ l('menu') }}</button>
+    <div class="search" data-base="{{ base }}" data-root="{{ prefix }}" data-kind-labels='{"unit": "{{ l('kind_units') }}", "ability": "{{ l('kind_abilities') }}", "status": "{{ l('kind_status') }}", "encounter": "{{ l('kind_encounter') }}", "spawn_table": "{{ l('kind_spawn_tables') }}", "mission": "{{ l('kind_missions') }}", "building": "{{ l('nav_buildings') }}", "boss_strike": "{{ l('nav_boss_strike') }}"}'>
       <input id="search-input" type="search" placeholder="{{ l('search_placeholder') }}" autocomplete="off"
              aria-label="{{ l('search_placeholder') }}">
       <ol id="search-results" class="search-results" hidden></ol>
     </div>
+    <span class="top-break" aria-hidden="true"></span>
+    <a class="brand" href="{{ base }}/">{{ l('site_title') }}</a>
     <button id="theme-toggle" class="theme-toggle" type="button" data-mode="auto"
             data-theme-word="{{ l('theme') }}" data-auto="{{ l('theme_auto') }}" data-light="{{ l('theme_light') }}"
             data-dark="{{ l('theme_dark') }}" data-aria="{{ l('theme_toggle_label') }}">{{ l('theme') }}: {{ l('theme_auto') }}</button>
     <a class="lang-switch" href="{{ switch }}" hreflang="{{ 'en' if lang == 'zh-hans' else 'zh-Hans' }}">{{ l('switch_lang') }}</a>
   </div>
-  <nav class="nav" aria-label="sections">
+  <nav class="nav" id="site-nav" aria-label="sections">
     <a href="{{ base }}/" {% if path == '/' %}aria-current="page"{% endif %}>{{ l('nav_home') }}</a>
     {% for item in nav %}
     <a href="{{ base }}{{ item.path }}" {% if item.active %}aria-current="page"{% endif %}>{{ l(item.key) }}</a>
@@ -34,7 +41,7 @@
   </nav>
   {#- a section with several pages shows them as a second navigation row; every page of the section carries it -#}
   {% if tabs %}
-  <nav class="subnav" aria-label="{{ l('section_tabs_label') }}">
+  <nav class="subnav" id="site-tabs" aria-label="{{ l('section_tabs_label') }}">
     {% for p, key, current in tabs %}<a href="{{ base }}{{ p }}" {% if current %}aria-current="page"{% endif %}>{{ l(key) }}</a>{% endfor %}
   </nav>
   {% endif %}

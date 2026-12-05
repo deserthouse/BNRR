@@ -3,6 +3,9 @@
 {% block content %}
 <h1 id="search-heading">{{ l('nav_home') }}</h1>
 <p id="search-query" class="muted"></p>
-<ol id="search-page-results" class="search-page" data-kind-labels='{"unit": "{{ l('kind_units') }}", "ability": "{{ l('kind_abilities') }}", "status": "{{ l('kind_status') }}", "encounter": "{{ l('kind_encounters') }}", "spawn_table": "{{ l('kind_spawn_tables') }}", "mission": "{{ l('kind_missions') }}"}'></ol>
+{#- shown when the index did not load: a failure is not "no results" -#}
+<p id="search-error" class="note" hidden><span id="search-error-text">{{ l('search_index_failed') }}</span>
+  <button id="search-retry" type="button">{{ l('retry') }}</button></p>
+<ol id="search-page-results" class="search-page"></ol>
 <noscript><p>JavaScript is required for search.</p></noscript>
 {% endblock %}

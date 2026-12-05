@@ -9,8 +9,8 @@ from collections import Counter
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from ..model import Ability, StatusEffect, Unit, Weapon
-from .battle import area, coverage, grid_rows, row_index
-from .labels import ABILITY_FIELDS, Formatter
+from .battle import DEFAULT_LAYOUT, area, coverage, grid_rows, row_index
+from .labels import ABILITY_FIELDS, WEAPON_FIELDS, Formatter
 
 RANK_STAT_FIELDS = ["hp", "armor_hp", "accuracy", "dodge", "bravery", "critical", "defense", "power", "pv", "ability_slots"]
 # Ability fields that are shown even when they are zero; everything else appears only when set.
@@ -23,6 +23,9 @@ MULTIPLIER_FIELDS = {
     "crit_from_weapon", "damage_distraction", "damage_distraction_bonus",
 }
 AREA_RADIUS = 5  # config coordinates observed within -5..5 of the target tile
+ABILITY_LABEL_KEYS = {field: key for field, key, _ in ABILITY_FIELDS}  # ability field -> label key
+WEAPON_STAT_KEYS = dict(WEAPON_FIELDS)  # weapon stat field -> label key
+AREA_LABEL_KEYS = {"damage_percent": "battle_show_pct", "weight": "diff_weight"}  # target-area cell field -> label key
 
 
 def rank_table(ranks: List[dict], f: Formatter, label: str = "R") -> Dict[str, Any]:
@@ -368,18 +371,33 @@ def army_units(m, army: dict, f: Formatter, key: str = "units") -> List[Tuple[in
                    for uid, n in counts.items()), key=lambda item: (item[1], item[0]))
 
 
+def sandbox_link(army_id: int, army: dict, wave: Optional[int] = None) -> Optional[str]:
+    """A link that opens the lineup sandbox with this army's placed units as its preset, one wave at a time
+    (wave 0 is the group the game lists without a wave number). None where that wave has nothing to show, i.e. no
+    unit of it has a cell (ten encounters number waves whose units all stand without a cell). The player units
+    are placed whichever wave is chosen, so an army whose enemy units all lack cells still links (the players
+    are then all the sandbox shows)."""
+    placed = [u for u in army.get("units") or [] if u.get("grid_id") is not None]
+    players = any(u.get("grid_id") is not None for u in army.get("player_units") or [])
+    if not players and (wave or 0) not in {(u.get("wave_number") or 0) for u in placed}:
+        return None
+    return f"/battle/#l={army.get('layout_id') or DEFAULT_LAYOUT}&e={army_id}&w={wave or 0}"
+
+
 def army_waves(m, army: dict, f: Formatter, key: str = "units") -> List[Dict[str, Any]]:
     """An army's unit list split into the waves the game fields them in.
 
-    Each entry is {"wave": number or None, "units": [(unit id, name, count, icon sprite name)]}. Entries
-    without a wave number all go into a single unnamed wave, so single-wave encounters stay flat.
+    Each entry is {"wave": number or None, "units": [(unit id, name, count, icon sprite name)]}. Entries without a
+    wave number all go into a single unnamed wave and come first, here as in the sandbox: the data does not say
+    whether those units turn up before or together with the numbered waves, and the page says so. Single-wave
+    encounters stay flat.
     """
     buckets: Dict[Optional[int], List[dict]] = {}
     for entry in army.get(key) or []:
         wave = entry.get("wave_number")
         buckets.setdefault(wave if isinstance(wave, int) else None, []).append(entry)
     waves = []
-    for wave in sorted(buckets, key=lambda w: (w is None, w)):
+    for wave in sorted(buckets, key=lambda w: (w is not None, w or 0)):
         units = Counter(int(e["unit_id"]) for e in buckets[wave])
         rows = sorted(((uid, f.unit(uid), n, m.units[uid].icon if uid in m.units else None)
                        for uid, n in units.items()), key=lambda item: (item[1], item[0]))
@@ -443,6 +461,7 @@ def mission_objectives(m, mission, f: Formatter) -> List[Dict[str, Any]]:
             if prereq.get("encounter_id") is not None:
                 army_ids.append(int(prereq["encounter_id"]))
         rows.append({"text": f.t(text_key) if text_key else None, "requirement": f.prereq(prereq) if prereq else None,
+                     "requirement_html": f.prereq_html(prereq) if prereq else None,
                      "army_ids": army_ids, "raw": prereq})
     return rows
 
@@ -475,24 +494,67 @@ def settings_rows(m, f: Formatter) -> List[Tuple[str, Any, str]]:
     return rows
 
 
-def diff_field_label(kind: str, field: str, f: Formatter) -> str:
-    """Readable label for a flattened diff path such as ``rank3.hp`` or ``stats.ability_cooldown``."""
+# Field names the diff page translates: player-level configs and the cells of an ability's target area.
+LEVEL_LABEL_KEYS = {"next_level_xp": "level_xp", "population_limit": "level_population", "encounter_limits": "level_encounters",
+                    "attack_zones_count": "level_attack_zones", "awards": "level_awards"}
+
+
+def diff_field_label(kind: str, field: str, f: Formatter, entity: Any = None) -> str:
+    """Readable label for a flattened diff path such as ``rank3.hp`` or ``weapons.2.stats.base_damage_max``.
+
+    Every segment the site has a name for is named (the rank, a stat, a resource, a damage type, a weapon slot);
+    a segment it has no name for stays as written. The page keeps the path itself next to the label. `entity` is
+    the unit an ability's or a unit's path belongs to, for the name of a weapon slot.
+    """
+    m = f.m
     path = field.split(".")
-    head = path[0]
-    rank_prefix = ""
-    match = re.match(r"(pvp_)?rank(\d+)$", head)
+    prefix = ""
+    match = re.match(r"(pvp_)?rank(\d+)$", path[0])
     if match:
-        rank_prefix = ("PvP R" if match.group(1) else "R") + match.group(2) + " · "
+        prefix = ("PvP R" if match.group(1) else "R") + match.group(2) + " · "
         path = path[1:]
     if path and path[0] in ("stats", "config", "base"):
         path = path[1:]
-    name = path[0] if path else ""
-    label = f.stat_label(name) if name else ""
-    if label == f"stat_{name}":  # no label defined for this raw config field: show the field name itself
-        label = name
-    if name in ("weapons", "unlocks") or len(path) > 1:
-        return rank_prefix + ".".join(path)
-    return rank_prefix + label
+    names: List[str] = []
+    i = 0
+    while i < len(path):
+        seg = path[i]
+        nxt = path[i + 1] if i + 1 < len(path) else None
+        if seg in ("damage_mods", "armor_damage_mods"):
+            names.append(f.l("diff_damage_mods" if seg == "damage_mods" else "diff_armor_damage_mods"))
+            damage_id = next((v for name, v in m.damage_types.items() if name.lower() == (nxt or "").lower()), None)
+            if damage_id is not None:
+                names.append(f.damage_type(damage_id))
+                i += 1
+        elif seg == "level_up_cost" and nxt:
+            names += [f.l("stat_level_up_cost"), f.resource(nxt)]
+            i += 1
+        elif seg == "healing" and nxt == "heal_cost" and i + 2 < len(path):
+            names += [f.l("unit_heal_cost"), f.resource(path[i + 2])]
+            i += 2
+        elif seg == "weapons" and nxt and nxt.isdigit() and path[i + 2:i + 3] == ["stats"] and i + 3 < len(path):
+            slot = int(nxt)  # the path names a weapon by its slot, not by its place in the unit's list
+            weapon = next((w for w in entity.weapons if w.slot == slot), None) if entity is not None else None
+            names.append(f.weapon_type(weapon.type_id) if weapon else f.l("diff_weapon_n", n=slot))
+            names.append(f.l(WEAPON_STAT_KEYS[path[i + 3]]) if path[i + 3] in WEAPON_STAT_KEYS else path[i + 3])
+            i += 3
+        elif seg == "target_area" and nxt and nxt.startswith("data[") and nxt.endswith("]") and i + 2 < len(path):
+            names += [f.l("ability_target_area"), f.l("diff_cell_n", n=int(nxt[5:-1]) + 1)]
+            field = path[i + 2]
+            names.append(f.l(AREA_LABEL_KEYS.get(field) or ABILITY_LABEL_KEYS.get(field)) if field in AREA_LABEL_KEYS or field in ABILITY_LABEL_KEYS else field)
+            i += 2
+        else:
+            label = f.stat_label(seg)
+            if label != f"stat_{seg}":
+                names.append(label)
+            elif seg in ABILITY_LABEL_KEYS:
+                names.append(f.l(ABILITY_LABEL_KEYS[seg]))
+            elif seg in LEVEL_LABEL_KEYS:
+                names.append(f.l(LEVEL_LABEL_KEYS[seg]))
+            else:
+                names.append(seg)
+        i += 1
+    return prefix + " · ".join(names)
 
 
 def diff_value(value: Any, f: Formatter) -> str:
@@ -532,29 +594,31 @@ def building_list(m, f: Formatter) -> List[Dict[str, Any]]:
     return rows
 
 
-def building_facts(building, m, f: Formatter) -> List[Tuple[str, Any]]:
-    """(label, value) pairs for a building page; values are strings or reward dicts the template renders."""
-    facts: List[Tuple[str, Any]] = [(f.l("building_cost"), dict(building.menu.get("cost") or {}))]
+def building_facts(building, m, f: Formatter) -> List[Tuple[str, Any, str]]:
+    """(label, value, config field) pairs for a building page; values are strings or reward dicts the template
+    renders, and the field is the raw name the value came from, kept as the label's tooltip."""
+    facts: List[Tuple[str, Any, str]] = [(f.l("building_cost"), dict(building.menu.get("cost") or {}), "cost")]
     if building.size:
-        facts.append((f.l("building_size"), f"{building.size[0]} × {building.size[1]}"))
+        facts.append((f.l("building_size"), f"{building.size[0]} × {building.size[1]}", "placeable_config.width/height"))
     construction = building.components.get("construction_config") or {}
     if "build_time" in construction:
-        facts.append((f.l("building_build_time"), f.seconds(construction["build_time"])))
+        facts.append((f.l("building_build_time"), f.seconds(construction["build_time"]), "construction_config.build_time"))
     sellable = building.components.get("sellable_config") or {}
     if sellable.get("amount"):
-        facts.append((f.l("building_sell"), dict(sellable["amount"])))
+        facts.append((f.l("building_sell"), dict(sellable["amount"]), "sellable_config.amount"))
     workers = building.components.get("require_workers_config") or {}
     if "workers" in workers:
-        facts.append((f.l("building_workers"), workers["workers"]))
+        facts.append((f.l("building_workers"), workers["workers"], "require_workers_config.workers"))
     taxes = building.components.get("taxes_config") or {}
     if taxes:
-        facts.append((f.l("building_tax_interval"), taxes.get("payment_interval")))
-        facts.append((f.l("building_tax_rewards"), dict(taxes.get("rewards") or {})))
+        facts.append((f.l("building_tax_interval"), taxes.get("payment_interval"), "taxes_config.payment_interval"))
+        facts.append((f.l("building_tax_rewards"), dict(taxes.get("rewards") or {}), "taxes_config.rewards"))
     return facts
 
 
 def building_upgrade_rows(building, m, f: Formatter) -> Optional[Dict[str, Any]]:
-    """Upgrade levels as a table; the per-level fields vary by building kind and keep their config names."""
+    """Upgrade levels as a table. The per-level fields vary by building kind: each column is named by the game's
+    own label for it when there is one, and carries the config key as its tooltip."""
     levels = building.upgrade_levels
     if not levels:
         return None
@@ -562,12 +626,12 @@ def building_upgrade_rows(building, m, f: Formatter) -> Optional[Dict[str, Any]]
                   if any(key in level for level in levels)]
     upgrade = building.components.get("building_upgrade_config") or {}
     labels = {key: f.t(upgrade.get(f"{key}_label")) if upgrade.get(f"{key}_label") else key for key in value_keys}
-    headers = [f.l("col_level")] + [f"{labels[key]} ({key})" if labels[key] != key else key for key in value_keys] \
-        + [f.l("building_upgrade_cost"), f.l("building_upgrade_time")]
+    headers = [f.l("col_level")] + [labels[key] for key in value_keys] + [f.l("building_upgrade_cost"), f.l("building_upgrade_time")]
+    raw_headers = [None] + list(value_keys) + ["upgrade_cost", "upgrade_time"]
     rows = [[f"L{i}"] + [level.get(key) for key in value_keys]
             + [dict(level.get("upgrade_cost") or {}) or None, f.seconds(level["upgrade_time"]) if "upgrade_time" in level else None]
             for i, level in enumerate(levels, 1)]
-    return {"headers": headers, "rows": rows}
+    return {"headers": headers, "raw_headers": raw_headers, "rows": rows}
 
 
 def job_rows(building, m, f: Formatter) -> List[List[Any]]:

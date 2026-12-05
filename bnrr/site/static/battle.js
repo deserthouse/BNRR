@@ -19,7 +19,7 @@
     backFacingBare: '后向攻击没有行列位置，不随站位变化；配置里也没有给出它的格子。',
     shownUnit: '图中显示的是 {name} #{id}；页面其余内容仍是 #{page}。',
     pick: '先选一个单位，再点格子放置。', place: '已选中 {name}，点一个空格子放置（任意一方）。',
-    remove: '移除', clear: '清空双方', wave: '波次', copied: '链接已复制', copyFailed: '无法自动复制，请手动复制下面的链接。',
+    remove: '移除', clear: '清空双方', waveN: '第 {n} 波', copied: '链接已复制', copyFailed: '无法自动复制，请手动复制下面的链接。',
     level: '遭遇等级 {n}', slots: '己方最多 {n} 个单位',
     none: '无', own: '己方', enemy: '敌方', select: '点击场上单位查看或调整', custom: '自定义', hp: '生命', armor: '装甲',
     noMatch: '没有匹配的结果', searchUnits: '搜索单位名称或编号…', searchEncounters: '搜索遭遇名称…', pickEncounter: '载入预设的敌方阵容（按波次）',
@@ -36,7 +36,7 @@
     backFacingBare: 'A back-facing attack has no rows and does not move with the unit; its configs list no cells.',
     shownUnit: 'The picture shows {name} #{id}; the rest of the page is still #{page}.',
     pick: 'Pick a unit first, then click a cell.', place: '{name} picked: click an empty cell on either side to place it.',
-    remove: 'Remove', clear: 'Clear both sides', wave: 'Wave', copied: 'Link copied', copyFailed: 'Could not copy automatically; copy the link below by hand.',
+    remove: 'Remove', clear: 'Clear both sides', waveN: 'Wave {n}', copied: 'Link copied', copyFailed: 'Could not copy automatically; copy the link below by hand.',
     level: 'Encounter level {n}', slots: 'At most {n} units on your side',
     none: 'none', own: 'Yours', enemy: 'Enemy', select: 'Click a placed unit to inspect or adjust it', custom: 'Custom', hp: 'HP', armor: 'Armor',
     noMatch: 'No matches', searchUnits: 'Search units by name or id…', searchEncounters: 'Search encounters…', pickEncounter: 'Load a preset enemy lineup (wave by wave)',
@@ -697,7 +697,7 @@
   Sandbox.prototype.paintEncounter = function (e) {
     var waveSel = one('.sb-wave', this.root), list = this.waveList(e);
     waveSel.innerHTML = '';
-    list.forEach(function (w, i) { var o = el('option', null, (w ? T.wave + ' ' + w : (list.length === 1 ? T.waveAll : T.waveUnlabelled)) + ' (' + (i + 1) + '/' + list.length + ')'); o.value = String(w); waveSel.appendChild(o); });
+    list.forEach(function (w, i) { var o = el('option', null, (w ? fmt(T.waveN, {n: w}) : (list.length === 1 ? T.waveAll : T.waveUnlabelled)) + ' (' + (i + 1) + '/' + list.length + ')'); o.value = String(w); waveSel.appendChild(o); });
     waveSel.value = String(this.wave); waveSel.disabled = list.length <= 1;
     one('.sb-loaded', this.root).textContent = fmt(T.loaded, {name: e.name}) + ' · ' + fmt(T.level, {n: e.level}) + (e.slots ? ' · ' + fmt(T.slots, {n: e.slots}) : '');
   };

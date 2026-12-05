@@ -6,7 +6,9 @@ config fields, written for the two site languages.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from markupsafe import Markup, escape
 
 from ..model import Model
 
@@ -180,7 +182,7 @@ UI: Dict[str, Dict[str, str]] = {
     "col_variant": {"zh-hans": "版本", "en": "Version"},
     "col_encounter_level": {"zh-hans": "遭遇等级", "en": "Encounter level"},
     "wave_label": {"zh-hans": "第 {n} 波", "en": "Wave {n}"},
-    "wave_unlabelled": {"zh-hans": "未标注波次（wave_number）", "en": "No wave number (wave_number)"},
+    "wave_unlabelled": {"zh-hans": "未标注波次", "en": "No wave number"},
     "col_waves": {"zh-hans": "波次", "en": "Waves"},
     "status_mod_hp": {"zh-hans": "对生命值", "en": "To HP"},
     "status_mod_armor": {"zh-hans": "对护甲", "en": "To armor"},
@@ -366,19 +368,19 @@ UI: Dict[str, Dict[str, str]] = {
     "building_units_count": {"zh-hans": "训练的单位", "en": "Units trained"},
     "building_jobs_count": {"zh-hans": "生产任务", "en": "Production jobs"},
     "building_size": {"zh-hans": "占地", "en": "Footprint"},
-    "building_build_time": {"zh-hans": "建造时间（build_time）", "en": "Build time (build_time)"},
-    "building_upgrades_title": {"zh-hans": "升级（building_upgrade_config）", "en": "Upgrades (building_upgrade_config)"},
+    "building_build_time": {"zh-hans": "建造时间", "en": "Build time"},
+    "building_upgrades_title": {"zh-hans": "升级", "en": "Upgrades"},
     "building_upgrade_cost": {"zh-hans": "升级费用", "en": "Upgrade cost"},
     "building_upgrade_time": {"zh-hans": "升级时间", "en": "Upgrade time"},
-    "building_taxes_title": {"zh-hans": "收税（taxes_config）", "en": "Taxes (taxes_config)"},
-    "building_tax_interval": {"zh-hans": "间隔（payment_interval）", "en": "Interval (payment_interval)"},
-    "building_tax_rewards": {"zh-hans": "每次收益（rewards）", "en": "Each payment (rewards)"},
-    "building_sell": {"zh-hans": "出售所得（sellable_config.amount）", "en": "Sell value (sellable_config.amount)"},
-    "building_workers": {"zh-hans": "工人（require_workers_config.workers）", "en": "Workers (require_workers_config.workers)"},
+    "building_taxes_title": {"zh-hans": "收税", "en": "Taxes"},
+    "building_tax_interval": {"zh-hans": "收税间隔", "en": "Tax interval"},
+    "building_tax_rewards": {"zh-hans": "每次收益", "en": "Each payment"},
+    "building_sell": {"zh-hans": "出售所得", "en": "Sell value"},
+    "building_workers": {"zh-hans": "工人", "en": "Workers"},
     "building_requirements": {"zh-hans": "解锁条件", "en": "Requirements"},
-    "building_jobs_title": {"zh-hans": "生产与收租任务（job_list_config）", "en": "Production and tax jobs (job_list_config)"},
+    "building_jobs_title": {"zh-hans": "生产任务", "en": "Production jobs"},
     "col_job_time": {"zh-hans": "耗时", "en": "Time"},
-    "building_units_title": {"zh-hans": "训练的单位（project_list_config）", "en": "Units trained here (project_list_config)"},
+    "building_units_title": {"zh-hans": "训练的单位", "en": "Units trained here"},
     "building_trained_in": {"zh-hans": "训练于", "en": "Trained at"},
     "building_note": {
         "zh-hans": "来自 compositions、job_info 与 structure_menu 配置。含义无法仅从数据确定的字段以原字段名显示。",
@@ -394,6 +396,7 @@ UI: Dict[str, Dict[str, str]] = {
     "kind_abilities": {"zh-hans": "技能", "en": "ability"},
     "kind_status": {"zh-hans": "状态效果", "en": "status effect"},
     "kind_encounters": {"zh-hans": "遭遇战", "en": "encounter"},
+    "kind_encounter": {"zh-hans": "遭遇", "en": "encounter"},  # one of them, as a search result names its kind
     "kind_spawn_tables": {"zh-hans": "刷新表", "en": "spawn table"},
     "kind_missions": {"zh-hans": "任务", "en": "mission"},
 }
@@ -622,6 +625,7 @@ class Formatter:
     def __init__(self, model: Model, lang: str):
         self.m = model
         self.lang = lang
+        self.site: Optional[Callable[[str, int], Optional[str]]] = None  # set by the site builder: entity -> page path
 
     def l(self, key: str, **kwargs: Any) -> str:
         return ui(self.lang, key, **kwargs)
@@ -766,42 +770,273 @@ class Formatter:
     def rewards(self, resources: Dict[str, Any]) -> List[str]:
         return [f"{self.resource(k)} × {v}" for k, v in sorted(resources.items())]
 
-    def prereq(self, config: Dict[str, Any]) -> str:
-        """One-line description of a prerequisite config; unknown types are shown raw."""
+    # -- prerequisites ------------------------------------------------------------------------
+    # Config types whose meaning the site reads from their own names and field names: the mission lists are told
+    # apart by their type names (complete all / complete any / active / inactive / not started), and what an
+    # objective asks of a job, a building or a unit by the type's verb. A number named only `count`, where the
+    # headline does not say whether it counts times or things, is kept beside the name as the config writes it.
+    # A type it does not read is shown raw, under its type name.
+    MISSION_LISTS = {
+        "complete_all_missions_prereq_config": "prereq_missions_all",
+        "complete_any_mission_prereq_config": "prereq_missions_any",
+        "active_missions_prereq_config": "prereq_missions_active",
+        "inactive_missions_prereq_config": "prereq_missions_inactive",
+        "not_started_missions_prereq_config": "prereq_missions_not_started",
+    }
+    MISSION_STATUS = (("complete_mission_ids", "prereq_missions_completed"),
+                      ("incomplete_mission_ids", "prereq_missions_uncompleted"), ("active_mission_ids", "prereq_missions_active"))
+    LISTED_AT_MOST = 12  # names shown before "n more"
+    # what an objective asks of one building, by the type's own verb
+    STRUCTURE_ACTIONS = {
+        "create_structure_prereq_config": "prereq_create_structure",
+        "complete_structure_prereq_config": "prereq_complete_structure",
+        "collect_taxes_prereq_config": "prereq_collect_taxes",
+        "building_assisted_prereq_config": "prereq_building_assisted",
+    }
+    # the same verbs when the config names no building: whatever is meant by "any"
+    ANY_STRUCTURE = {
+        "collect_taxes_prereq_config": "prereq_collect_taxes_any",
+        "building_assisted_prereq_config": "prereq_building_assisted_any",
+    }
+
+    def link(self, kind: str, ident: int) -> Optional[str]:
+        """Address of the page the site has for an entity (url prefix and language included); None when it has none."""
+        return self.site(kind, ident) if self.site else None
+
+    def join(self, names: List[str]) -> str:
+        return ("、" if self.lang == "zh-hans" else ", ").join(names)
+
+    @staticmethod
+    def prereq_raw(config: Dict[str, Any]) -> str:
+        """The config on one line under its type name: what a page keeps next to its description."""
+        return f"{config.get('_t', '')} " + ", ".join(f"{k}={v}" for k, v in config.items() if k != "_t")
+
+    def _items(self, kind: str, ids: List[Any], name) -> Tuple[List[Dict[str, Any]], int]:
+        """({name, href} of the first ids listed, how many more there are)."""
+        items = [{"name": name(int(ident)), "href": self.link(kind, int(ident))} for ident in ids[:self.LISTED_AT_MOST]]
+        return items, max(0, len(ids) - self.LISTED_AT_MOST)
+
+    def _missions(self, ids: List[Any]) -> Tuple[List[Dict[str, Any]], int]:
+        return self._items("mission", ids, self.mission_title)
+
+    def _encounters(self, ids: List[Any]) -> Tuple[List[Dict[str, Any]], int]:
+        # variants of one encounter share its name, so each is told apart by its id
+        return self._items("encounter", ids, lambda i: f"{self.t(self.m.encounters[i]['name'])} #{i}" if i in self.m.encounters else f"#{i}")
+
+    def _buildings(self, ids: List[Any]) -> Tuple[List[Dict[str, Any]], int]:
+        # a composition the site has no building page for (an NPC's, a prop) stays as its number
+        return self._items("building", [int(i) for i in ids if i is not None], self.building)
+
+    def _solo(self, text: str) -> Dict[str, Any]:
+        """The view of a requirement that names nothing: a sentence of its own."""
+        return {"text": text, "groups": [], "more": 0, "known": True, "tail": ""}
+
+    def _counted(self, one: str, many: str, count: Any) -> str:
+        """The headline for owning something: one wording for a single, another for `count` of them."""
+        return self.l(many, n=count) if count is not None and count != 1 else self.l(one)
+
+    def _kept(self, config: Dict[str, Any], *fields: str) -> str:
+        """The fields the headline does not carry, as the config writes them: "(count=3)". A 1 is the plain case."""
+        kept = [f"{field}={config[field]}" for field in fields if config.get(field) is not None and config[field] != 1]
+        return (("（" if self.lang == "zh-hans" else " (") + ", ".join(kept) + ("）" if self.lang == "zh-hans" else ")")) if kept else ""
+
+    def _prereq(self, config: Dict[str, Any]) -> Dict[str, Any]:
+        """The view of prereq_view() without "raw": the description, the lists of entities it is made of as
+        (headline, items), how many names were left out, the fields kept as the config writes them, and whether
+        the type is one the site reads."""
         kind = config.get("_t", "")
-        m = self.m
+        groups: List[Tuple[str, List[Dict[str, Any]]]] = []
+        more = 0
+        tail = ""  # fields kept as the config writes them, said after the names
+        if kind in self.MISSION_LISTS:
+            items, more = self._missions(config.get("mission_ids") or [])
+            groups = [(self.l(self.MISSION_LISTS[kind]), items)]
+        elif kind == "mission_status_prereq_config":
+            for field, key in self.MISSION_STATUS:
+                if config.get(field):
+                    items, left = self._missions(config[field])
+                    groups.append((self.l(key), items))
+                    more += left
+        elif kind == "defeat_encounter_set_prereq_config":
+            items, more = self._encounters(config.get("encounter_ids") or [])
+            groups = [(self.l("prereq_defeat_set", n=config.get("count", 1)), items)]
+        elif kind == "finish_battle_prereq_config" and config.get("encounter_id") is not None:
+            items, more = self._encounters([config["encounter_id"]])
+            groups = [(self.l("prereq_finish_battle", n=config.get("count", 1)), items)]
+        elif kind == "have_any_of_these_structures_prereq_config":
+            items, more = self._buildings(config.get("composition_ids") or [])
+            groups = [(self._counted("prereq_structures", "prereq_structures_n", config.get("count")), items)] if items else []
+        elif kind == "has_composition_prereq_config":
+            items, _ = self._buildings([config.get("composition_id")])
+            groups = [(self._counted("prereq_structure", "prereq_structure_n", config.get("count")), items)] if items else []
+        elif kind == "building_level_prereq_config":
+            items, more = self._buildings(config.get("composition_ids") or [])
+            groups = [(self.l("prereq_building_level", n=config.get("level")), items)] if items else []
+        elif kind == "unit_level_prereq_config":
+            items, _ = self._items("unit", [config.get("unit_type")], self.unit)
+            groups = [(self.l("prereq_unit_rank", n=config.get("level")), items)]
+        # mission objectives: what is to be done with a job, a unit in training or a building, in the type's own words
+        elif kind == "collect_job_prereq_config":
+            if config.get("job_id") is None:  # no job named: whatever is produced
+                return self._solo(self.l("prereq_collect_job_any") + self._kept(config, "count"))
+            groups = [(self.l("prereq_collect_job"), self._items("job", [config["job_id"]], self.job)[0])]
+            tail = self._kept(config, "count")
+        elif kind == "collect_project_prereq_config" and config.get("project_id") is not None:
+            # a "project" is a unit in training: a building's project_list_config lists the ids of the units it trains
+            groups = [(self.l("prereq_collect_project"), self._items("unit", [config["project_id"]], self.unit)[0])]
+            tail = self._kept(config, "count")
+        elif kind in self.STRUCTURE_ACTIONS:
+            if config.get("composition_id") is None and kind in self.ANY_STRUCTURE:
+                return self._solo(self.l(self.ANY_STRUCTURE[kind]) + self._kept(config, "count"))  # no building named: any
+            items, _ = self._buildings([config.get("composition_id")])
+            groups = [(self.l(self.STRUCTURE_ACTIONS[kind]), items)] if items else []
+            tail = self._kept(config, "count")
+        elif kind == "attack_npc_building_prereq_config":
+            items, _ = self._buildings([config.get("composition_id")])
+            groups = [(self.l("prereq_attack_npc_building", npc=config.get("npc_id")), items)] if items else []
+            tail = self._kept(config, "count")
+        elif kind == "units_killed_prereq_config" and config.get("unit_id") is not None:
+            groups = [(self.l("prereq_units_killed", n=config.get("count")), self._items("unit", [config["unit_id"]], self.unit)[0])]
+        view = {"text": "", "groups": groups, "more": more, "known": True, "tail": tail}
+        if groups:
+            chunks = []
+            for index, (headline, items) in enumerate(groups):
+                names = [item["name"] for item in items]
+                last = index == len(groups) - 1  # how many names were left out, and the kept fields, are said once
+                if last and more:
+                    names.append(self.l("prereq_more", n=more))
+                chunks.append(headline + self.join(names) + (tail if last else ""))
+            view["text"] = ("；" if self.lang == "zh-hans" else "; ").join(chunks)
+            return view
         if kind == "player_level_prereq_config":
             lo, hi = config.get("min_level"), config.get("max_level")
             if lo is not None and hi is not None:
-                return self.l("prereq_level_between", lo=lo, hi=hi)
-            return self.l("prereq_level_min", n=lo) if lo is not None else self.l("prereq_level_max", n=hi)
-        if kind == "unit_level_prereq_config":
-            return self.l("prereq_unit_rank", unit=self.unit(int(config["unit_type"])), n=config["level"])
-        if kind == "defeat_encounter_set_prereq_config":
-            return self.l("prereq_defeat_set", n=config.get("count", 1),
-                          ids=", ".join(str(i) for i in config.get("encounter_ids", [])[:12]))
-        if kind == "finish_battle_prereq_config":
-            return self.l("prereq_finish_battle", n=config.get("count", 1), ident=config.get("encounter_id"))
+                view["text"] = self.l("prereq_level_between", lo=lo, hi=hi)
+            else:
+                view["text"] = self.l("prereq_level_min", n=lo) if lo is not None else self.l("prereq_level_max", n=hi)
+            return view
         if kind == "impossible_prereq_config":
-            return self.l("prereq_impossible")
+            view["text"] = self.l("prereq_impossible")
+            return view
         if kind == "enough_population_limit_prereq_config":
-            return self.l("prereq_population", n=config.get("additional_population"))
-        if kind == "have_any_of_these_structures_prereq_config":
-            return self.l("prereq_structures", names=", ".join(self.building(int(i)) for i in config.get("composition_ids") or []))
-        missions = config.get("mission_ids")
-        if isinstance(missions, list):
-            return self.l("prereq_missions", kind=kind.removesuffix("_prereq_config").replace("_", " "),
-                          n=len(missions))
-        return f"{kind} " + ", ".join(f"{k}={v}" for k, v in config.items() if k != "_t")
+            view["text"] = self.l("prereq_population", n=config.get("additional_population"))
+            return view
+        # requirements that name no page of the site
+        if kind == "enter_opponent_land_prereq_config" and config.get("opponent_id") is not None:
+            view["text"] = self.l("prereq_enter_opponent_land", n=config["opponent_id"])
+            return view
+        if kind == "have_land_expansions_prereq_config" and config.get("count") is not None:
+            view["text"] = self.l("prereq_land_expansions", n=config["count"])
+            return view
+        if kind == "min_population_capacity_prereq_config" and config.get("capacity") is not None:
+            view["text"] = self.l("prereq_population_capacity", n=config["capacity"])
+            return view
+        if kind == "active_tag_prereq_config" and config.get("tags"):
+            view["text"] = self.l("prereq_active_tags") + self.join(str(tag) for tag in config["tags"])
+            return view
+        if kind == "turn_in_prereq_config" and config.get("resources"):
+            view["text"] = self.l("prereq_turn_in") + self.join(self.rewards(config["resources"]))
+            return view
+        view.update(text=self.prereq_raw(config), known=False)
+        return view
+
+    def prereq_view(self, config: Dict[str, Any]) -> Dict[str, Any]:
+        """A prerequisite as a headline and the entities it names.
+
+        {"text": plain description, "groups": [(headline, [{"name", "href"}])], "more": how many names were left
+        out, "tail": fields kept as the config writes them, "raw": the config on one line, "known": whether the
+        type is one the site reads}. A type it does not read has its raw line as text.
+        """
+        view = self._prereq(config)
+        view["raw"] = self.prereq_raw(config)
+        return view
+
+    def prereq(self, config: Dict[str, Any]) -> str:
+        """One-line description of a prerequisite config; types the site does not read are shown raw."""
+        return self._prereq(config)["text"]
+
+    def prereq_html(self, config: Dict[str, Any]) -> Markup:
+        """The prerequisite as a chip whose tooltip is the raw config; the entities it names are links. A type the
+        site does not read is the config as it is, in plain text."""
+        view = self.prereq_view(config)
+        # plain strings throughout: MarkupSafe gives Markup a reflected +, so "str + Markup" and "str += Markup"
+        # escape the string on the left (the links, the second time this was written)
+        def esc(text: Any) -> str:
+            return str(escape(text))
+
+        if not view["known"]:
+            return Markup(f'<span class="req raw">{esc(view["text"])}</span>')
+        sep, group_sep = ("、", "；") if self.lang == "zh-hans" else (", ", "; ")
+        chunks = []
+        for index, (headline, items) in enumerate(view["groups"]):
+            names = [f'<a href="{esc(item["href"])}">{esc(item["name"])}</a>' if item["href"] else esc(item["name"])
+                     for item in items]
+            piece = esc(headline) + sep.join(names)
+            if index == len(view["groups"]) - 1:  # how many names were left out, and the kept fields, are said once
+                piece += (sep + esc(self.l("prereq_more", n=view["more"])) if view["more"] else "") + esc(view["tail"])
+            chunks.append(piece)
+        html = group_sep.join(chunks) if chunks else esc(view["text"])
+        return Markup(f'<span class="chip req" title="{esc(view["raw"])}">{html}</span>')
 
 
 UI.update({
     "prereq_level_between": {"zh-hans": "玩家等级 {lo}–{hi}", "en": "Player level {lo}–{hi}"},
     "prereq_level_min": {"zh-hans": "玩家等级 ≥ {n}", "en": "Player level ≥ {n}"},
     "prereq_level_max": {"zh-hans": "玩家等级 ≤ {n}", "en": "Player level ≤ {n}"},
-    "prereq_unit_rank": {"zh-hans": "{unit} 达到 R{n}", "en": "{unit} at R{n}"},
-    "prereq_defeat_set": {"zh-hans": "击败指定遭遇 {n} 次（{ids}）", "en": "Defeat the listed encounters {n} times ({ids})"},
-    "prereq_finish_battle": {"zh-hans": "完成遭遇 #{ident} 的战斗 {n} 次", "en": "Finish battle #{ident} {n} times"},
+    "prereq_unit_rank": {"zh-hans": "以下单位达到 R{n}：", "en": "These units at rank {n}: "},
+    "prereq_defeat_set": {"zh-hans": "击败以下遭遇 {n} 次：", "en": "Defeat these encounters {n} times: "},
+    "prereq_finish_battle": {"zh-hans": "完成以下遭遇的战斗 {n} 次：", "en": "Finish the battle of this encounter {n} times: "},
     "prereq_impossible": {"zh-hans": "不可达成", "en": "Impossible"},
-    "prereq_missions": {"zh-hans": "{kind}：{n} 个任务", "en": "{kind}: {n} missions"},
+    "prereq_population": {"zh-hans": "需要 {n} 点人口上限余额", "en": "Needs {n} spare population limit"},
+    "prereq_missions_all": {"zh-hans": "完成以下全部任务：", "en": "Complete all of these missions: "},
+    "prereq_missions_any": {"zh-hans": "完成以下任一任务：", "en": "Complete any of these missions: "},
+    "prereq_missions_active": {"zh-hans": "以下任务在进行中：", "en": "These missions are active: "},
+    "prereq_missions_inactive": {"zh-hans": "以下任务不在进行中：", "en": "These missions are not active: "},
+    "prereq_missions_not_started": {"zh-hans": "以下任务尚未开始：", "en": "These missions have not been started: "},
+    "prereq_missions_completed": {"zh-hans": "已完成：", "en": "completed: "},
+    "prereq_missions_uncompleted": {"zh-hans": "未完成：", "en": "not completed: "},
+    "prereq_structures": {"zh-hans": "需拥有其一：", "en": "Needs one of: "},
+    "prereq_structures_n": {"zh-hans": "需拥有其中任意 {n} 个：", "en": "Needs any {n} of: "},
+    "prereq_structure": {"zh-hans": "需拥有：", "en": "Needs: "},
+    "prereq_structure_n": {"zh-hans": "需拥有 {n} 个：", "en": "Needs {n} of: "},
+    "prereq_building_level": {"zh-hans": "以下建筑达到 {n} 级：", "en": "These buildings at level {n}: "},
+    "prereq_create_structure": {"zh-hans": "建造以下建筑：", "en": "Build: "},
+    "prereq_complete_structure": {"zh-hans": "完成以下建筑的建造：", "en": "Finish building: "},
+    "prereq_collect_taxes": {"zh-hans": "收取以下建筑的税：", "en": "Collect taxes from: "},
+    "prereq_building_assisted": {"zh-hans": "协助建造以下建筑：", "en": "Help build: "},
+    "prereq_attack_npc_building": {"zh-hans": "攻击 NPC #{npc} 的以下建筑：", "en": "Attack this building of NPC #{npc}: "},
+    "prereq_collect_job": {"zh-hans": "收取以下生产的产出：", "en": "Collect the output of: "},
+    "prereq_collect_job_any": {"zh-hans": "收取生产的产出", "en": "Collect the output of production"},
+    "prereq_collect_taxes_any": {"zh-hans": "收取税", "en": "Collect taxes"},
+    "prereq_building_assisted_any": {"zh-hans": "协助建造", "en": "Help with building"},
+    "prereq_collect_project": {"zh-hans": "收取以下训练项目的产出：", "en": "Collect what this training project turns out: "},
+    "prereq_units_killed": {"zh-hans": "击败以下单位 {n} 个：", "en": "Kill {n} of this unit: "},
+    "prereq_enter_opponent_land": {"zh-hans": "进入对手 #{n} 的领地", "en": "Enter the land of opponent #{n}"},
+    "prereq_land_expansions": {"zh-hans": "拥有 {n} 块土地扩张", "en": "Own {n} land expansions"},
+    "prereq_population_capacity": {"zh-hans": "人口上限达到 {n}", "en": "Population capacity of {n}"},
+    "prereq_active_tags": {"zh-hans": "以下标签处于激活状态：", "en": "These tags are active: "},
+    "prereq_turn_in": {"zh-hans": "上交以下资源：", "en": "Turn in: "},
+    "prereq_note": {
+        "zh-hans": "条件的文字是本站按配置里的类型名和字段名转写的，指针停在上面可以看到配置原文；读不出类型的条件按原文显示。",
+        "en": "The wording of a requirement is this site's rendering of the type and field names in the configs; rest the pointer on one to see the config as it is. A type the site does not read is shown as it is.",
+    },
+    "prereq_more": {"zh-hans": "等 {n} 个", "en": "{n} more"},
+    "open_in_sandbox": {"zh-hans": "在沙盘查看", "en": "Open in sandbox"},
+    "wave_order_note": {
+        "zh-hans": "没标波次编号的单位排在最前，这只是本站的排版约定：配置没有给这些单位写 wave_number，它们和其余波次的先后无法从数据判断。",
+        "en": "Units listed without a wave number come first, which is only this site's way of laying them out: the configs give these units no wave_number, so whether they turn up before or with the other waves cannot be read from the data.",
+    },
+    "raw_conditions": {"zh-hans": "原始条件（配置原文）", "en": "Raw conditions (config text)"},
+    "job_rewards": {"zh-hans": "产出", "en": "Output"},
+    "diff_damage_mods": {"zh-hans": "受到的伤害 · 生命", "en": "Damage taken · HP"},
+    "diff_armor_damage_mods": {"zh-hans": "受到的伤害 · 装甲", "en": "Damage taken · Armor"},
+    "diff_weapon_n": {"zh-hans": "武器 {n}", "en": "Weapon {n}"},
+    "diff_cell_n": {"zh-hans": "第 {n} 格", "en": "cell {n}"},
+    "diff_weight": {"zh-hans": "落点权重", "en": "landing weight"},
+    "show_raw_fields": {"zh-hans": "显示配置里的字段名", "en": "Show the config field names"},
+    "show_readable_fields": {"zh-hans": "显示可读名称", "en": "Show readable names"},
+    "menu": {"zh-hans": "导航", "en": "Menu"},
+    "search_versions": {"zh-hans": "{n} 个版本", "en": "{n} versions"},
+    "search_index_failed": {"zh-hans": "搜索索引没有加载出来。", "en": "The search index did not load."},
+    "retry": {"zh-hans": "重试", "en": "Retry"},
 })

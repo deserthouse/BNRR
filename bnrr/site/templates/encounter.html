@@ -30,7 +30,7 @@
 <section id="variants">
   <h2>{{ l('encounter_variants_title') }}</h2>
   <div class="table-wrap">
-  <table class="data">
+  <table class="data encounter-table">
     <thead><tr>
       <th scope="col">#</th><th scope="col">{{ l('col_level') }}</th><th scope="col">{{ l('col_placements') }}</th>
       <th scope="col">{{ l('col_enemies') }}</th><th scope="col">{{ l('col_rewards') }}</th>
@@ -42,24 +42,26 @@
       {% set rewards = m.army_rewards(army) %}
       <tr id="e{{ id }}">
         <th scope="row">{{ id }}</th>
-        <td class="num">{{ army.level }}</td>
-        <td>{{ l('placement_' ~ m.placement_kind(army)) }}
+        <td class="num level" data-label="{{ l('col_level') }}">{{ army.level }}</td>
+        <td class="placement">{{ l('placement_' ~ m.placement_kind(army)) }}
           {% if army.placement.pos is defined %} <span class="muted">({{ army.placement.pos.x|default(0) }}, {{ army.placement.pos.y|default(0) }})</span>{% endif %}
           {% if army.placement.composition_ids is defined %} <span class="muted">#{{ army.placement.composition_ids|join(', #') }}</span>{% endif %}
           {% if army.regen is defined and not army.regen %}<br><span class="chip">{{ l('encounter_no_regen') }}</span>{% endif %}
         </td>
-        <td>
+        <td class="enemies">
           {% set waves = army_waves(m, army, f) %}
-          {% if waves|length > 1 %}{#- multi-wave encounters: the composition of each wave, in wave order -#}
+          {% if waves|length > 1 %}{#- multi-wave encounters: the composition of each wave, in the page's order -#}
             {% for w in waves %}
             <div class="chips wave"><span class="chip wave-label">{{ l('wave_label')|replace('{n}', w.wave) if w.wave is not none else l('wave_unlabelled') }}</span>
               {% for uid, name, n, icon in w.units %}<a class="chip with-icon" href="{{ base }}/units/{{ uid }}/" title="{{ f_alt.unit(uid) }}">{{ mac.icon(icon, 'xs') }}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</a>{% endfor %}
+              {% if sandbox_link(id, army, w.wave) %}<a class="chip sandbox-link" href="{{ base }}{{ sandbox_link(id, army, w.wave) }}">{{ l('open_in_sandbox') }}</a>{% endif %}
             </div>
             {% endfor %}
           {% else %}
             {% for uid, name, n, icon in (waves[0].units if waves else []) %}
             <a class="chip with-icon" href="{{ base }}/units/{{ uid }}/" title="{{ f_alt.unit(uid) }}">{{ mac.icon(icon, 'xs') }}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</a>
             {% endfor %}
+            {% if waves and sandbox_link(id, army, waves[0].wave) %}<a class="chip sandbox-link" href="{{ base }}{{ sandbox_link(id, army, waves[0].wave) }}">{{ l('open_in_sandbox') }}</a>{% endif %}
           {% endif %}
           {% if army.get('player_units') %}
           <div class="muted">{{ l('encounter_player_units') }}:
@@ -69,17 +71,21 @@
           <div class="muted">{{ l('encounter_env_status') }}: {{ mac.status_chip(army.environmental_status_effect) }}</div>
           {% endif %}
         </td>
-        <td>
+        <td class="rewards" data-label="{{ l('col_rewards') }}">
           {{ mac.rewards(rewards.resources) }}
           {% for uid, n in rewards.units.items() %}<a class="chip reward with-icon" href="{{ base }}/units/{{ uid }}/">{{ mac.icon(m.units[uid].icon, 'xs') }}{{ f.unit(uid) }} ×{{ n }}</a>{% endfor %}
           {% if not rewards.resources and not rewards.units %}<span class="muted">—</span>{% endif %}
         </td>
-        <td>{% for tid, value in m.army_tables(id) %}<a class="chip" href="{{ base }}/spawn-tables/{{ tid }}/">#{{ tid }} <span class="muted">{{ value }}</span></a>{% endfor %}</td>
+        <td class="tables" data-label="{{ l('col_tables') }}">{% for tid, value in m.army_tables(id) %}<a class="chip" href="{{ base }}/spawn-tables/{{ tid }}/">#{{ tid }} <span class="muted">{{ value }}</span></a>{% endfor %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
+  {#- said once, on a page that has an encounter mixing numbered waves with units the game lists without one -#}
+  {% set mixed = [] %}
+  {% for id in army_ids %}{% set w = army_waves(m, m.encounters[id], f) %}{% if w|length > 1 and w[0].wave is none %}{% set _ = mixed.append(id) %}{% endif %}{% endfor %}
+  {% if mixed %}<p class="note">{{ l('wave_order_note') }}</p>{% endif %}
 </section>
 
 {% if mission_ids %}

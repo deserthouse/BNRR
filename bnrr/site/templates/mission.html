@@ -20,7 +20,7 @@
     {% for o in objectives %}
     <li>
       <span>{{ o.text or l('not_applicable') }}</span>
-      {% if o.requirement %}<div class="muted">{{ l('mission_requires') }}: {{ o.requirement }}</div>{% endif %}
+      {% if o.requirement %}<div class="muted">{{ l('mission_requires') }}: <span class="chips reqs">{{ o.requirement_html }}</span></div>{% endif %}
       {% set groups = {} %}
       {% for aid in o.army_ids %}{% if aid in m.encounters %}{% set key = m.encounters[aid].name %}{% set _ = groups.setdefault(key, []).append(aid) %}{% endif %}{% endfor %}
       {% if groups %}
@@ -33,6 +33,7 @@
     </li>
     {% endfor %}
   </ol>
+  {% if objectives|selectattr('requirement')|list %}<p class="note">{{ l('prereq_note') }}</p>{% endif %}
 </section>
 
 {% if rewards and (rewards.resources or rewards.units) %}

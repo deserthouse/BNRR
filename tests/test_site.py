@@ -5,6 +5,7 @@ means the crawler really walked the links.
 """
 from __future__ import annotations
 
+import html
 import json
 import re
 import shutil
@@ -37,10 +38,11 @@ def resolve(site: Path, url: str) -> Tuple[Path, str]:
 def broken_links(site: Path, pages: List[Path]) -> Set[Tuple[str, str]]:
     broken = set()
     for page in pages:
-        html = page.read_text(encoding="utf-8")
-        for url in HREF.findall(html):
+        html_text = page.read_text(encoding="utf-8")
+        for written in HREF.findall(html_text):
+            url = html.unescape(written)  # "&amp;" in the source is "&" in the address
             if url.startswith("#"):  # an in-page table of contents or variant link
-                if f'id="{url[1:]}"' not in html:
+                if f'id="{url[1:]}"' not in html_text:
                     broken.add((page.relative_to(site).as_posix(), url))
                 continue
             try:
@@ -49,7 +51,8 @@ def broken_links(site: Path, pages: List[Path]) -> Set[Tuple[str, str]]:
                 continue
             if not target.is_file():
                 broken.add((page.relative_to(site).as_posix(), url))
-            elif fragment and f'id="{fragment}"' not in target.read_text(encoding="utf-8"):
+            elif fragment and "=" not in fragment and f'id="{fragment}"' not in target.read_text(encoding="utf-8"):
+                # a fragment with "=" is a page's own state in its address (the sandbox's lineups), not an anchor
                 broken.add((page.relative_to(site).as_posix(), url))
     return broken
 
@@ -273,12 +276,21 @@ def test_changelog_page_lists_the_first_real_update(site, model):
             '<span class="muted">108</span></h2>') in page
     f = Formatter(model, "zh-hans")
 
-    def row(link: str, name: str, field: str, old: str, new: str) -> str:
-        return (f'<a href="{link}">{name}</a></th>\\s*<td>{field}</td>\\s*<td>{old}</td>\\s*<td>{new}</td>')
+    def row(link: str, name: str, field: str, kind: str, old: str, new: str, label: str = "") -> str:
+        # the field cell names what the site can read and carries the config's own path beside it
+        shown = label or diff_field_label(kind, field, f)
+        return (f'<a href="{link}">{name}</a></th>\\s*<td class="field"><span class="readable" title="{field}">'
+                f'{shown}</span><code class="raw-key">{field}</code></td>\\s*<td>{old}</td>\\s*<td>{new}</td>')
 
-    assert re.search(row("/abilities/469/", f.ability(469), diff_field_label("ability", "stats.max_range", f), "3", "2"), page)
-    assert re.search(row("/units/500/", f.unit(500), diff_field_label("unit", "rank1.defense", f), "45", "55"), page)
-    assert re.search(row("/settings/#zones", "攻击 #2", "zones.2.unit_slots.attacker.basic", "7", "10"), page)
+    assert re.search(row("/abilities/469/", f.ability(469), "stats.max_range", "ability", "3", "2"), page)
+    assert re.search(row("/units/500/", f.unit(500), "rank1.defense", "unit", "45", "55"), page)
+    assert re.search('<a href="/settings/#zones">攻击 #2</a></th>\\s*<td>zones\\.2\\.unit_slots\\.attacker\\.basic</td>\\s*<td>7</td>\\s*<td>10</td>', page)
+    # a weapon stat is named after its slot, with the path kept beside the name (review of 2026-12-04: the 128 -> 156
+    # of the Royal Spiderwasp Warrior read "weapons.2.stats.base_damage_max")
+    spider = model.units[500]  # the Royal Spiderwasp Warrior of the first update; its slot-2 weapon is the secondary
+    label = diff_field_label("unit", "weapons.2.stats.base_damage_max", f, spider)
+    assert "最大伤害" in label and label != "weapons.2.stats.base_damage_max"
+    assert re.search(row(f"/units/{spider.id}/", f.unit(spider.id), "weapons.2.stats.base_damage_max", "unit", "128", "156", label), page)
     assert "<h3>兵种 <span class=\"muted\">98</span></h3>" in page and "<h3>技能 <span class=\"muted\">9</span></h3>" in page
     assert "<h3>全局参数 <span class=\"muted\">1</span></h3>" in page and "其他配置表" not in page  # no raw table changed
     assert 'id="zones"' in (site / "settings" / "index.html").read_text(encoding="utf-8")  # the zone row's target
@@ -434,7 +446,8 @@ def test_boss_strike_building_and_wave_pages(site, model):
     assert "感染者部队" in strike and "4675" in strike and "12114304" in strike
     assert 'id="t11"' in strike and 'src="/icons/event_reward_steel.webp"' in strike and 'href="/units/574/"' in strike
     barracks = (site / "buildings" / "119" / "index.html").read_text(encoding="utf-8")
-    assert "练兵营" in barracks and 'href="/units/506/"' in barracks and "训练花费 (input)" in barracks and 'id="upgrades"' in barracks
+    assert "练兵营" in barracks and 'href="/units/506/"' in barracks and 'title="input">训练花费</th>' in barracks \
+        and 'id="upgrades"' in barracks
     trooper = (site / "units" / "506" / "index.html").read_text(encoding="utf-8")
     assert "训练于" in trooper and 'href="/buildings/119/"' in trooper
     # a multi-wave encounter shows each wave separately and never prints a bare None
