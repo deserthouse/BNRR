@@ -12,7 +12,7 @@
 <p class="note">{{ l('ability_index_note') }}</p>
 {% set area_options = [] %}
 {% for key in ('splash', 'multi', 'random', 'fixed', 'back') %}{% set _ = area_options.append((key, l('pattern_' ~ key))) %}{% endfor %}
-{{ mac.filters('tbl-abilities', [('text', none), ('type', type_options), ('area', area_options)]) }}
+{{ mac.filters('tbl-abilities', [('text', none), ('type', type_options, l('col_damage_type')), ('area', area_options, l('col_area'))]) }}
 <div class="table-wrap">
 <table id="tbl-abilities" class="data filterable">
   <thead><tr>

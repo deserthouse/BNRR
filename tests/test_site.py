@@ -430,8 +430,9 @@ def test_navigation_lists_groups_and_each_group_carries_its_pages_as_tabs(site):
     english = (site / OTHER_LANG / "units" / "9" / "index.html").read_text(encoding="utf-8")
     assert [text for _, text, _ in _nav(english, "subnav")] == ["Units", "Abilities", "Promotions", "Lineup sandbox"]
     assert [text for _, text, _ in _nav(english, "nav")] == ["Home", "Units", "Buildings", "Encounters", "Missions &amp; levels", "Combat data", "Version diff"]
-    # the home page names each group once and says what it holds
-    assert home.count('class="card"') == 6 and "技能总表 588 条" in home and "晋升总表 1705 条" in home and "295 张刷新表" in home
+    # the home page names each group once and says in one sentence what it holds
+    assert home.count('class="card"') == 6 and "494 个名称、932 个版本" in home and "295 张刷新表" in home
+    assert "技能总表" not in home and "晋升总表" not in home  # those are tabs of the units page, not a second sentence
 
 
 def test_boss_strike_building_and_wave_pages(site, model):
@@ -496,22 +497,24 @@ def filter_bars(page: str):
     return bars
 
 
-def test_every_filter_option_matches_a_row(site):
+def test_every_filter_option_matches_a_row_and_says_what_it_filters(site):
     """A select whose value is not the token its rows carry, or that offers a value no row has, filters nothing while
     looking alive. The side, damage type and promotion filters of every release up to 0.6.0 were like that: the
     tests looked for the selects and never chose anything."""
-    dead = []
+    unnamed, dead = [], []
     for root in (site, site / OTHER_LANG):
         for path in LISTS:
             html = (root / path / "index.html").read_text(encoding="utf-8")
             bars = filter_bars(html)
             assert len(bars) == 1 and bars[0][1], (root.name, path)
             for rows, selects in bars:
-                for key, _, options in selects:
+                for key, label, options in selects:
+                    if label == key or label not in options[0][1]:  # "全部类别" / "Class: all", never a bare "全部"
+                        unnamed.append((root.name, path, key, label, options[0][1]))
                     for value, text in options[1:]:
                         if not any(value.lower() in row.get("data-" + key, "").lower().split() for row in rows):
                             dead.append((root.name, path, key, value, text))
-    assert dead == [], dead[:5]
+    assert unnamed == [] and dead == [], (unnamed[:5], dead[:5])
     # the three that used to be dead now compare like with like
     _, selects = filter_bars((site / "units" / "index.html").read_text(encoding="utf-8"))[0]
     side = next(options for key, _, options in selects if key == "side")
@@ -520,6 +523,51 @@ def test_every_filter_option_matches_a_row(site):
     assert all(value.isdigit() for value, _ in kinds[1:]) and len(kinds) == 8  # the enum's melee, projectile and shell are nobody's
     (targets,) = [options for key, _, options in filter_bars((site / "promotions" / "index.html").read_text(encoding="utf-8"))[0][1] if key == "to"]
     assert targets[1:] == [(str(n), f"R{n}") for n in range(2, 10)]
+
+
+def test_a_unit_page_shows_its_class_once_and_no_stat_that_stays_the_same(site, model):
+    """Under a unit's name: its class, its side, its tags; a tag that reads like the class is not shown again
+    ("士兵" twice under the Trooper). The strip of figures says "first → last" only for a stat that changes, and
+    names the building that trains the unit first of all."""
+    repeated, flat, unlinked = [], [], []
+    for root in (site, site / OTHER_LANG):
+        for uid, unit in model.units.items():
+            html = (root / "units" / str(uid) / "index.html").read_text(encoding="utf-8")
+            start = html.index('class="entity-head"')
+            head = html[start:html.index("</header>", start)]
+            cls = re.search(r'<span class="chip class">([^<]*)</span>', head).group(1)
+            if cls in re.findall(r'<span class="chip tag">([^<]*)</span>', head):
+                repeated.append((root.name, uid, cls))
+            start = html.index('<section class="stats-strip">')
+            strip = html[start:html.index("</section>", start)]
+            for first, last in re.findall(r'class="v">(\d+) → (\d+)<', strip):
+                if first == last:
+                    flat.append((root.name, uid, first))
+            if unit.trainer_ids:
+                place = strip[strip.index('<div class="stat-place">'):] if '<div class="stat-place">' in strip else ""
+                prefix = "/en" if root != site else ""
+                if not all(f'href="{prefix}/buildings/{bid}/"' in place for bid in unit.trainer_ids):
+                    unlinked.append((root.name, uid, unit.trainer_ids))
+    assert repeated == [] and flat == [] and unlinked == [], (repeated[:5], flat[:5], unlinked[:5])
+    page = (site / "units" / "506" / "index.html").read_text(encoding="utf-8")
+    start = page.index('<section class="stats-strip">')
+    strip = page[start:page.index("</section>", start)]
+    assert strip.index("训练于") < strip.index("阶数") and 'class="v">55 → 85<' in strip and 'class="v">0<' in strip
+    start = page.index('class="entity-head"')
+    assert page[start:page.index("</header>", start)].count(">士兵</span>") == 1
+
+
+def test_the_home_page_gives_each_section_one_sentence_and_names_the_source_once(site):
+    """Six cards, one sentence each; where the data comes from is one line that leads to the about page."""
+    sources = {site: "全部内容由本机安装的游戏客户端文件提取。", site / OTHER_LANG: "Everything here is extracted from the installed game client."}
+    for root, source in sources.items():
+        page = (root / "index.html").read_text(encoding="utf-8")
+        cards = [(href, title, html.unescape(text)) for href, title, text in
+                 re.findall(r'<a class="card" href="([^"]+)">\s*<span class="card-title">([^<]*)</span>\s*<span class="card-text">([^<]*)</span>', page)]
+        prefix = "/en" if root != site else ""
+        assert [href for href, _, _ in cards] == [prefix + path for path in ("/units/", "/buildings/", "/encounters/", "/missions/", "/status-effects/", "/changelog/")]
+        assert all(0 < len(text) <= 110 and ";" not in text and "；" not in text for _, _, text in cards), cards  # one sentence
+        assert page.count('class="meta source-line"') == 1 and f'<p class="meta source-line">{source} <a href="{prefix}/about/">' in page
 
 
 def test_no_chip_holds_running_text(site):

@@ -7,7 +7,7 @@
 {% for mid, menu in m.build_menus|dictsort(by='key') %}{% if menu.options %}{% set _ = menu_options.append((mid, f.t(menu.title))) %}{% endif %}{% endfor %}
 <h1>{{ l('nav_buildings') }} <span class="muted">{{ m.buildings|length }}</span></h1>
 <p class="note">{{ l('building_note') }}</p>
-{{ mac.filters('tbl-buildings', [('text', none), ('menu', menu_options)]) }}
+{{ mac.filters('tbl-buildings', [('text', none), ('menu', menu_options, l('col_category'))]) }}
 <div class="table-wrap">
 <table id="tbl-buildings" class="data filterable">
   <thead><tr>

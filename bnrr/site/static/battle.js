@@ -556,6 +556,16 @@
   Sandbox.prototype.wire = function () {
     var self = this, root = this.root;
     var unitBox = one('.sb-unit-search', root), unitOut = one('.sb-unit-results', root);
+    /* On a narrow screen the two panels stay closed under their titles, so that the field comes first; once
+       something was picked in one, it closes again and the field is brought back into view (with the toolbar
+       above it). */
+    function fold(button) {
+      var panel = button.closest ? button.closest('details') : null;
+      if (!panel || !narrow()) return;
+      panel.removeAttribute('open');
+      var main = one('.sb-main', root);  // the toolbar and the field, under the header
+      if (main) main.scrollIntoView();
+    }
     function searchUnits() {
       var q = unitBox.value.trim().toLowerCase(), out = [];
       self.data.units.forEach(function (u) {
@@ -568,7 +578,7 @@
         var li = el('li'), b = el('button', 'sb-result'); b.type = 'button';
         var pic = unitEl(u, self.prefix, 24); if (pic) b.appendChild(pic);
         b.appendChild(el('span', null, u.name + ' #' + u.id + (u.level ? ' · ' + u.level.join('–') : '')));
-        b.addEventListener('click', function () { self.held = u; self.selected = null; self.mode = 'idle'; self.render(); });
+        b.addEventListener('click', function () { self.held = u; self.selected = null; self.mode = 'idle'; self.render(); fold(this); });
         li.appendChild(b); unitOut.appendChild(li);
       });
       if (!out.length) unitOut.appendChild(el('li', 'muted', T.noMatch));
@@ -582,7 +592,7 @@
       out.forEach(function (e) {
         var li = el('li'), b = el('button', 'sb-result'); b.type = 'button';
         b.appendChild(el('span', null, e.name + ' · Lv ' + e.level + ' #' + e.id));
-        b.addEventListener('click', function () { self.load(e); });
+        b.addEventListener('click', function () { self.load(e); fold(this); });
         li.appendChild(b); encOut.appendChild(li);
       });
       if (q && !out.length) encOut.appendChild(el('li', 'muted', T.noMatch));
@@ -703,6 +713,8 @@
   };
 
   function parse(el_) { try { return JSON.parse(el_.textContent); } catch (e) { return null; } }
+  /* the width from which the sandbox's two side panels stack under each other is the width at which they fold */
+  function narrow() { return !!(window.matchMedia && window.matchMedia('(max-width: 900px)').matches); }
   function mount() {
     all('.battle-lab').forEach(function (root) {
       var dataEl = one('script.battle-data', root); if (!dataEl) return;
@@ -713,6 +725,11 @@
     var sandbox = one('.sandbox'); if (!sandbox) return;
     var base = sandbox.getAttribute('data-prefix') || '', lang = sandbox.getAttribute('data-lang');
     var labels = one('script.sandbox-labels', sandbox);
+    all('.sb-panel', sandbox).forEach(function (panel) {
+      if (!narrow()) panel.setAttribute('open', '');
+      /* on a desktop a panel is always open: its title is a heading, not a handle, and one that a key closed opens again */
+      panel.addEventListener('toggle', function () { if (!narrow() && !panel.hasAttribute('open')) panel.setAttribute('open', ''); });
+    });
     one('.sb-retry', sandbox).addEventListener('click', function () { location.reload(); });
     Promise.all(['units', 'abilities', 'encounters'].map(function (name) {
       return fetch(base + '/data/' + lang + '/battle-' + name + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });

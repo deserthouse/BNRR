@@ -14,12 +14,15 @@
 {% set status_options = family_options(m, f, rows, 'status_families') %}
 {% set immunity_options = family_options(m, f, rows, 'immunity_families') %}
 <h1>{{ l('nav_units') }} <span class="muted">{{ l('unit_index_count')|replace('{names}', rows|length)|replace('{units}', m.units|length) }}</span></h1>
-{{ mac.filters('tbl-units', [('text', none), ('class', class_options), ('side', side_options), ('status', status_options), ('immunity', immunity_options)]) }}
+{{ mac.filters('tbl-units', [('text', none), ('class', class_options, l('col_class')), ('side', side_options, l('col_side')),
+                      ('status', status_options, l('col_status')), ('immunity', immunity_options, l('stat_immunities'))],
+       more=('status', 'immunity')) }}
 <div class="table-wrap">
 <table id="tbl-units" class="data filterable">
   <thead><tr>
     <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('unit_variants_title') }}</th><th scope="col">{{ l('col_class') }}</th>
-    <th scope="col" class="num">{{ f.stat_label('hp') }} R1</th><th scope="col" class="num">{{ f.stat_label('armor_hp') }} R1</th>
+    {#- the rank of its own on phones (css puts the span under the name) -#}
+    <th scope="col" class="num">{{ f.stat_label('hp') }} <span class="r1">R1</span></th><th scope="col" class="num">{{ f.stat_label('armor_hp') }} <span class="r1">R1</span></th>
     <th scope="col">{{ l('col_tags') }}</th>
   </tr></thead>
   <tbody>
@@ -33,7 +36,7 @@
         data-class="{{ p.class_id }}" data-side="{{ r.sides|join(' ') }}"
         data-status="{{ r.status_families|join(' ') }}" data-immunity="{{ r.immunity_families|join(' ') }}">
       <th scope="row"><span class="name-cell">{{ mac.icon(p.icon, 's') }}<span><a href="{{ base }}{{ unit_group_path(r.name_key) }}">{{ r.name }}</a></span></span></th>
-      <td><span class="chips">
+      <td class="versions"><span class="chips">
         {% for side, n in r.side_labels %}<span class="chip side-{{ side }}">{{ f.side(side) }}{% if n > 1 %} ×{{ n }}{% endif %}</span>{% endfor %}
       </span></td>
       <td>{{ f.class_name(p.class_id) }}</td>

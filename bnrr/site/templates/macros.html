@@ -96,18 +96,31 @@
 </table>
 {%- endmacro %}
 
-{% macro filters(target, keys) -%}
+{#- one filter control: a select when the caller brings options, else a text box. A select is named by its first
+    option ("all classes") when the caller gives a label with it; (key, options) without one still works -#}
+{% macro control(item, l) -%}
+  {% set key, options = item[0], item[1] %}
+  {% set label = item[2] if item|length > 2 else none %}
+  {% if options %}
+    <select data-key="{{ key }}" aria-label="{{ label or key }}">
+      <option value="">{{ l('filter_all_of', name=label) if label else l('filter_all') }}</option>
+      {% for value, text in options %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
+    </select>
+  {% else %}
+    <input type="search" data-key="{{ key }}" placeholder="{{ l('filter_placeholder') }}" aria-label="{{ l('filter_placeholder') }}">
+  {% endif %}
+{%- endmacro %}
+
+{% macro filters(target, keys, more=()) -%}
 <div class="filters" data-target="{{ target }}">
-  {% for key, options in keys %}
-    {% if options %}
-      <select data-key="{{ key }}" aria-label="{{ key }}">
-        <option value="">{{ l('filter_all') }}</option>
-        {% for value, text in options %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
-      </select>
-    {% else %}
-      <input type="search" data-key="{{ key }}" placeholder="{{ l('filter_placeholder') }}" aria-label="{{ l('filter_placeholder') }}">
-    {% endif %}
-  {% endfor %}
+  {% for item in keys %}{% if item[0] not in more %}{{ control(item, l) }}{% endif %}{% endfor %}
+  {% if more %}
+  {#- the filters that are wanted less often wait behind a summary; app.js writes into it how many of them are on -#}
+  <details class="more-filters">
+    <summary>{{ l('filter_more') }}<span class="more-count" data-more-count></span></summary>
+    <div class="more-body">{% for item in keys %}{% if item[0] in more %}{{ control(item, l) }}{% endif %}{% endfor %}</div>
+  </details>
+  {% endif %}
   <span class="count" data-count></span>
 </div>
 {%- endmacro %}
@@ -115,4 +128,7 @@
 {% macro unit_chip(uid) -%}<a class="chip with-icon" href="{{ base }}/units/{{ uid }}/">{{ icon(m.units[uid].icon, 'xs') }}{{ f.unit(uid) }}</a>{%- endmacro %}
 {% macro status_chip(sid) -%}<a class="chip with-icon" href="{{ base }}/status-effects/{{ sid }}/">{{ icon(m.status_icon(sid), 'xs') }}{{ f.status(sid) }}</a>{%- endmacro %}
 {% macro tag_chips(tags) -%}<span class="chips">{% for t in tags %}<span class="chip tag">{{ f.tag(t) }}</span>{% endfor %}</span>{%- endmacro %}
+{#- the first and the last rank's value as one figure when they are the same, as "first → last" when a unit has
+    several ranks and they differ -#}
+{% macro span(first, last, many) -%}{% if many and first != last %}{{ first }} → {{ last }}{% else %}{{ first }}{% endif %}{%- endmacro %}
 {% macro rewards(resources) -%}<span class="chips">{% for key, amount in resources|dictsort %}<span class="chip reward with-icon">{{ icon(m.resource_icon(key), 'xs') }}{{ f.resource(key) }} × {{ amount }}</span>{% endfor %}</span>{%- endmacro %}

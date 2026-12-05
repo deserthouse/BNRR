@@ -183,6 +183,8 @@ h3 { font-size: 1.05rem; line-height: 1.35; margin: 1.2rem 0 0.4rem; }
 .card-count { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
 .card-title { font-weight: 600; }
 .card-text { color: var(--muted); font-size: 0.9rem; }
+.source-line { margin: 0.4rem 0 0; }  /* the home page says where the data comes from in one line */
+.source-line a { white-space: nowrap; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem 1rem; margin: 1rem 0; }
 .panel h2 { border-top: 0; margin-top: 0.6rem; }
 
@@ -192,6 +194,7 @@ h3 { font-size: 1.05rem; line-height: 1.35; margin: 1.2rem 0 0.4rem; }
 .stats-strip > div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.9rem; min-width: 9rem; display: flex; flex-direction: column; }
 .stats-strip .k { color: var(--muted); font-size: 0.8125rem; }
 .stats-strip .v { font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stats-strip .stat-place .chips { margin: 0.15rem 0 0; }  /* where the unit is trained: a way in, at the top of the page */
 
 /* tables */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
@@ -363,6 +366,12 @@ table.field-grid { border-collapse: separate; border-spacing: 4px; font-size: 0.
 .sb-layout { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1.2rem; align-items: start; }
 .sb-panel h2 { margin: 0 0 0.3rem; font-size: 1.05rem; }
 .sb-panel { margin-bottom: 1rem; }
+/* a panel's title is the handle that opens it on a narrow screen (the rules further down); on a desktop it is just
+   the title above the open panel (the script keeps both panels open there and gives it back its clicks) */
+.sb-panel > summary { display: block; list-style: none; pointer-events: none; }
+.sb-panel > summary::-webkit-details-marker { display: none; }
+.sb-panel > summary::marker { content: ""; }
+.sb-main { scroll-margin-top: calc(var(--header-h) + 0.6rem); }  /* the script brings it here under the header */
 .sb-unit-search, .sb-enc-search { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-size: 0.95rem; }
 .sb-unit-results, .sb-enc-results { list-style: none; margin: 0.4rem 0 0; padding: 0; max-height: 22rem; overflow-y: auto; }
 .sb-result { display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; padding: 0.35rem 0.5rem; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--fg); font: inherit; font-size: 0.9375rem; cursor: pointer; }
@@ -391,6 +400,14 @@ table.field-grid { border-collapse: separate; border-spacing: 4px; font-size: 0.
 .sandbox:not(.js) .sb-layout { display: none; }
 @media (max-width: 900px) {
   .sb-layout { grid-template-columns: 1fr; }
+  /* the two panels wait closed under their titles, so that the field comes first; the script closes one again
+     after something was picked in it */
+  .sb-panel > summary { display: flex; align-items: center; min-height: 44px; padding: 0 0.8rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer; list-style: none; pointer-events: auto; }
+  .sb-panel > summary::-webkit-details-marker { display: none; }
+  .sb-panel > summary::before { content: "\25B8  "; color: var(--muted); }
+  .sb-panel[open] > summary::before { content: "\25BE  "; }
+  .sb-panel[open] > summary { margin-bottom: 0.5rem; border-color: var(--accent); }
+  .sb-panel > summary h2 { margin: 0; padding-top: 0; border-top: 0; font-size: 1rem; }
 }
 @media (max-width: 600px) {
   .battle-ctl select { max-width: 12rem; }
@@ -428,6 +445,15 @@ table.matrix td.far { color: var(--muted); text-decoration: line-through; }
 .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.5rem 0 0.9rem; }
 .filters input, .filters select { padding: 0.4rem 0.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-size: 0.9375rem; min-height: 32px; }
 .filters .count { color: var(--muted); font-size: 0.875rem; }
+/* the filters that are wanted less often wait behind a summary; app.js writes into it how many of them are on,
+   so a filter left on in there is not forgotten while the summary is closed */
+.more-filters > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; padding: 0.4rem 0.7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font-size: 0.9375rem; white-space: nowrap; }
+.more-filters > summary::-webkit-details-marker { display: none; }
+.more-filters > summary::before { content: "\25B8  "; color: var(--muted); }
+.more-filters[open] > summary::before { content: "\25BE  "; }
+.more-filters > summary:hover { border-color: var(--accent); }
+.more-count { color: var(--accent); font-weight: 600; }
+.more-body { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0.2rem; }
 
 /* search page */
 .search-page { list-style: none; padding: 0; }
@@ -445,6 +471,8 @@ table.matrix td.far { color: var(--muted); text-decoration: line-through; }
   html.compact.js .top-inner { flex-wrap: nowrap; gap: 0.4rem; padding: 0.4rem 0.5rem; }
   html.compact.js .search { flex: 1 1 auto; max-width: none; min-width: 0; }
   html.compact.js .menu-toggle { display: inline-flex; align-items: center; flex: none; }
+  html.compact.js .menu-toggle::before { content: "\2630"; margin-right: 0.45rem; }  /* a flex item drops the trailing spaces */
+  html.compact.js .menu-toggle[aria-expanded="true"]::before { content: "\2715"; }
   html.compact.js .top-break, html.compact.js .brand, html.compact.js .theme-toggle, html.compact.js .lang-switch,
   html.compact.js .nav, html.compact.js .subnav { display: none; }
   html.compact.js .top.open .top-inner { flex-wrap: wrap; row-gap: 0.4rem; }
@@ -484,6 +512,27 @@ table.matrix td.far { color: var(--muted); text-decoration: line-through; }
   table.changes tbody th, table.changes tbody td { display: block; border: 0; padding: 0; white-space: normal; overflow-wrap: anywhere; }
   table.changes tbody th[scope="row"] { grid-column: 1 / -1; font-size: 0.875rem; }
   table.changes tbody td:last-child::before { content: "→ "; color: var(--muted); }
+  /* a list's filters on a phone: the text box alone on its row, the selects two abreast, the summary full width.
+     The selects behind the summary take a whole row each (their names are the long ones, "Status immunities: all"),
+     and below 360 pixels every control does: half of that is too narrow for "Damage type: all" */
+  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .filters > input, .filters > .more-filters, .filters > .count { grid-column: 1 / -1; }
+  .filters select { width: 100%; min-width: 0; }
+  .more-filters > summary { width: 100%; min-height: 44px; justify-content: flex-start; }  /* a finger's target */
+  .more-body { display: grid; grid-template-columns: 1fr; gap: 0.5rem; }
+  /* the unit list on a phone keeps name, versions and HP; class, armour and tags wait for a wider screen.
+     The two narrow columns take only what their content needs (the widest chip, the stat's name with the rank under
+     it), so the name gets the rest of the width; the versions stack, a chip never breaks */
+  #tbl-units th:nth-child(3), #tbl-units td:nth-child(3), #tbl-units th:nth-child(5), #tbl-units td:nth-child(5),
+  #tbl-units th:nth-child(6), #tbl-units td:nth-child(6) { display: none; }
+  #tbl-units td.versions, #tbl-units th.num { width: 1%; }
+  #tbl-units th.num .r1 { display: block; }
+  #tbl-units td.versions .chip { white-space: nowrap; overflow-wrap: normal; }
+  #tbl-units th[scope="row"] { hyphens: auto; overflow-wrap: anywhere; }  /* a long English name breaks (at a hyphen where it has one) before the table widens */
+  #tbl-units .name-cell > span { min-width: 0; }  /* the name takes the room the icon leaves and wraps inside it */
+}
+@media (max-width: 359px) {
+  .filters { grid-template-columns: 1fr; }
 }
 @media print {
   .top, .footer, .filters, .toc, .theme-toggle { display: none; }

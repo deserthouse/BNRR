@@ -5,7 +5,7 @@
 {% set type_options = [] %}
 {% for name, value in m.status_types|dictsort %}{% if value %}{% set _ = type_options.append((value, f.status_type(value))) %}{% endif %}{% endfor %}
 <h1>{{ l('nav_status') }} <span class="muted">{{ m.status_effects|length }}</span></h1>
-{{ mac.filters('tbl-status', [('text', none), ('type', type_options)]) }}
+{{ mac.filters('tbl-status', [('text', none), ('type', type_options, l('col_type'))]) }}
 <div class="table-wrap">
 <table id="tbl-status" class="data filterable">
   <thead><tr>

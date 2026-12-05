@@ -143,6 +143,11 @@
         if (ok) shown += 1;
       });
       if (count) count.textContent = ROW_LABEL.replace('{n}', shown).replace('{total}', rows.length);
+      var more = one('[data-more-count]', bar);
+      if (more) {  // how many of the filters behind the summary are on, so they are not forgotten while it is closed
+        var on = all('.more-filters [data-key]', bar).filter(function (input) { return (input.value || '').trim() !== ''; }).length;
+        more.textContent = on ? ' \u00b7 ' + on : '';
+      }
     }
 
     inputs.forEach(function (input) {

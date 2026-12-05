@@ -5,7 +5,7 @@
 {% set rows, targets = promotion_rows(m, f) %}
 <h1>{{ l('promotions_title') }} <span class="muted">{{ rows|length }}</span></h1>
 <p class="note">{{ l('promotions_note') }}</p>
-{{ mac.filters('tbl-promotions', [('text', none), ('to', targets)]) }}
+{{ mac.filters('tbl-promotions', [('text', none), ('to', targets, l('col_promote_to'))]) }}
 <div class="table-wrap">
 <table id="tbl-promotions" class="data filterable">
   <thead><tr>

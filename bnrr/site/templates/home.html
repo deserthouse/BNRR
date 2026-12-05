@@ -8,10 +8,9 @@
 </section>
 
 <section class="cards">
-  {#- one card per navigation group; the text names what the group holds, with the counts -#}
-  {% set rankups = promotion_rows(m, f)[0]|length %}
+  {#- one card per navigation group: one sentence on what the group holds, with the counts -#}
   {% for path, key, text in [
-    ('/units/', 'nav_units', l('home_units_text', names=m.unit_groups|length, units=m.units|length, abilities=m.abilities|length, promotions=rankups)),
+    ('/units/', 'nav_units', l('home_units_text', names=m.unit_groups|length, units=m.units|length)),
     ('/buildings/', 'nav_buildings', l('home_buildings_text')),
     ('/encounters/', 'nav_encounters', l('home_encounters_text', groups=m.encounter_groups|length, tables=m.spawn_tables|length, strikes=m.boss_strikes|length)),
     ('/missions/', 'nav_missions_levels', l('home_missions_levels_text', missions=m.missions|length, levels=m.levels|length)),
@@ -25,9 +24,6 @@
   {% endfor %}
 </section>
 
-<section class="panel">
-  <h2>{{ l('home_source_title') }}</h2>
-  <p>{{ l('home_source_text') }}</p>
-  <p><a href="{{ base }}/about/">{{ l('nav_about') }} →</a></p>
-</section>
+{#- where it all comes from, in one line; the about page says the rest -#}
+<p class="meta source-line">{{ l('home_source_line') }} <a href="{{ base }}/about/">{{ l('nav_about') }} →</a></p>
 {% endblock %}

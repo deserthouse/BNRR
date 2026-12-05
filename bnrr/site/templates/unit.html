@@ -14,6 +14,10 @@
 {% if dealt or taken %}{% set _ = items.append(('mods', l('unit_mods_title'))) %}{% endif %}
 {% if promo %}{% set _ = items.append(('promotion', l('unit_promotion_title'))) %}{% endif %}
 {% set _ = items.append(('weapons', l('unit_weapons_title'))) %}
+{% set class_name = f.class_name(unit.class_id) %}
+{#- a unit tag that reads like the class (the tag "士兵" beside the class chip "士兵") is not shown again -#}
+{% set tags = [] %}
+{% for t in unit.tags %}{% if f.tag(t) != class_name %}{% set _ = tags.append(t) %}{% endif %}{% endfor %}
 {% if unit.immunities %}{% set _ = items.append(('immunities', l('stat_immunities'))) %}{% endif %}
 {% set _ = items.append(('obtain', l('unit_obtain_title'))) %}
 {% if groups %}{% set _ = items.append(('encounters', l('unit_encounters_title'))) %}{% endif %}
@@ -29,7 +33,7 @@
         <span class="chip class">{{ f.class_name(unit.class_id) }}</span>
         <span class="chip side-{{ unit.side }}">{{ variant_label(unit, group, f) if group|length > 1 else f.side(unit.side) }}</span>
         {% if unit.short_name_key and unit.short_name_key in m.strings[lang] and f.t(unit.short_name_key) != f.unit(unit.id) %}<span class="chip">{{ f.t(unit.short_name_key) }}</span>{% endif %}
-        {{ mac.tag_chips(unit.tags) }}
+        {{ mac.tag_chips(tags) }}
       </p>
     </div>
   </div>
@@ -43,10 +47,11 @@
 {{ mac.toc(items) }}
 
 <section class="stats-strip">
+  {% if unit.trainer_ids %}<div class="stat-place"><span class="k">{{ l('building_trained_in') }}</span><span class="chips">{% for bid in unit.trainer_ids %}<a class="chip with-icon" href="{{ base }}/buildings/{{ bid }}/">{{ mac.icon(m.buildings[bid].menu.get('icon'), 'xs') }}{{ f.building(bid) }}</a>{% endfor %}</span></div>{% endif %}
   <div><span class="k">{{ l('col_ranks') }}</span><span class="v">{{ unit.max_rank }}</span></div>
-  <div><span class="k">{{ mac.icon(m.stat_icon('hp'), 's') }}{{ f.stat_label('hp') }}</span><span class="v">{{ first.get('hp', 0) }}{% if unit.max_rank > 1 %} → {{ last.get('hp', 0) }}{% endif %}</span></div>
-  <div><span class="k">{{ mac.icon(m.stat_icon('armor_hp'), 's') }}{{ f.stat_label('armor_hp') }}</span><span class="v">{{ first.get('armor_hp', 0) }}{% if unit.max_rank > 1 %} → {{ last.get('armor_hp', 0) }}{% endif %}</span></div>
-  <div><span class="k">{{ f.stat_label('pv') }}</span><span class="v">{{ first.get('pv', 0) }}{% if unit.max_rank > 1 %} → {{ last.get('pv', 0) }}{% endif %}</span></div>
+  <div><span class="k">{{ mac.icon(m.stat_icon('hp'), 's') }}{{ f.stat_label('hp') }}</span><span class="v">{{ mac.span(first.get('hp', 0), last.get('hp', 0), unit.max_rank > 1) }}</span></div>
+  <div><span class="k">{{ mac.icon(m.stat_icon('armor_hp'), 's') }}{{ f.stat_label('armor_hp') }}</span><span class="v">{{ mac.span(first.get('armor_hp', 0), last.get('armor_hp', 0), unit.max_rank > 1) }}</span></div>
+  <div><span class="k">{{ f.stat_label('pv') }}</span><span class="v">{{ mac.span(first.get('pv', 0), last.get('pv', 0), unit.max_rank > 1) }}</span></div>
   <div><span class="k">{{ l('unit_encounters_title') }}</span><span class="v">{{ unit.army_ids|length }}</span></div>
 </section>
 

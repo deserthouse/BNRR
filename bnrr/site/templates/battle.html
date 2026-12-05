@@ -9,19 +9,22 @@
   <p class="note sb-load-error" hidden><span class="sb-load-error-text"></span> <button class="sb-retry" type="button">{{ l('sb_retry') }}</button></p>
   <div class="sb-layout">
     <aside class="sb-side">
-      <section class="sb-panel">
-        <h2>{{ l('sb_units_title') }}</h2>
+      {#- the page ships with both panels closed; battle.js opens them on a desktop and, on a narrow screen, leaves
+          them closed under their titles so that the field comes first, and closes one again after something was
+          picked in it (nothing of the layout shows before the script has run) -#}
+      <details class="sb-panel">
+        <summary><h2>{{ l('sb_units_title') }}</h2></summary>
         <input class="sb-unit-search" type="search" placeholder="{{ l('sb_search_units') }}" autocomplete="off" aria-label="{{ l('sb_search_units') }}">
         <ul class="sb-unit-results"></ul>
-      </section>
-      <section class="sb-panel">
-        <h2>{{ l('sb_presets_title') }}</h2>
+      </details>
+      <details class="sb-panel">
+        <summary><h2>{{ l('sb_presets_title') }}</h2></summary>
         <p class="note">{{ l('sb_pick_encounter') }}</p>
         <input class="sb-enc-search" type="search" placeholder="{{ l('sb_search_encounters') }}" autocomplete="off" aria-label="{{ l('sb_search_encounters') }}">
         <ul class="sb-enc-results"></ul>
         <p class="sb-loaded"></p>
         <p><label>{{ l('sb_wave') }} <select class="sb-wave" disabled></select></label></p>
-      </section>
+      </details>
     </aside>
     <div class="sb-main">
       <div class="sb-toolbar">

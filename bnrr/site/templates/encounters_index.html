@@ -5,7 +5,7 @@
 {% set rows = encounter_groups(m, f) %}
 {% set placement_options = [('random', l('placement_random')), ('location', l('placement_location')), ('building', l('placement_building'))] %}
 <h1>{{ l('nav_encounters') }} <span class="muted">{{ m.encounters|length }} · {{ rows|length }} {{ l('col_name')|lower }}</span></h1>
-{{ mac.filters('tbl-encounters', [('text', none), ('placement', placement_options)]) }}
+{{ mac.filters('tbl-encounters', [('text', none), ('placement', placement_options, l('col_placements'))]) }}
 <div class="table-wrap">
 <table id="tbl-encounters" class="data filterable">
   <thead><tr>
