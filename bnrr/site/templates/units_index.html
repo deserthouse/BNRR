@@ -2,15 +2,19 @@
 {% import "macros.html" as mac with context %}
 {% block title %}{{ l('nav_units') }}{% endblock %}
 {% block content %}
-{% set class_options = [] %}
-{% for cid in m.classes|sort %}{% set _ = class_options.append((cid, f.class_name(cid))) %}{% endfor %}
-{% set side_options = [] %}
-{% for name, sid in m.sides|dictsort %}{% if sid %}{% set _ = side_options.append((sid, f.side(sid))) %}{% endif %}{% endfor %}
 {% set rows = unit_group_list(m, f) %}
-{% set status_options = [] %}
-{% for sid in m.status_effects|sort %}{% set _ = status_options.append((sid, f.status(sid))) %}{% endfor %}
+{#- a select offers what the list holds: a class no unit has, a side none is on, is not an option; and the option's
+    value is the number a row carries in its data-* attribute (until 0.6.0 the side filter compared the names with
+    the numbers and no row ever matched) -#}
+{% set class_options = [] %}
+{% for cid in rows|map(attribute='primary.class_id')|unique|sort %}{% set _ = class_options.append((cid, f.class_name(cid))) %}{% endfor %}
+{% set side_options = [] %}
+{% for sid in rows|map(attribute='sides')|sum(start=[])|unique|sort %}{% set _ = side_options.append((sid, f.side(sid))) %}{% endfor %}
+{#- the status filters go by the status families the rows hold; a family no row can apply or resist is not offered -#}
+{% set status_options = family_options(m, f, rows, 'status_families') %}
+{% set immunity_options = family_options(m, f, rows, 'immunity_families') %}
 <h1>{{ l('nav_units') }} <span class="muted">{{ l('unit_index_count')|replace('{names}', rows|length)|replace('{units}', m.units|length) }}</span></h1>
-{{ mac.filters('tbl-units', [('text', none), ('class', class_options), ('side', side_options), ('status', status_options), ('immunity', status_options)]) }}
+{{ mac.filters('tbl-units', [('text', none), ('class', class_options), ('side', side_options), ('status', status_options), ('immunity', immunity_options)]) }}
 <div class="table-wrap">
 <table id="tbl-units" class="data filterable">
   <thead><tr>
@@ -26,8 +30,8 @@
     {% set r1 = p.ranks[0] if p.ranks else {} %}
     {% set ids = r.ids|map('string')|join(' #') %}
     <tr data-text="{{ (r.name ~ ' ' ~ f_alt.t(r.name_key) ~ ' #' ~ ids)|lower }}"
-        data-class="{{ p.class_id }}" data-side="{% for side, n in r.side_labels %}{{ side }} {% endfor %}"
-        data-status="{{ r.statuses|join(' ') }}" data-immunity="{{ r.immunities|join(' ') }}">
+        data-class="{{ p.class_id }}" data-side="{{ r.sides|join(' ') }}"
+        data-status="{{ r.status_families|join(' ') }}" data-immunity="{{ r.immunity_families|join(' ') }}">
       <th scope="row"><span class="name-cell">{{ mac.icon(p.icon, 's') }}<span><a href="{{ base }}{{ unit_group_path(r.name_key) }}">{{ r.name }}</a></span></span></th>
       <td><span class="chips">
         {% for side, n in r.side_labels %}<span class="chip side-{{ side }}">{{ f.side(side) }}{% if n > 1 %} ×{{ n }}{% endif %}</span>{% endfor %}

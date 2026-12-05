@@ -2,8 +2,12 @@
 {% import "macros.html" as mac with context %}
 {% block title %}{{ l('nav_abilities') }}{% endblock %}
 {% block content %}
+{#- the option's value is the type's number, the token a row carries in data-type (until 0.6.0 the select offered the
+    enum's name and no row ever matched), and only the types abilities use are options: the game's enum also holds
+    melee, projectile and shell, which no ability deals -#}
 {% set type_options = [] %}
-{% for did, value in m.damage_types|dictsort %}{% if value %}{% set _ = type_options.append((did, f.damage_type(did))) %}{% endif %}{% endfor %}
+{% set used = m.abilities.values()|map(attribute='stats.damage_type')|list %}
+{% for name, did in m.damage_types|dictsort %}{% if did in used %}{% set _ = type_options.append((did, f.damage_type(did))) %}{% endif %}{% endfor %}
 <h1>{{ l('nav_abilities') }} <span class="muted">{{ m.abilities|length }}</span></h1>
 <p class="note">{{ l('ability_index_note') }}</p>
 {% set area_options = [] %}

@@ -153,7 +153,7 @@ class SiteBuilder:
                      "encounter_groups", "army_units", "army_waves", "sandbox_link", "mission_objectives", "settings_rows", "interval_text",
                      "diff_field_label", "diff_value", "variant_label", "unit_group_rows", "unit_group_list",
                      "boss_strike_rows", "boss_strike_list", "building_list", "building_facts", "building_upgrade_rows", "job_rows",
-                     "promotion_rows", "unit_statuses", "ability_tags"):
+                     "promotion_rows", "unit_statuses", "ability_tags", "family_options"):
             self.env.globals[name] = getattr(views, name)
         self.env.globals["ability_path"] = self.ability_path
         self.env.globals["unit_group_path"] = lambda name_key: f"/units/{self.unit_slugs[name_key]}/" if name_key in self.unit_slugs else f"/units/{model.unit_groups[name_key][0].id}/"

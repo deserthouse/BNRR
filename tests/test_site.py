@@ -469,12 +469,57 @@ def test_promotion_overview_and_unit_filters(site, model):
     assert "R1 → R2" in trooper_block[:400] and "5460" in trooper_block[:600]
     assert "<td class=\"num\">None</td>" not in page
     index = (site / "units" / "index.html").read_text(encoding="utf-8")
-    for key in ("data-key=\"status\"", "data-key=\"immunity\""):
-        assert key in index, key
-    with_status = index.count('data-status="')
-    flagged = len(re.findall(r'data-status="[0-9]', index))
-    assert with_status == len(model.unit_groups) and flagged > 150
-    assert len(re.findall(r'data-immunity="[0-9]', index)) > 50
+    # the rows carry the status families their units can apply and are immune to (whether the selects work is
+    # test_every_filter_option_matches_a_row_and_says_what_it_filters' concern, and the browser tests choose them)
+    assert index.count('data-status="') == len(model.unit_groups)
+    assert len(re.findall(r'data-status="[0-9]', index)) == 165 and len(re.findall(r'data-immunity="[0-9]', index)) == 307
+    # the status filters go by the game's status families, so "fire" is one option however many fire statuses there are
+    _, selects = filter_bars(index)[0]
+    by_key = {key: options for key, _, options in selects}
+    assert [text for _, text in by_key["status"][1:]] == ["击晕", "毒药", "冻僵", "火焰", "爆炸", "冲击", "强力实验弹", "粉碎"]
+    assert [text for _, text in by_key["immunity"][1:]] == ["毒药", "火焰", "冲击", "冰寒"]
+
+
+LISTS = ("units/", "abilities/", "encounters/", "buildings/", "status-effects/", "promotions/")
+OPTION = re.compile(r'<option value="([^"]*)">([^<]*)</option>')
+
+
+def filter_bars(page: str):
+    """For each filter bar of a page: the rows' data-* attributes and its selects as (key, label, [(value, text)])."""
+    bars = []
+    for target, bar in re.findall(r'<div class="filters" data-target="([^"]+)">(.*?)<span class="count"', page, re.S):
+        table = re.search(r'<table id="%s"[^>]*>(.*?)</table>' % re.escape(target), page, re.S)
+        rows = [dict(re.findall(r'(data-[\w-]+)="([^"]*)"', row)) for row in re.findall(r"<tr ([^>]*)>", table.group(1))]
+        selects = [(key, html.unescape(label), OPTION.findall(body)) for key, label, body in
+                   re.findall(r'<select data-key="([^"]+)" aria-label="([^"]+)">(.*?)</select>', bar, re.S)]
+        bars.append((rows, selects))
+    return bars
+
+
+def test_every_filter_option_matches_a_row(site):
+    """A select whose value is not the token its rows carry, or that offers a value no row has, filters nothing while
+    looking alive. The side, damage type and promotion filters of every release up to 0.6.0 were like that: the
+    tests looked for the selects and never chose anything."""
+    dead = []
+    for root in (site, site / OTHER_LANG):
+        for path in LISTS:
+            html = (root / path / "index.html").read_text(encoding="utf-8")
+            bars = filter_bars(html)
+            assert len(bars) == 1 and bars[0][1], (root.name, path)
+            for rows, selects in bars:
+                for key, _, options in selects:
+                    for value, text in options[1:]:
+                        if not any(value.lower() in row.get("data-" + key, "").lower().split() for row in rows):
+                            dead.append((root.name, path, key, value, text))
+    assert dead == [], dead[:5]
+    # the three that used to be dead now compare like with like
+    _, selects = filter_bars((site / "units" / "index.html").read_text(encoding="utf-8"))[0]
+    side = next(options for key, _, options in selects if key == "side")
+    assert all(value.isdigit() for value, _ in side[1:]) and ("1", "玩家") in side
+    kinds = next(options for key, _, options in filter_bars((site / "abilities" / "index.html").read_text(encoding="utf-8"))[0][1] if key == "type")
+    assert all(value.isdigit() for value, _ in kinds[1:]) and len(kinds) == 8  # the enum's melee, projectile and shell are nobody's
+    (targets,) = [options for key, _, options in filter_bars((site / "promotions" / "index.html").read_text(encoding="utf-8"))[0][1] if key == "to"]
+    assert targets[1:] == [(str(n), f"R{n}") for n in range(2, 10)]
 
 
 def test_no_chip_holds_running_text(site):

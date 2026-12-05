@@ -443,10 +443,37 @@ def unit_group_list(m, f: Formatter) -> List[Dict[str, Any]]:
         rows.append({
             "name_key": name_key, "name": f.t(name_key), "primary": primary, "count": len(group),
             "side_labels": [(f.side(side), n) for side, n in sorted(sides.items(), key=lambda kv: m.side_rank(kv[0]))],
+            "sides": sorted(sides),  # the side numbers, the tokens the side filter matches
             "ids": [u.id for u in group],
-            "statuses": unit_statuses(m, primary), "immunities": list(primary.immunities),
+            "status_families": status_families(m, unit_statuses(m, primary)),
+            "immunity_families": status_families(m, primary.immunities),
         })
     return sorted(rows, key=lambda r: r["primary"].id)
+
+
+def status_families(m, status_ids) -> List[int]:
+    """The status families behind a list of status ids, in id order. The game names its status effects by family
+    (every "fire" status, however long it burns, is family 5), so the unit list filters by family, not by variant."""
+    families = set()
+    for sid in status_ids:
+        if int(sid) in m.status_effects:
+            family = m.status_effects[int(sid)].config.get("family")
+            if family in m.families:
+                families.add(family)
+    return sorted(families)
+
+
+def family_options(m, f: Formatter, rows: List[Dict[str, Any]], key: str) -> List[Tuple[int, str]]:
+    """(family id, name) of every family that occurs in the rows' `key` list, for a filter's select: an option that
+    no row can match is not offered. Two used families with one name (the game has two "poison" families) are told
+    apart by their number."""
+    used = Counter(fid for row in rows for fid in row[key])
+    names = Counter(f.t(m.families[fid].get("display_name")) for fid in used)
+    options = []
+    for fid in sorted(used):
+        name = f.t(m.families[fid].get("display_name"))
+        options.append((fid, name if names[name] == 1 else f"{name} #{fid}"))
+    return options
 
 
 def mission_objectives(m, mission, f: Formatter) -> List[Dict[str, Any]]:
@@ -651,8 +678,9 @@ def boss_strike_list(m, f: Formatter) -> List[Tuple[int, Any, List[Dict[str, Any
     return [(strike.id, strike, boss_strike_rows(strike, m, f)) for strike in sorted(m.boss_strikes.values(), key=lambda s: -s.id)]
 
 
-def promotion_rows(m, f: Formatter) -> Tuple[List[Dict[str, Any]], List[Tuple[str, int]]]:
-    """Every rank-up in the game, one row per (unit, promotion), and the selectable target ranks.
+def promotion_rows(m, f: Formatter) -> Tuple[List[Dict[str, Any]], List[Tuple[int, str]]]:
+    """Every rank-up in the game, one row per (unit, promotion), and the selectable target ranks as (rank, "R<rank>"):
+    the rank is the token a row carries in data-to (until 0.6.0 the two were swapped and the select filtered nothing).
 
     The per-unit table already shows this on each unit page; this one puts all units side by side so
     "what does the next promotion cost" can be read across units.
@@ -672,7 +700,7 @@ def promotion_rows(m, f: Formatter) -> Tuple[List[Dict[str, Any]], List[Tuple[st
                 "prereqs": "; ".join(f.prereq(p) for p in rank.get("prereqs_for_level") or []) or None,
                 "min_drop": rank.get("min_drop_level"),
             })
-    return rows, [(f"R{number}", number) for number in sorted(targets)]
+    return rows, [(number, f"R{number}") for number in sorted(targets)]
 
 
 def unit_statuses(m, unit: Unit) -> List[int]:
