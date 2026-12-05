@@ -8,81 +8,13 @@ Needs pytest-playwright and its engine (requirements-ci.txt); skipped where neit
 """
 from __future__ import annotations
 
-import functools
-import http.server
-import os
-import re
-import threading
-
 import pytest
 
 pytest.importorskip("playwright.sync_api", reason="pytest-playwright is not installed here (see requirements-ci.txt)")
 
 from bnrr.site.labels import Formatter  # noqa: E402
-
-PHONE = pytest.mark.browser_context_args(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-
-
-class _Quiet(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *args):
-        pass
-
-
-class _Server(http.server.ThreadingHTTPServer):
-    def handle_error(self, request, client_address):  # a browser closing a connection early is not a test's concern
-        pass
-
-    def shutdown_request(self, request):
-        try:
-            super().shutdown_request(request)
-        except OSError:
-            pass
-
-
-@pytest.fixture(scope="module")
-def site_url(site):
-    """The site built once per session, served from a local port."""
-    server = _Server(("127.0.0.1", 0), functools.partial(_Quiet, directory=str(site)))
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_address[1]}/"
-    server.shutdown()
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _engine(need_chromium):
-    pass
-
-
-@pytest.fixture(autouse=True)
-def no_page_errors(page):
-    found = []
-    page.on("pageerror", lambda error: found.append(str(error)))
-    yield
-    assert found == []
-
-
-def open_unit(page, url, unit_id):
-    page.goto(f"{url}units/{unit_id}/")
-    page.wait_for_function("document.querySelector('.battle-lab.js') !== null")
-    return page.locator(".battle-lab")
-
-
-def open_sandbox(page, url, suffix=""):
-    page.goto(f"{url}battle/{suffix}")
-    page.wait_for_function("document.querySelector('.sandbox.js') !== null")
-    return page.locator(".sandbox")
-
-
-def where(lab):
-    return lab.locator("td.cell.unit").get_attribute("data-cell")  # "row:col", rows 0..5 from the enemy's back to ours
-
-
-def hits(lab):
-    return sorted(cell.get_attribute("data-cell") for cell in lab.locator("td.cell.hit").all())
-
-
-def hint(lab):
-    return lab.locator(".battle-hint").inner_text()
+from browser_support import PHONE, hits, hint, open_sandbox, open_unit, site_url, where  # noqa: E402
+from browser_support import _engine, no_page_errors  # noqa: E402,F401 - the fixtures this module's tests run under
 
 
 def test_a_click_and_then_a_click_moves_the_unit_and_the_picture_follows(page, site_url):
