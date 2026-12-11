@@ -53,15 +53,16 @@
 <section id="upgrades">
   <h2>{{ l('building_upgrades_title') }}</h2>
   <div class="table-wrap">
-  <table class="data">
-    <thead><tr>{% for h in upgrades.headers %}<th scope="col" title="{{ upgrades.raw_headers[loop.index0] or '' }}">{{ h }}</th>{% endfor %}</tr></thead>
+  {#- a table of records: a table on a wide screen, a stack of records on a phone (style.css, table.records) -#}
+  <table class="data records">
+    <thead><tr>{% for head in upgrades.headers %}<th scope="col" title="{{ upgrades.raw_headers[loop.index0] or '' }}">{{ head }}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for row in upgrades.rows %}
     <tr>
-      <th scope="row">{{ row[0] }}</th>
-      {% for cell in row[1:-2] %}<td class="num">{{ cell if cell is not none else '—' }}</td>{% endfor %}
-      <td>{% if row[-2] %}<span class="chips">{{ mac.rewards(row[-2]) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td>{{ row[-1] or '—' }}</td>
+      <th scope="row" data-label="{{ upgrades.headers[0] }}">{{ row[0] }}</th>
+      {% for cell in row[1:-2] %}<td class="fact num" data-label="{{ upgrades.headers[loop.index] }}">{{ cell if cell is not none else '—' }}</td>{% endfor %}
+      <td data-label="{{ upgrades.headers[-2] }}">{% if row[-2] %}<span class="chips">{{ mac.rewards(row[-2]) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="fact" data-label="{{ upgrades.headers[-1] }}">{{ row[-1] or '—' }}</td>
     </tr>
     {% endfor %}
     </tbody>
@@ -71,23 +72,23 @@
 {% endif %}
 
 {% if jobs %}
+{% set h = [l('col_name'), l('col_cost'), l('col_job_time'), l('job_rewards'), l('unit_building_level'), l('col_requirement')] %}
 <section id="jobs">
   <h2>{{ l('building_jobs_title') }}</h2>
   <div class="table-wrap">
-  <table class="data">
+  <table class="data records">
     <thead><tr>
-      <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('col_cost') }}</th><th scope="col">{{ l('col_job_time') }}</th>
-      <th scope="col">{{ l('job_rewards') }}</th><th scope="col">{{ l('unit_building_level') }}</th><th scope="col">{{ l('col_requirement') }}</th>
+      {% for name in h %}<th scope="col">{{ name }}</th>{% endfor %}
     </tr></thead>
     <tbody>
     {% for jid, icon, name, cost, time, rewards, level, prereqs in jobs %}
     <tr>
       <th scope="row"><span class="name-cell">{{ mac.icon(icon, 's') }}<span>{{ name }} <span class="muted">#{{ jid }}</span></span></span></th>
-      <td>{% if cost %}<span class="chips">{{ mac.rewards(cost) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td>{{ time }}</td>
-      <td>{% if rewards %}<span class="chips">{{ mac.rewards(rewards) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td class="num">{{ level }}</td>
-      <td class="wrap">{{ prereqs }}</td>
+      <td data-label="{{ h[1] }}">{% if cost %}<span class="chips">{{ mac.rewards(cost) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="fact" data-label="{{ h[2] }}">{{ time }}</td>
+      <td data-label="{{ h[3] }}">{% if rewards %}<span class="chips">{{ mac.rewards(rewards) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="fact num" data-label="{{ h[4] }}">{{ level }}</td>
+      <td data-label="{{ h[5] }}">{{ prereqs }}</td>
     </tr>
     {% endfor %}
     </tbody>

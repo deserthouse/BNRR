@@ -530,6 +530,49 @@ table.matrix td.far { color: var(--muted); text-decoration: line-through; }
   #tbl-units td.versions .chip { white-space: nowrap; overflow-wrap: normal; }
   #tbl-units th[scope="row"] { hyphens: auto; overflow-wrap: anywhere; }  /* a long English name breaks (at a hyphen where it has one) before the table widens */
   #tbl-units .name-cell > span { min-width: 0; }  /* the name takes the room the icon leaves and wraps inside it */
+  /* A table that keeps its columns on a phone scrolls inside its wrapper, and its chips keep a line each: a chip
+     allowed to break let the browser squeeze its column to the width of one character (every list but three
+     until 0.8.0). The requirement chips are sentences by design and go on breaking. */
+  .table-wrap table:not(.records):not(.encounter-table) .chip:not(.req) { white-space: nowrap; overflow-wrap: normal; }
+  /* A list on a phone is a stack of records, one per row. The row header (the name, the table's `lead` cell after
+     it and an `id` cell at the end of the line) takes the first line; a `fact` cell is a short "column name value"
+     pair and the facts of a record share the lines under it, though the columns may be apart in the table; any
+     other cell (chips, longer text) gets a line for its column name and its content under it. The column names
+     are each cell's data-label. */
+  table.records thead { display: none; }
+  table.records, table.records tbody { display: block; }
+  table.data.records tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1rem; row-gap: 0.1rem; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line); }
+  table.records tbody tr:last-child { border-bottom: 0; }
+  table.data.records tbody tr[hidden] { display: none; }  /* a record the filter put away: the browser's own rule for [hidden] loses against the box above */
+  table.data.records tbody th, table.data.records tbody td { display: block; flex: 1 1 100%; order: 2; min-width: 0; border: 0; padding: 0; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+  table.data.records tbody th[scope="row"] { flex: 1 1 auto; order: 0; }
+  table.data.records tbody td.lead { flex: 0 1 auto; order: 0; max-width: 100%; font-weight: 600; }
+  table.data.records tbody td.id { flex: 0 0 auto; order: 0; }
+  /* where an id ends the title line, the name wraps inside the room it leaves instead of pushing the id under it */
+  table.data.records:has(tbody td.id) tbody th[scope="row"] { flex-basis: 0; }
+  /* a line of no height between the title and the facts, so that the facts always start under the name, whatever
+     room the name's line leaves (without it a short name took a fact or two on its line, differently per record) */
+  table.data.records tbody tr::before { content: ""; order: 1; flex: 0 0 100%; width: 100%; height: 0; }
+  table.data.numeric.records tbody td { text-align: left; }  /* a number that was right-aligned in its column stands after its name */
+  table.data.records tbody th[scope="row"]:empty { display: none; }
+  table.data.records tbody th[scope="row"][data-label]::before { content: attr(data-label) " "; color: var(--muted); font-weight: 400; }
+  table.records tbody td.fact { flex: 0 1 auto; order: 1; max-width: 100%; }
+  table.records tbody td::before { color: var(--muted); }
+  table.records tbody td.lead::before, table.records tbody td.fact::before { content: attr(data-label) " "; }
+  table.records tbody td:not(.lead):not(.fact)::before { content: attr(data-label); display: block; margin-bottom: 0.1rem; font-size: 0.875rem; }
+  table.records tbody td:empty { display: none; }  /* nothing in the cell: its column name is not said either */
+  table.records tbody td:has(> .muted:only-child) { flex: 0 1 auto; order: 1; max-width: 100%; }  /* a cell that holds a dash only reads as a fact: "前置条件 —" */
+  table.records tbody td:has(> .muted:only-child)::before { content: attr(data-label) " "; display: inline; margin-bottom: 0; font-size: inherit; }
+  table.data.records tbody td.id::before { content: "#"; display: inline; margin-bottom: 0; font-size: inherit; }  /* an id is written with its hash everywhere else on the site */
+  table.records .chips { margin: 0; }
+  table.records .chips.nowrap { flex-wrap: wrap; }
+  table.records tbody td.fact .chips { display: inline-flex; flex-wrap: wrap; vertical-align: middle; }
+  table.records tbody tr:target { background: var(--target-bg); box-shadow: inset 4px 0 0 var(--accent); }
+  table.records tbody tr:target > th, table.records tbody tr:target > td { background: transparent; box-shadow: none; }
+  /* the rank-ups of one unit are rows of one block on a wide screen (the name stands on the first only): on a
+     phone each row is a record of its own, the next rank-up under a dashed rule inside the block */
+  table.records tbody tr.cont { border-top: 1px dashed var(--line); }
+  table.records tbody tr:has(+ tr.cont) { border-bottom: 0; }
 }
 @media (max-width: 359px) {
   .filters { grid-template-columns: 1fr; }

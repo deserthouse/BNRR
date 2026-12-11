@@ -462,7 +462,7 @@ def test_boss_strike_building_and_wave_pages(site, model):
 def test_promotion_overview_and_unit_filters(site, model):
     """The promotions page lists every rank-up across units; the units index filters by status and immunity."""
     page = (site / "promotions" / "index.html").read_text(encoding="utf-8")
-    rows = re.findall(r"<tr data-text=", page)
+    rows = re.findall(r'<tr(?: class="cont")? data-text=', page)  # a rank-up that continues a unit's block carries cont (for phones)
     expected = sum(1 for u in model.units.values() for r in u.ranks
                    if any(r.get(k) for k in ("level_cutoff", "level_up_cost", "level_up_time", "level_up_rewards", "prereqs_for_level", "min_drop_level")))
     assert len(rows) == expected > 1000
@@ -523,6 +523,115 @@ def test_every_filter_option_matches_a_row_and_says_what_it_filters(site):
     assert all(value.isdigit() for value, _ in kinds[1:]) and len(kinds) == 8  # the enum's melee, projectile and shell are nobody's
     (targets,) = [options for key, _, options in filter_bars((site / "promotions" / "index.html").read_text(encoding="utf-8"))[0][1] if key == "to"]
     assert targets[1:] == [(str(n), f"R{n}") for n in range(2, 10)]
+
+
+RECORD_LISTS = ("missions/", "promotions/", "buildings/", "abilities/", "levels/", "spawn-tables/", "status-effects/", "encounters/")
+TABLE = re.compile(r"<table([^>]*)>(.*?)</table>", re.S)
+CELL = re.compile(r"<(th|td)(?=[\s>])([^>]*)>(.*?)</\1>", re.S)
+ATTR = re.compile(r'([\w-]+)="([^"]*)"')
+
+
+def plain(markup: str) -> str:
+    """The text of a cell: tags and the whitespace around them gone, entities read."""
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", markup)).split())
+
+
+def cell(tag: str, attrs: str, text: str):
+    """A cell as (tag, classes, attributes, text)."""
+    attributes = dict(ATTR.findall(attrs))
+    return tag, set(attributes.get("class", "").split()), attributes, plain(text)
+
+
+def table_classes(attrs: str) -> List[str]:
+    return dict(ATTR.findall(attrs)).get("class", "").split()
+
+
+def record_tables(page: str):
+    """Every table of records of a page as (column names, rows); a row is (the classes of the tr, its cells), a
+    cell from cell(). A table of records is a table on a wide screen and a stack of records on a phone, where each
+    cell says its column's name from data-label."""
+    found = []
+    for attrs, body in TABLE.findall(page):
+        if "records" not in table_classes(attrs):
+            continue
+        headers = [plain(text) for _, _, text in CELL.findall(re.search(r"<thead>(.*?)</thead>", body, re.S).group(1))]
+        rows = [(set(dict(ATTR.findall(tr)).get("class", "").split()), [cell(*found_) for found_ in CELL.findall(row)])
+                for tr, row in re.findall(r"<tr([^>]*)>(.*?)</tr>", re.search(r"<tbody>(.*?)</tbody>", body, re.S).group(1), re.S)]
+        found.append((headers, rows))
+    return found
+
+
+def lost_columns(headers, rows):
+    """What keeps a table of records from saying every column's value on a phone."""
+    problems = []
+    for _, cells in rows:
+        if len(cells) != len(headers):
+            problems.append(("cells", len(cells), len(headers)))
+            continue
+        for n, (tag, cls, attrs, text) in enumerate(cells):
+            name = html.unescape(attrs.get("data-label", ""))
+            if tag == "th":
+                if n != 0 or attrs.get("scope") != "row":
+                    problems.append(("row header not first", n))
+                if "data-label" in attrs and name != headers[0]:
+                    problems.append(("name", n, name, headers[0]))
+                continue
+            if name != headers[n]:
+                problems.append(("name", n, name, headers[n]))
+            if len(cls & {"fact", "lead"}) > 1:
+                problems.append(("both fact and lead", n))
+    leads = [n for n, (tag, cls, _, _) in enumerate(rows[0][1]) if tag == "td" and "lead" in cls] if rows else []
+    if leads not in ([], [1]):  # a lead shares the title line with the row header, so it has to follow it
+        problems.append(("lead", leads))
+    return problems
+
+
+def test_every_list_is_a_stack_of_records_on_a_phone_and_no_column_is_lost(site):
+    """Review item V01: on a phone each list (and the tiers of a Boss Strike, and the two tables of a building) is a
+    stack of records. Each cell says its column's name from data-label: the names are compared with the header cells
+    of the same table, cell by cell, and every row has as many cells as the table has columns, so nothing that a
+    wide screen shows is missing on the phone."""
+    missing, problems, left_as_table = [], [], []
+    pages = [(site / lang / path / "index.html", False) for path in RECORD_LISTS for lang in ("", OTHER_LANG)]
+    pages += [(site / lang / f"boss-strike/{ident}/index.html", False) for lang in ("", OTHER_LANG) for ident in (1, 2, 3)]
+    pages += [(site / lang / f"buildings/{p.name}/index.html", True) for lang in ("", OTHER_LANG)
+              for p in sorted((site / "buildings").iterdir()) if p.is_dir()]
+    for page, is_a_building in pages:
+        source = page.read_text(encoding="utf-8")
+        tables = record_tables(source)
+        relative = page.relative_to(site).as_posix()
+        if not tables and not is_a_building:  # a building without a level table and without jobs has none
+            missing.append(relative)
+        # every data table of these pages is one of records, except a table of plain numbers that fits a phone as it
+        # is (the guild sizes of a Boss Strike)
+        if any("data" in table_classes(attrs) and not {"records", "numeric"} & set(table_classes(attrs)) for attrs, _ in TABLE.findall(source)):
+            left_as_table.append(relative)
+        for headers, rows in tables:
+            if not rows:
+                missing.append(relative)
+            for problem in lost_columns(headers, rows):
+                problems.append((relative, headers[:3], problem))
+        # the page keeps its one title over its table (the rewrite of the level list once dropped it, and no test saw)
+        if source.count("<h1>") != 1:
+            problems.append((relative, "titles", source.count("<h1>")))
+    assert missing == [] and problems == [] and left_as_table == [], (missing[:5], problems[:8], left_as_table[:5])
+    assert any(record_tables((site / "buildings" / "119" / "index.html").read_text(encoding="utf-8")))  # (the building pages are not all without tables)
+    # the lists hold what they held: a rank-up that continues a unit's block carries no name and is marked cont
+    _, rows = record_tables((site / "promotions" / "index.html").read_text(encoding="utf-8"))[0]
+    continued = [cls for cls, _ in rows if "cont" in cls]
+    assert len(rows) > 1000 and continued and all(("cont" in cls) == (not cells[0][3]) for cls, cells in rows)
+
+
+def test_the_record_check_sees_a_lost_column():
+    headers = ["Name", "Rewards", "Id"]
+    name = ("th", set(), {"scope": "row"}, "Race")
+    good = [(set(), [name, ("td", {"fact"}, {"data-label": "Rewards"}, "1"), ("td", {"fact", "id"}, {"data-label": "Id"}, "1")])]
+    assert lost_columns(headers, good) == []
+    unnamed = (set(), [name, ("td", set(), {}, "1"), ("td", set(), {"data-label": "Id"}, "1")])
+    assert lost_columns(headers, [unnamed]) == [("name", 1, "", "Rewards")]
+    assert lost_columns(headers, [(set(), [name, ("td", set(), {"data-label": "Id"}, "1")])])[0][0] == "cells"
+    misplaced = (set(), [("td", {"lead"}, {"data-label": "Rewards"}, "1"), name, ("td", set(), {"data-label": "Id"}, "1")])
+    assert lost_columns(headers, [misplaced]) == [("name", 0, "Rewards", "Name"), ("row header not first", 1), ("lead", [0])]
 
 
 def test_a_unit_page_shows_its_class_once_and_no_stat_that_stays_the_same(site, model):

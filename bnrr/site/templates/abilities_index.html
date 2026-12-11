@@ -5,6 +5,8 @@
 {#- the option's value is the type's number, the token a row carries in data-type (until 0.6.0 the select offered the
     enum's name and no row ever matched), and only the types abilities use are options: the game's enum also holds
     melee, projectile and shell, which no ability deals -#}
+{% set h = [l('col_name'), l('col_damage_type'), l('col_attack'), l('abil_ap'), l('col_hits'), l('col_range'), l('col_cooldown'), l('col_area'),
+            l('col_status'), l('col_used_by')] %}{#- the column names, once: over the columns on a wide screen, in front of each value on a phone (data-label) -#}
 {% set type_options = [] %}
 {% set used = m.abilities.values()|map(attribute='stats.damage_type')|list %}
 {% for name, did in m.damage_types|dictsort %}{% if did in used %}{% set _ = type_options.append((did, f.damage_type(did))) %}{% endif %}{% endfor %}
@@ -14,29 +16,25 @@
 {% for key in ('splash', 'multi', 'random', 'fixed', 'back') %}{% set _ = area_options.append((key, l('pattern_' ~ key))) %}{% endfor %}
 {{ mac.filters('tbl-abilities', [('text', none), ('type', type_options, l('col_damage_type')), ('area', area_options, l('col_area'))]) }}
 <div class="table-wrap">
-<table id="tbl-abilities" class="data filterable">
+{#- a table of records: a table on a wide screen, a stack of records on a phone (style.css, table.records) -#}
+<table id="tbl-abilities" class="data records filterable">
   <thead><tr>
-    <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('col_damage_type') }}</th>
-    <th scope="col">{{ l('col_attack') }}</th><th scope="col">{{ l('abil_ap') }}</th>
-    <th scope="col" class="num">{{ l('col_hits') }}</th>
-    <th scope="col">{{ l('col_range') }}</th><th scope="col">{{ l('col_cooldown') }}</th>
-    <th scope="col">{{ l('col_area') }}</th>
-    <th scope="col">{{ l('col_status') }}</th><th scope="col">{{ l('col_used_by') }}</th>
+    {% for name in h %}<th scope="col"{% if loop.index0 == 4 %} class="num"{% endif %}>{{ name }}</th>{% endfor %}
   </tr></thead>
   <tbody>
   {% for a in m.abilities.values()|sort(attribute='id') %}
     <tr data-text="{{ (f.ability(a.id) ~ ' ' ~ f_alt.ability(a.id) ~ ' #' ~ a.id)|lower }}" data-type="{{ a.stats.damage_type }}"
         data-area="{% for key, label in ability_tags(a.stats, m, f) %}{{ key }} {% endfor %}">
       <th scope="row"><span class="name-cell">{{ mac.icon(a.icon, 's') }}<span><a href="{{ base }}{{ ability_path(a.id) }}">{{ f.ability(a.id) }}</a> <span class="muted">#{{ a.id }}</span></span></span></th>
-      <td><span class="name-cell">{{ mac.icon(m.damage_type_icon(a.stats.damage_type), 'xs') }}{{ f.damage_type(a.stats.damage_type) }}</span></td>
-      <td class="num">{{ a.stats.attack }}</td>
-      <td class="num">{% if a.stats.get('armor_piercing_percent') %}{{ f.frac_pct(a.stats.armor_piercing_percent) }}{% else %}—{% endif %}</td>
-      <td class="num">×{{ a.stats.shots_per_attack * a.stats.attacks_per_use }}</td>
-      <td class="num">{{ a.stats.min_range }}–{{ a.stats.max_range }}</td>
-      <td class="num">{{ a.stats.ability_cooldown }}</td>
-      <td><span class="chips">{% for key, label in ability_tags(a.stats, m, f) %}<span class="chip pattern pattern-{{ key }}" data-area="{{ key }}">{{ label }}</span>{% endfor %}</span></td>
-      <td>{% for sid in a.stats.get('status_effects') or {} %}{{ mac.status_chip(sid) }}{% endfor %}</td>
-      <td class="num">{{ a.user_unit_ids|length }}</td>
+      <td class="fact" data-label="{{ h[1] }}"><span class="name-cell">{{ mac.icon(m.damage_type_icon(a.stats.damage_type), 'xs') }}{{ f.damage_type(a.stats.damage_type) }}</span></td>
+      <td class="fact" data-label="{{ h[2] }}">{{ a.stats.attack }}</td>
+      <td class="fact" data-label="{{ h[3] }}">{% if a.stats.get('armor_piercing_percent') %}{{ f.frac_pct(a.stats.armor_piercing_percent) }}{% else %}—{% endif %}</td>
+      <td class="fact num" data-label="{{ h[4] }}">×{{ a.stats.shots_per_attack * a.stats.attacks_per_use }}</td>
+      <td class="fact" data-label="{{ h[5] }}">{{ a.stats.min_range }}–{{ a.stats.max_range }}</td>
+      <td class="fact" data-label="{{ h[6] }}">{{ a.stats.ability_cooldown }}</td>
+      <td data-label="{{ h[7] }}"><span class="chips">{% for key, label in ability_tags(a.stats, m, f) %}<span class="chip pattern pattern-{{ key }}" data-area="{{ key }}">{{ label }}</span>{% endfor %}</span></td>
+      <td data-label="{{ h[8] }}">{% for sid in a.stats.get('status_effects') or {} %}{{ mac.status_chip(sid) }}{% endfor %}</td>
+      <td class="fact num" data-label="{{ h[9] }}">{{ a.user_unit_ids|length }}</td>
     </tr>
   {% endfor %}
   </tbody>

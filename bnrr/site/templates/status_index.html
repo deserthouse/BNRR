@@ -4,14 +4,15 @@
 {% block content %}
 {% set type_options = [] %}
 {% for name, value in m.status_types|dictsort %}{% if value %}{% set _ = type_options.append((value, f.status_type(value))) %}{% endif %}{% endfor %}
+{#- the column names, once: over the columns on a wide screen, in front of each value on a phone (data-label) -#}
+{% set h = [l('col_name'), l('status_family'), l('col_type'), l('col_duration'), l('col_applied_by'), l('stat_immunities'), l('col_id')] %}
 <h1>{{ l('nav_status') }} <span class="muted">{{ m.status_effects|length }}</span></h1>
 {{ mac.filters('tbl-status', [('text', none), ('type', type_options, l('col_type'))]) }}
 <div class="table-wrap">
-<table id="tbl-status" class="data filterable">
+{#- a table of records: a table on a wide screen, a stack of records on a phone (style.css, table.records) -#}
+<table id="tbl-status" class="data records filterable">
   <thead><tr>
-    <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('status_family') }}</th><th scope="col">{{ l('col_type') }}</th>
-    <th scope="col">{{ l('col_duration') }}</th><th scope="col">{{ l('col_applied_by') }}</th>
-    <th scope="col">{{ l('stat_immunities') }}</th><th scope="col">{{ l('col_id') }}</th>
+    {% for name in h %}<th scope="col">{{ name }}</th>{% endfor %}
   </tr></thead>
   <tbody>
   {% for s in m.status_effects.values()|sort(attribute='id') %}
@@ -22,12 +23,12 @@
     <tr data-text="{{ (f.status(s.id) ~ ' #' ~ s.id)|lower }}" data-type="{{ s.config.status_effect_type }}">
       <th scope="row"><span class="name-cell">{{ mac.icon(m.status_icon(s.id), 's') }}<span><a href="{{ base }}/status-effects/{{ s.id }}/">{{ f.status(s.id) }}</a>
         {% if effects %}<span class="muted"> · {{ effects|join(' · ') }}</span>{% endif %}</span></span></th>
-      <td>{% if family %}<span class="swatch" style="--sw: #{{ family.color_hex }}"></span>{{ family.display_name }}{% endif %}</td>
-      <td>{{ f.status_type(s.config.status_effect_type) }}</td>
-      <td class="num">{{ s.config.duration }}</td>
-      <td class="num">{{ s.applier_ids|length }}</td>
-      <td class="num">{{ s.immune_unit_ids|length }}</td>
-      <td class="num">{{ s.id }}</td>
+      <td class="fact" data-label="{{ h[1] }}">{% if family %}<span class="swatch" style="--sw: #{{ family.color_hex }}"></span>{{ family.display_name }}{% endif %}</td>
+      <td class="fact" data-label="{{ h[2] }}">{{ f.status_type(s.config.status_effect_type) }}</td>
+      <td class="fact num" data-label="{{ h[3] }}">{{ s.config.duration }}</td>
+      <td class="fact num" data-label="{{ h[4] }}">{{ s.applier_ids|length }}</td>
+      <td class="fact num" data-label="{{ h[5] }}">{{ s.immune_unit_ids|length }}</td>
+      <td class="id num" data-label="{{ h[6] }}">{{ s.id }}</td>
     </tr>
   {% endfor %}
   </tbody>

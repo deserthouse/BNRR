@@ -2,26 +2,27 @@
 {% import "macros.html" as mac with context %}
 {% block title %}{{ l('nav_tables') }}{% endblock %}
 {% block content %}
+{#- the column names, once: over the columns on a wide screen, in front of each value on a phone (data-label) -#}
+{% set h = [l('col_id'), l('table_levels'), l('table_max'), l('table_interval'), l('nav_encounters'), l('table_prereqs'), l('table_tag')] %}
 <h1>{{ l('nav_tables') }} <span class="muted">{{ m.spawn_tables|length }}</span></h1>
 {{ mac.filters('tbl-tables', [('text', none)]) }}
 <p class="note">{{ l('table_note') }}</p>
 <div class="table-wrap">
-<table id="tbl-tables" class="data filterable">
+{#- a table of records: a table on a wide screen, a stack of records on a phone (style.css, table.records) -#}
+<table id="tbl-tables" class="data records filterable">
   <thead><tr>
-    <th scope="col">{{ l('col_id') }}</th><th scope="col">{{ l('table_levels') }}</th><th scope="col">{{ l('table_max') }}</th>
-    <th scope="col">{{ l('table_interval') }}</th><th scope="col">{{ l('nav_encounters') }}</th><th scope="col">{{ l('table_prereqs') }}</th>
-    <th scope="col">{{ l('table_tag') }}</th>
+    {% for name in h %}<th scope="col">{{ name }}</th>{% endfor %}
   </tr></thead>
   <tbody>
   {% for tid, t in m.spawn_tables|dictsort %}
         <tr data-text="{{ ('#' ~ tid ~ ' ' ~ (t.get('tag', '')))|lower }}">
       <th scope="row"><a href="{{ base }}/spawn-tables/{{ tid }}/">#{{ tid }}</a></th>
-      <td class="num">{% if t.levels is defined %}{{ t.levels.min }}–{{ t.levels.max }}{% else %}—{% endif %}</td>
-      <td class="num">{{ t.max_encounters if t.max_encounters is defined else '—' }}</td>
-      <td class="num">{{ interval_text(t.get('spawn_interval_minutes')) }}</td>
-      <td class="num">{{ t.encounters|length }}</td>
-      <td>{% for p in t.get('prereqs') or [] %}<span class="chip">{{ p._t.removesuffix('_prereq_config').removesuffix('_prereq').replace('_', ' ') }}</span>{% endfor %}</td>
-      <td>{{ t.get('tag', '') }}</td>
+      <td class="fact num" data-label="{{ h[1] }}">{% if t.levels is defined %}{{ t.levels.min }}–{{ t.levels.max }}{% else %}—{% endif %}</td>
+      <td class="fact num" data-label="{{ h[2] }}">{{ t.max_encounters if t.max_encounters is defined else '—' }}</td>
+      <td class="fact num" data-label="{{ h[3] }}">{{ interval_text(t.get('spawn_interval_minutes')) }}</td>
+      <td class="fact num" data-label="{{ h[4] }}">{{ t.encounters|length }}</td>
+      <td data-label="{{ h[5] }}">{% for p in t.get('prereqs') or [] %}<span class="chip">{{ p._t.removesuffix('_prereq_config').removesuffix('_prereq').replace('_', ' ') }}</span>{% endfor %}</td>
+      <td class="fact" data-label="{{ h[6] }}">{{ t.get('tag', '') }}</td>
     </tr>
   {% endfor %}
   </tbody>

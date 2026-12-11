@@ -5,26 +5,27 @@
 {% set rows = building_list(m, f) %}
 {% set menu_options = [] %}
 {% for mid, menu in m.build_menus|dictsort(by='key') %}{% if menu.options %}{% set _ = menu_options.append((mid, f.t(menu.title))) %}{% endif %}{% endfor %}
+{#- the column names, once: over the columns on a wide screen, in front of each value on a phone (data-label) -#}
+{% set h = [l('col_name'), l('col_category'), l('building_cost'), l('building_size'), l('building_jobs_count'), l('building_units_count')] %}
 <h1>{{ l('nav_buildings') }} <span class="muted">{{ m.buildings|length }}</span></h1>
 <p class="note">{{ l('building_note') }}</p>
 {{ mac.filters('tbl-buildings', [('text', none), ('menu', menu_options, l('col_category'))]) }}
 <div class="table-wrap">
-<table id="tbl-buildings" class="data filterable">
+{#- a table of records: a table on a wide screen, a stack of records on a phone (style.css, table.records) -#}
+<table id="tbl-buildings" class="data records filterable">
   <thead><tr>
-    <th scope="col">{{ l('col_name') }}</th><th scope="col">{{ l('col_category') }}</th><th scope="col">{{ l('building_cost') }}</th>
-    <th scope="col">{{ l('building_size') }}</th><th scope="col" class="num">{{ l('building_jobs_count') }}</th>
-    <th scope="col" class="num">{{ l('building_units_count') }}</th>
+    {% for name in h %}<th scope="col"{% if loop.index0 >= 4 %} class="num"{% endif %}>{{ name }}</th>{% endfor %}
   </tr></thead>
   <tbody>
   {% for r in rows %}{% set menu = m.build_menus[r.menu_id] %}
     <tr{% if loop.first or rows[loop.index0 - 1].menu_id != r.menu_id %} id="cat-{{ r.menu_id }}"{% endif %}
         data-text="{{ (r.name ~ ' ' ~ f_alt.building(r.id) ~ ' #' ~ r.id)|lower }}" data-menu="{{ r.menu_id }}">
       <th scope="row"><span class="name-cell">{{ mac.icon(r.icon, 's') }}<a href="{{ base }}/buildings/{{ r.id }}/">{{ r.name }}</a></span></th>
-      <td>{{ f.t(menu.title) }}</td>
-      <td>{% if r.cost %}<span class="chips">{{ mac.rewards(r.cost) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td class="num">{{ r.size[0] ~ ' × ' ~ r.size[1] if r.size else '—' }}</td>
-      <td class="num">{{ r.jobs or '—' }}</td>
-      <td class="num">{{ r.units or '—' }}</td>
+      <td class="fact" data-label="{{ h[1] }}">{{ f.t(menu.title) }}</td>
+      <td data-label="{{ h[2] }}">{% if r.cost %}<span class="chips">{{ mac.rewards(r.cost) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="fact num" data-label="{{ h[3] }}">{{ r.size[0] ~ ' × ' ~ r.size[1] if r.size else '—' }}</td>
+      <td class="fact num" data-label="{{ h[4] }}">{{ r.jobs or '—' }}</td>
+      <td class="fact num" data-label="{{ h[5] }}">{{ r.units or '—' }}</td>
     </tr>
   {% endfor %}
   </tbody>
