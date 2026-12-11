@@ -1,5 +1,6 @@
-"""0.8.0 under a real browser: on a phone every list is a stack of records that still filters, and no table of any
-kind of page squeezes a chip to one character a line.
+"""0.8.0 under a real browser: on a phone every list is a stack of records that still filters, no table of any kind
+of page squeezes a chip to one character a line, the waves of an encounter stand apart, the unit picked on the
+sandbox's field is brought into view, and the version shown in a unit's picture is never cut short.
 
 Needs pytest-playwright and its engine (requirements-ci.txt); skipped where neither is installed.
 """
@@ -11,7 +12,7 @@ import pytest
 
 pytest.importorskip("playwright.sync_api", reason="pytest-playwright is not installed here (see requirements-ci.txt)")
 
-from browser_support import site_url  # noqa: E402
+from browser_support import PHONE, SMALL_PHONE, site_url  # noqa: E402
 from browser_support import _engine, no_page_errors  # noqa: E402,F401 - the fixtures this module's tests run under
 
 RECORD_LISTS = ("missions/", "promotions/", "buildings/", "abilities/", "levels/", "spawn-tables/", "status-effects/", "encounters/")
@@ -55,6 +56,39 @@ STACKED = """() => {
   }
   return out;
 }"""
+
+WAVES = """() => Array.from(document.querySelectorAll('tr#e238 .chips.wave')).map(w => {
+  const label = w.querySelector('.wave-label'), link = w.querySelector('.sandbox-link'), units = Array.from(w.querySelectorAll('.wave-units .chip'));
+  const b = e => e.getBoundingClientRect();
+  return { labelTop: b(label).top, labelWidth: b(label).width, labelBottom: b(label).bottom, right: b(w).right,
+           link: link ? { top: b(link).top, right: b(link).right } : null,
+           unitsTop: units.length ? b(units[0]).top : null, lastUnitTop: units.length ? b(units[units.length - 1]).top : null };
+})"""
+
+PICKED = """() => {
+  const main = document.querySelector('.sb-main'), box = e => e.getBoundingClientRect();
+  const panel = box(main.querySelector('.sb-selected')), field = box(main.querySelector('.field'));
+  return { scrollY: Math.round(scrollY), reserved: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')),
+           top: panel.top, bottom: panel.bottom, fieldTop: field.top, fieldBottom: field.bottom, screen: innerHeight,
+           name: main.querySelector('.sb-selected-head') ? main.querySelector('.sb-selected-head').textContent.trim() : '' };
+}"""
+
+VERSION = """() => {
+  const boxOf = e => e.getBoundingClientRect(), s = document.querySelector('.battle-variant');
+  const saved = { flex: s.style.flex, width: s.style.width, maxWidth: s.style.maxWidth };
+  const box = boxOf(s).width;
+  s.style.flex = '0 0 auto'; s.style.width = 'auto'; s.style.maxWidth = 'none';  // the box the widest option asks for
+  const natural = s.getBoundingClientRect().width;
+  Object.assign(s.style, saved);
+  const data = JSON.parse(document.querySelector('script.battle-data').textContent);
+  const label = s.closest('label');
+  return { box, natural, restored: Math.abs(s.getBoundingClientRect().width - box) < 0.5,
+           name: document.querySelector('.battle-variant-name').textContent,
+           expected: data.units.find(u => String(u.id) === s.value).name,
+           caption: label.firstChild.textContent.trim(), nameShown: boxOf(document.querySelector('.battle-variant-name')).width > 0,
+           options: Array.from(s.options).map(o => o.textContent) };
+}"""
+
 
 def settle(page):
     page.wait_for_load_state("load")
@@ -105,3 +139,78 @@ def test_on_a_phone_no_table_of_any_kind_of_page_squeezes_a_chip(page, site_url,
         assert page.evaluate("document.documentElement.classList.contains('compact')"), path  # laid out as a phone
         squeezed += [(path, chip) for chip in page.evaluate(STACKED)]
     assert squeezed == [], squeezed[:6]
+
+
+def test_on_a_phone_each_wave_of_an_encounter_stands_apart_with_its_way_into_the_sandbox(page, site_url):
+    """Review item V02: the wave's number and the way into the sandbox share a line, the units take the lines under
+    them; the number and the link are the same colour, and at the end of the units the link read as the next wave."""
+    for width, lang in ((390, ""), (320, "en/")):
+        page.set_viewport_size({"width": width, "height": 844})
+        page.goto(site_url + lang + ENCOUNTER_PAGE)
+        settle(page)
+        waves = page.evaluate(WAVES)
+        assert len(waves) == 4 and all(w["link"] for w in waves)
+        for wave in waves:
+            assert abs(wave["link"]["top"] - wave["labelTop"]) < 6 and wave["link"]["right"] >= wave["right"] - 2, wave  # one line, at its end
+            assert wave["labelTop"] < wave["labelBottom"] <= wave["unitsTop"] + 1 and wave["labelWidth"] < 200, wave  # the units under it
+    # on a wide screen the wave flows on as before: the number, the units, the link after the last of them
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(site_url + ENCOUNTER_PAGE)
+    settle(page)
+    for wave in page.evaluate(WAVES):
+        assert wave["link"]["top"] >= wave["lastUnitTop"] - 1 and wave["labelTop"] <= wave["unitsTop"] + 1, wave
+
+
+def picked(page, site_url, lang):
+    """Opens the sandbox with wave 2 of encounter #238 placed, taps the first unit of the field, and says where the
+    field and the panel lay before and after (viewport coordinates)."""
+    page.goto("about:blank")  # the same page with another fragment would not load again
+    page.goto(site_url + lang + "battle/#l=2&e=238&w=2")
+    page.wait_for_function("document.querySelector('.sandbox.js') !== null")
+    page.wait_for_function("document.querySelector('.sb-loaded') && document.querySelector('.sb-loaded').textContent.length > 3")
+    settle(page)
+    before = page.evaluate(PICKED)
+    field = page.locator(".sb-main td.cell.unit").first
+    field.scroll_into_view_if_needed()
+    field.tap()
+    page.wait_for_timeout(200)
+    return before, page.evaluate(PICKED)
+
+
+@PHONE
+def test_on_a_phone_a_unit_picked_on_the_field_shows_its_panel_under_the_whole_field(page, site_url):
+    """Review item V03: the panel of the unit picked on the field came below the edge of the screen; the page now
+    scrolls by what it takes to show it, field and all, in both languages."""
+    for lang in ("", "en/"):
+        before, after = picked(page, site_url, lang)
+        assert "#1" in after["name"] and after["scrollY"] > before["scrollY"], (before, after)  # it did take a scroll
+        assert after["reserved"] <= after["fieldTop"] < after["fieldBottom"] <= after["screen"], after  # the whole field is in view
+        assert after["fieldBottom"] < after["top"] < after["bottom"] <= after["screen"], after  # and the panel under it
+
+
+@SMALL_PHONE
+def test_on_the_smallest_phone_the_panel_of_a_unit_picked_on_the_field_is_in_view(page, site_url):
+    """640 pixels high cannot hold the field and an English panel: the panel is shown whole, the field above it as
+    far as the screen allows."""
+    for lang in ("", "en/"):
+        before, after = picked(page, site_url, lang)
+        assert after["scrollY"] > before["scrollY"], (before, after)
+        assert after["reserved"] <= after["top"] < after["bottom"] <= after["screen"], after
+        assert after["fieldTop"] < after["top"] and after["fieldBottom"] > after["reserved"], after  # (part of) the field is still above it
+
+
+@pytest.mark.parametrize("width", [1440, 390, 320])
+@pytest.mark.parametrize("lang", ["", "en/"], ids=["zh", "en"])
+def test_the_version_shown_in_a_units_picture_is_never_cut_short(page, site_url, width, lang):
+    """Review item V04: the select repeated the unit's name in every option and was capped (16rem on a wide screen,
+    12rem on a phone), so on most unit pages the option shown was cut inside the encounter level. The name stands
+    in the label now and the options say the number and the level only."""
+    page.set_viewport_size({"width": width, "height": 900})
+    for unit in (506, 100):
+        page.goto(f"{site_url}{lang}units/{unit}/")
+        page.wait_for_function("document.querySelector('.battle-lab.js') !== null")
+        state = page.evaluate(VERSION)
+        assert state["natural"] <= state["box"] + 0.5, state  # the widest option fits the box: nothing is cut
+        # the unit's name stands in the label (before the select, on its own; the dot between is the stylesheet's)
+        assert state["restored"] and state["name"] == state["expected"] and state["nameShown"] and state["caption"], state
+        assert state["options"] and all(option.startswith("#") for option in state["options"]), state

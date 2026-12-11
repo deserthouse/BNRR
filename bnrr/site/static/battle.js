@@ -417,13 +417,17 @@
     rankSel.innerHTML = '';
     unit.ranks.forEach(function (r, i) { var o = el('option', null, fmt(T.rankShort, {n: i + 1})); o.value = String(i + 1); rankSel.appendChild(o); });
     rankSel.value = String(this.rank);
-    var varSel = one('.battle-variant', root);
+    var varSel = one('.battle-variant', root), varName = one('.battle-variant-name', root);
     varSel.innerHTML = '';
+    /* An option says the number and the encounter level only. Every version of the picture carries the unit's
+       name (it stands in the label): said in each option too, it made the box wider than its cap, and the box
+       cut the level off ("#506 (Encounter level 1-" on three of four unit pages). */
     this.data.units.forEach(function (u) {
-      var o = el('option', null, u.name + ' #' + u.id + (u.level ? ' (' + T.level.replace('{n}', u.level.join('–')) + ')' : ''));
+      var o = el('option', null, '#' + u.id + (u.level ? ' (' + T.level.replace('{n}', u.level.join('–')) + ')' : ''));
       o.value = String(u.id); varSel.appendChild(o);
     });
     varSel.value = String(unit.id);
+    varName.textContent = unit.name;
     all('.battle-show', root).forEach(function (box) { box.checked = box.getAttribute('data-toggle') === 'pct' ? self.showPct : self.showDmg; });
     var note = one('.battle-variant-note', root);
     note.textContent = fmt(T.shownUnit, {name: unit.name, id: unit.id, page: this.data.unit});
@@ -648,7 +652,7 @@
   };
   Sandbox.prototype.defaultRank = function (unitId) { var u = byId(this.data.units, unitId); return u && u.playerSide ? u.ranks.length : 1; };
   Sandbox.prototype.click = function (side, row, col) {
-    var key = this.key(side, row, col), p = this.placed[key];
+    var key = this.key(side, row, col), p = this.placed[key], was = this.selected;
     var sel = this.placed[this.selected], foe = sel ? other(sel.side) : null;
     if (this.mode === 'move' && sel && !p && side === sel.side) { this.place('move', side, row, col); return; }
     if (this.mode === 'aim' && sel && this.lastCover && side === foe && this.lastCover.reach[absRow(foe, row)]) { this.place('aim', side, row, col); return; }
@@ -658,6 +662,15 @@
       this.selected = key; this.held = null; this.mode = 'idle';
     } else { this.selected = null; this.mode = 'idle'; }
     this.render();
+    if (this.selected && this.selected !== was) this.reveal();
+  };
+  /* On a narrow screen the panel of a unit picked on the field comes after the field and its key, which once put
+     its lower part, or all of it, under the edge of the screen (review item V03). It is brought into view by
+     scrolling no further than it takes, so the field stays above it as far as the screen allows. */
+  Sandbox.prototype.reveal = function () {
+    if (!narrow()) return;
+    var panel = one('.sb-selected', this.root);
+    if (panel) panel.scrollIntoView({block: 'nearest'});
   };
   Sandbox.prototype.place = function (mode, side, row, col) {
     var p = this.placed[this.selected]; if (!p) { this.mode = 'idle'; return; }

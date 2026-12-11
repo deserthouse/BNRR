@@ -7,7 +7,8 @@
   <div class="battle-controls">
     <div class="battle-abilities chips" role="group" aria-label="{{ l('battle_abilities') }}"></div>
     <label class="battle-ctl">{{ l('battle_rank') }} <select class="battle-rank"></select></label>
-    <label class="battle-ctl">{{ l('battle_variant') }} <select class="battle-variant"></select></label>
+    {#- the versions share the unit's name; the script writes it into the label and keeps it out of the options -#}
+    <label class="battle-ctl battle-variant-ctl">{{ l('battle_variant') }} <span class="battle-variant-name"></span><select class="battle-variant"></select></label>
     <label class="battle-ctl battle-toggle"><input type="checkbox" class="battle-show" data-toggle="pct" checked> {{ l('battle_show_pct') }}</label>
     <label class="battle-ctl battle-toggle"><input type="checkbox" class="battle-show" data-toggle="dmg" checked> {{ l('battle_show_dmg') }}</label>
   </div>

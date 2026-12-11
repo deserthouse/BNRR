@@ -52,8 +52,10 @@
           {% set waves = army_waves(m, army, f) %}
           {% if waves|length > 1 %}{#- multi-wave encounters: the composition of each wave, in the page's order -#}
             {% for w in waves %}
+            {#- a wave: its number, its units (held together by .wave-units), the way into the sandbox with this wave
+                placed; on a phone the number and the link share a line and the units take the next (style.css) -#}
             <div class="chips wave"><span class="chip wave-label">{{ l('wave_label')|replace('{n}', w.wave) if w.wave is not none else l('wave_unlabelled') }}</span>
-              {% for uid, name, n, icon in w.units %}<a class="chip with-icon" href="{{ base }}/units/{{ uid }}/" title="{{ f_alt.unit(uid) }}">{{ mac.icon(icon, 'xs') }}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</a>{% endfor %}
+              <span class="wave-units">{% for uid, name, n, icon in w.units %}<a class="chip with-icon" href="{{ base }}/units/{{ uid }}/" title="{{ f_alt.unit(uid) }}">{{ mac.icon(icon, 'xs') }}{{ name }}{% if n > 1 %} ×{{ n }}{% endif %}</a>{% endfor %}</span>
               {% if sandbox_link(id, army, w.wave) %}<a class="chip sandbox-link" href="{{ base }}{{ sandbox_link(id, army, w.wave) }}">{{ l('open_in_sandbox') }}</a>{% endif %}
             </div>
             {% endfor %}
