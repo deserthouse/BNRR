@@ -358,6 +358,10 @@ table.field-grid { border-collapse: separate; border-spacing: 4px; font-size: 0.
 .chip.locked { opacity: 0.6; cursor: not-allowed; }  /* a skill the rank does not have yet: the chip says when it comes */
 .battle-ctl { font-size: 0.9375rem; display: inline-flex; align-items: center; gap: 0.35rem; }
 .battle-ctl select { padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); font: inherit; font-size: 0.9375rem; min-height: 28px; max-width: 16rem; }
+/* the version select is as wide as its widest option ("#94 (Encounter level 100–100)"): 16rem cut it by a few pixels
+   under a font wider than Segoe UI (the CI runner's font asks 260.78px for "#100 (Encounter level 1–45)"), so its cap
+   leaves room for the widest option a wider font makes */
+.battle-ctl select.battle-variant { max-width: 24rem; }
 .battle-hint { margin: 0.3rem 0 0.2rem; font-size: 0.9375rem; color: var(--muted); }
 .battle-lab.js > .field-key:not(.js-key) { display: none; }  /* the server-drawn key goes once the script paints its own */
 .field-key.js-key:empty { display: none; }
@@ -365,6 +369,9 @@ table.field-grid { border-collapse: separate; border-spacing: 4px; font-size: 0.
 /* the version shown in the picture: the options say the number and the encounter level only, the unit's name (the
    same for every one of them) stands in the label; on a wide screen the label keeps the name on its heel */
 .battle-variant-name:not(:empty)::before { content: "· "; color: var(--muted); }
+/* two pieces that may wrap: on a narrow window or with a long name the select goes under the caption instead of
+   squeezing it into narrow columns (the caption and the name are one run of text) */
+.battle-variant-ctl { flex-wrap: wrap; }
 .battle-lab .field { margin-top: 0.4rem; }
 /* the lineup sandbox page */
 .sb-layout { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1.2rem; align-items: start; }
@@ -418,7 +425,13 @@ table.field-grid { border-collapse: separate; border-spacing: 4px; font-size: 0.
   /* the version shown takes a row of its own with its whole width: half a row cut every option with an
      encounter level ("#506 (Encounter level 1–45)") */
   .battle-variant-ctl { flex: 1 1 100%; flex-wrap: wrap; min-width: 0; }
-  .battle-variant-ctl select { flex: 1 1 100%; max-width: none; width: 100%; }
+  /* (the label carries both classes; three classes here, for the cap above has two and would win) */
+  .battle-ctl.battle-variant-ctl select.battle-variant { flex: 1 1 100%; max-width: none; width: 100%; }
+}
+@media (max-width: 359px) {
+  /* the widest option of the site ("#94 (Encounter level 100–100)") does not fit 320 pixels under a font wider than
+     Segoe UI (Verdana asks 273.78px for 270.03px of room): one step smaller it does */
+  .battle-ctl select.battle-variant { font-size: 0.875rem; }
 }
 .splash-inset { padding-top: 0.1rem; }
 .splash-inset .inset-title { display: block; font-size: 0.8125rem; color: var(--muted); margin-bottom: 0.15rem; }

@@ -82,7 +82,7 @@ VERSION = """() => {
   Object.assign(s.style, saved);
   const data = JSON.parse(document.querySelector('script.battle-data').textContent);
   const label = s.closest('label');
-  return { box, natural, restored: Math.abs(s.getBoundingClientRect().width - box) < 0.5,
+  return { box, natural, restored: Math.abs(s.getBoundingClientRect().width - box) < 0.5, share: box / label.getBoundingClientRect().width,
            name: document.querySelector('.battle-variant-name').textContent,
            expected: data.units.find(u => String(u.id) === s.value).name,
            caption: label.firstChild.textContent.trim(), nameShown: boxOf(document.querySelector('.battle-variant-name')).width > 0,
@@ -199,18 +199,31 @@ def test_on_the_smallest_phone_the_panel_of_a_unit_picked_on_the_field_is_in_vie
         assert after["fieldTop"] < after["top"] and after["fieldBottom"] > after["reserved"], after  # (part of) the field is still above it
 
 
+WIDE_FONT = ".battle-ctl select { font-family: Verdana, 'DejaVu Sans', sans-serif; }"  # wider than Segoe UI: what a Linux machine or a Mac shows
+WIDEST = 94  # its picture's widest option is the widest of the site ("#94 (Encounter level 100-100)")
+
+
 @pytest.mark.parametrize("width", [1440, 390, 320])
 @pytest.mark.parametrize("lang", ["", "en/"], ids=["zh", "en"])
 def test_the_version_shown_in_a_units_picture_is_never_cut_short(page, site_url, width, lang):
     """Review item V04: the select repeated the unit's name in every option and was capped (16rem on a wide screen,
     12rem on a phone), so on most unit pages the option shown was cut inside the encounter level. The name stands
-    in the label now and the options say the number and the level only."""
+    in the label now and the options say the number and the level only. Measured under the machine's font and under
+    a wider one: the first push of 0.8.0 passed here and failed on the Linux runner, whose font asked 260.78px for
+    "#100 (Encounter level 1-45)" under a cap of 256px."""
     page.set_viewport_size({"width": width, "height": 900})
-    for unit in (506, 100):
-        page.goto(f"{site_url}{lang}units/{unit}/")
-        page.wait_for_function("document.querySelector('.battle-lab.js') !== null")
-        state = page.evaluate(VERSION)
-        assert state["natural"] <= state["box"] + 0.5, state  # the widest option fits the box: nothing is cut
-        # the unit's name stands in the label (before the select, on its own; the dot between is the stylesheet's)
-        assert state["restored"] and state["name"] == state["expected"] and state["nameShown"] and state["caption"], state
-        assert state["options"] and all(option.startswith("#") for option in state["options"]), state
+    for unit in (506, 100, WIDEST):
+        for wide in (False, True):
+            page.goto(f"{site_url}{lang}units/{unit}/")
+            page.wait_for_function("document.querySelector('.battle-lab.js') !== null")
+            if wide:
+                page.add_style_tag(content=WIDE_FONT)
+            state = page.evaluate(VERSION)
+            assert state["natural"] <= state["box"] + 0.5, (unit, wide, state)  # the widest option fits the box: nothing is cut
+            if width <= 600:
+                assert state["share"] >= 0.95, (unit, wide, state)  # on a phone the select takes the whole width of its row
+            if wide:
+                continue
+            # the unit's name stands in the label (before the select, on its own; the dot between is the stylesheet's)
+            assert state["restored"] and state["name"] == state["expected"] and state["nameShown"] and state["caption"], state
+            assert state["options"] and all(option.startswith("#") for option in state["options"]), state
