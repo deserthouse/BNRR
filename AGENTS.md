@@ -42,7 +42,7 @@ python -m pytest                  # 本机约 5 分钟：会完整构建一次�
   - 配置包的文件名带内容哈希，每次数据更新都会变：测试里按模式匹配，不写死文件名。
   - 官方更新说明可能晚于构建推送（Steam 新闻接口当时还没有 4.21.1 的帖子）；README 的推送日期以项目所有者的说法和本机更新时间为据，并在汇报里说明依据。
   - 提交拆成三个：`fix`（差异覆盖，先于快照，独立可测）、`data`（快照 + 钉住旧值的断言 + README 版本行）、`chore(release)`。
-- **元数据布局**：`bnrr/metadata.py` 只在 IL2CPP 元数据版本 108 上验证过（Unity 6000.6.8f1，Steam 构建 26921030、27031189 与 27106409）。版本号变化会直接报错；需要重新推导布局，并用合成样本和真实文件两组测试重新钉住。
+- **元数据布局**：`bnrr/metadata.py` 只在 IL2CPP 元数据版本 108 上验证过（Unity 6000.6.8f1，Steam 构建 26921030、27031189、27106409 与 27308797）。版本号变化会直接报错；需要重新推导布局，并用合成样本和真实文件两组测试重新钉住。
 - **快照里发现游戏数据的悬空引用**（键存在但文本表没有对应条目，或配置/代码指向游戏未附带的图标）属于数据事实：页面兜底显示，`check` 以警告报告，不算项目缺陷。
 - **图标导出范围**：只导出 `ICON_CONFIGS`（单位、技能、状态族、遭遇、battle_config、boss_strike_config、compositions、job_info）里 `ICON_KEYS`（icon、ui_icon、effect_icon、reward_image、mission_icon、status_effect_icon）引用到的精灵名，外加小型图标包（`ICON_PACKS`）的全部精灵；大型包（`LARGE_ICON_PACKS`，含界面包 `ui_assets`）按名取用，不全量导出（全量曾是 1543 张、5 分钟）。精灵居中放在 96×96 画布存 WebP（质量 85、method 4）。快照 `icons/` 里新一次提取不再产生的 `*.webp` 会被清掉。视图层向宏 `mac.icon` 传的是**裸精灵名**，只有 `Model.icon()` 和搜索索引条目用站点路径——传错不会报错，只会静默丢图标，`test_every_chip_renders_the_icon_of_its_entity` 钉这一点。`GameFiles._bundle()` 的片段是子串匹配，以 `/` 开头表示锚定文件名开头（`/ui_assets_all_`，否则会同时匹配到 `vectorui_assets`）。
 - **建筑数据的三种“列表”别混**：`job_list_config.jobs` 是 `job_info` 里的生产任务编号，`project_list_config.jobs` 是该建筑训练的**单位**编号（同一数字在两张表里都可能存在，只看字段名判断）；建造菜单（`structure_menu`）里列出的才是可建造建筑，`compositions` 里其余 500 多个是升级形态、战利品等内部组合。

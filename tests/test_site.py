@@ -63,7 +63,7 @@ def all_pages(site: Path) -> List[Path]:
 
 def test_every_page_links_to_an_existing_file_or_anchor(site):
     pages = all_pages(site)
-    assert len(pages) == 7822  # + the lineup sandbox in both languages
+    assert len(pages) == 7824  # + the lineup sandbox in both languages; 4.21.4 added a building's page
     assert broken_links(site, pages) == set()
 
 
@@ -267,13 +267,23 @@ def test_output_directory_that_is_not_ours_is_refused(tmp_path):
     assert (tmp_path / "precious.txt").read_text(encoding="utf-8") == "keep"
 
 
+def pair_block(page: str, older: str, newer: str) -> str:
+    """The section of the version-diff page that compares two builds."""
+    found = re.search(r"<section>\s*<h2><code>" + re.escape(older) + r"</code> → <code>" + re.escape(newer) + r"</code>.*?</section>",
+                      page, re.S)
+    assert found, (older, newer)
+    return found.group(0)
+
+
 def test_changelog_page_lists_the_first_real_update(site, model):
     """4.21.0 → 4.21.1: the page names both builds, counts the changes by kind and shows the rows a player
-    would look for — the nerfed ability, a buffed unit and the attacker's slots in zone 2."""
+    would look for — the nerfed ability, a buffed unit and the attacker's slots in zone 2. It is the oldest pair,
+    so it comes last; a newer pair may have rows of raw tables, this one has none."""
     page = (site / "changelog" / "index.html").read_text(encoding="utf-8")
     assert "目前只有一个快照" not in page
+    pair = pair_block(page, "4.21.0-steam-26921030", "4.21.1-steam-27031189")
     assert ('<h2><code>4.21.0-steam-26921030</code> → <code>4.21.1-steam-27031189</code> '
-            '<span class="muted">108</span></h2>') in page
+            '<span class="muted">108</span></h2>') in pair
     f = Formatter(model, "zh-hans")
 
     def row(link: str, name: str, field: str, kind: str, old: str, new: str, label: str = "") -> str:
@@ -282,32 +292,68 @@ def test_changelog_page_lists_the_first_real_update(site, model):
         return (f'<a href="{link}">{name}</a></th>\\s*<td class="field"><span class="readable" title="{field}">'
                 f'{shown}</span><code class="raw-key">{field}</code></td>\\s*<td>{old}</td>\\s*<td>{new}</td>')
 
-    assert re.search(row("/abilities/469/", f.ability(469), "stats.max_range", "ability", "3", "2"), page)
-    assert re.search(row("/units/500/", f.unit(500), "rank1.defense", "unit", "45", "55"), page)
-    assert re.search('<a href="/settings/#zones">攻击 #2</a></th>\\s*<td>zones\\.2\\.unit_slots\\.attacker\\.basic</td>\\s*<td>7</td>\\s*<td>10</td>', page)
+    assert re.search(row("/abilities/469/", f.ability(469), "stats.max_range", "ability", "3", "2"), pair)
+    assert re.search(row("/units/500/", f.unit(500), "rank1.defense", "unit", "45", "55"), pair)
+    assert re.search('<a href="/settings/#zones">攻击 #2</a></th>\\s*<td>zones\\.2\\.unit_slots\\.attacker\\.basic</td>\\s*<td>7</td>\\s*<td>10</td>', pair)
     # a weapon stat is named after its slot, with the path kept beside the name (review of 2026-12-04: the 128 -> 156
     # of the Royal Spiderwasp Warrior read "weapons.2.stats.base_damage_max")
     spider = model.units[500]  # the Royal Spiderwasp Warrior of the first update; its slot-2 weapon is the secondary
     label = diff_field_label("unit", "weapons.2.stats.base_damage_max", f, spider)
     assert "最大伤害" in label and label != "weapons.2.stats.base_damage_max"
-    assert re.search(row(f"/units/{spider.id}/", f.unit(spider.id), "weapons.2.stats.base_damage_max", "unit", "128", "156", label), page)
-    assert "<h3>兵种 <span class=\"muted\">98</span></h3>" in page and "<h3>技能 <span class=\"muted\">9</span></h3>" in page
-    assert "<h3>全局参数 <span class=\"muted\">1</span></h3>" in page and "其他配置表" not in page  # no raw table changed
+    assert re.search(row(f"/units/{spider.id}/", f.unit(spider.id), "weapons.2.stats.base_damage_max", "unit", "128", "156", label), pair)
+    assert "<h3>兵种 <span class=\"muted\">98</span></h3>" in pair and "<h3>技能 <span class=\"muted\">9</span></h3>" in pair
+    assert "<h3>全局参数 <span class=\"muted\">1</span></h3>" in pair and "其他配置表" not in pair  # no raw table changed
     assert 'id="zones"' in (site / "settings" / "index.html").read_text(encoding="utf-8")  # the zone row's target
 
 
+def test_changelog_page_lists_the_holiday_update(site, model):
+    """4.21.3 → 4.21.4, the newest pair and the first on the page: the holiday update of 2026-12-12 — the rank-ups
+    of Ruddock the Red-Nosed Raptor made quicker and one material cheaper, the charity building (composition 254)
+    made cheaper and listed in the build menu, the holiday mission chains put on a clock. The unit's eight rows
+    carry the field names the site reads; the other 151 are rows of raw tables and keep their config paths."""
+    page = (site / "changelog" / "index.html").read_text(encoding="utf-8")
+    pair = pair_block(page, "4.21.3-steam-27106409", "4.21.4-steam-27308797")
+    assert page.index(pair) == page.index("<section>")  # the newest pair comes first
+    assert ('<h2><code>4.21.3-steam-27106409</code> → <code>4.21.4-steam-27308797</code> '
+            '<span class="muted">159</span></h2>') in pair
+    assert "<h3>兵种 <span class=\"muted\">8</span></h3>" in pair and "<h3>其他配置表 <span class=\"muted\">151</span></h3>" in pair
+    assert pair.count("<tr>") == 161  # the eight and the 151, and a head row for each table
+    f = Formatter(model, "zh-hans")
+    assert f.unit(449) == "红鼻子速龙鲁德克"
+
+    def row(field: str, old: str, new: str, shown: str) -> str:
+        return (f'<a href="/units/449/">红鼻子速龙鲁德克</a></th>\\s*<td class="field"><span class="readable" title="{field}">'
+                f'{shown}</span><code class="raw-key">{field}</code></td>\\s*<td>{old}</td>\\s*<td>{new}</td>')
+
+    assert re.search(row("rank4.level_up_time", "172800", "86400", "R4 · 晋升时间"), pair)
+    assert re.search(row("rank7.level_cutoff", "230400", "100000", "R7 · 晋升所需 SP"), pair)
+    assert re.search(row("rank8.level_up_cost.necklaces", "10", "7", "R8 · 晋升费用 · 项链"), pair)
+
+    def raw(table: str, field: str, old: str, new: str) -> str:
+        return f'<th scope="row"><code>{table}</code></th>\\s*<td>{re.escape(field)}</td>\\s*<td>{old}</td>\\s*<td>{new}</td>'
+
+    assert re.search(raw("structure_menu", "structure_menu.menus[1].options[43]", "—", "61"), pair)  # the building joins the menu
+    assert re.search(raw("compositions", "compositions.254[9].cost.gold", "25000", "5000"), pair)
+    assert re.search(raw("compositions", "compositions.254[3].levels[0].upgrade_cost.gold", "55000", "11000"), pair)
+    assert re.search(raw("missions", "missions.162[3].resources.nanopods", "—", "20"), pair)
+    assert re.search(raw("missions", "missions.248[2].start_rules[0].min_level", "100", "—"), pair)
+    english = pair_block((site / "en" / "changelog" / "index.html").read_text(encoding="utf-8"), "4.21.3-steam-27106409", "4.21.4-steam-27308797")
+    assert '<span class="muted">159</span>' in english and 'href="/en/units/449/">Ruddock the Red Nosed Raptor</a>' in english
+
+
 def test_changelog_page_names_an_update_that_changed_no_data(site):
-    """4.21.1 → 4.21.3 is the newest pair, so it comes first and says in so many words that nothing changed;
-    the 108 changes of the pair before it stay on the page."""
+    """4.21.1 → 4.21.3 says in so many words that nothing changed; it comes after the newest pair (4.21.3 →
+    4.21.4) and before the 108 changes of the first one, which stay on the page."""
     zh = (site / "changelog" / "index.html").read_text(encoding="utf-8")
     empty = re.search(r'<h2><code>4\.21\.1-steam-27031189</code> → <code>4\.21\.3-steam-27106409</code> '
                       r'<span class="muted">0</span></h2>\s*<p>两个版本之间没有检测到数值变化。</p>', zh)
+    newest = re.search(r"<h2><code>4\.21\.3-steam-27106409</code> → <code>4\.21\.4-steam-27308797</code> ", zh)
     first = re.search(r"<h2><code>4\.21\.0-steam-26921030</code>", zh)
-    assert empty and first and empty.start() < first.start()
+    assert empty and first and newest and newest.start() < empty.start() < first.start()
     assert "<h2><code>4.21.0-steam-26921030</code> → <code>4.21.1-steam-27031189</code> " in zh
-    assert zh.count("<li><code>") == 3  # the three snapshots are listed at the top
+    assert zh.count("<li><code>") == 4  # the four snapshots are listed at the top
     english = (site / "en" / "changelog" / "index.html").read_text(encoding="utf-8")
-    assert "No numeric changes between these builds." in english
+    assert "No numeric changes between these builds." in english and english.count("<li><code>") == 4
 
 
 def test_changelog_page_lists_changes_in_the_tables_it_shows_as_they_are(tmp_path, snapshot_dir, model):

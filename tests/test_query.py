@@ -75,7 +75,9 @@ def test_an_objective_names_the_building_job_or_unit_it_talks_about(model):
     assert f.prereq(any_of) == f"需拥有其中任意 2 个：{pillbox}、{f.building(90)}"
     assert f.prereq({**any_of, "count": 1}) == f"需拥有其一：{pillbox}、{f.building(90)}"
     # a composition the site has no building page for stays as its number; the rest of the list is still named
-    assert f.prereq({"_t": "building_level_prereq_config", "composition_ids": [254, 119], "level": 10}) == f"以下建筑达到 10 级：#254、{barracks}"
+    assert f.prereq({"_t": "building_level_prereq_config", "composition_ids": [255, 119], "level": 10}) == f"以下建筑达到 10 级：#255、{barracks}"
+    # 254 was that number until 4.21.4 listed the holiday charity building in the build menu: it is named since
+    assert f.prereq({"_t": "building_level_prereq_config", "composition_ids": [254, 119], "level": 10}) == f"以下建筑达到 10 级：{f.building(254)}、{barracks}"
     job = {"_t": "collect_job_prereq_config", "count": 3, "job_id": 174}
     assert f.prereq(job) == f"收取以下生产的产出：{f.job(174)}（count=3）"
     assert f.prereq({**job, "count": 1}) == f"收取以下生产的产出：{f.job(174)}"

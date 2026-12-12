@@ -13,7 +13,8 @@ from bnrr.model import RANK_STATS, STAT_ICONS, Model, load_snapshot, snapshot_or
 
 EXPECTED_COUNTS = {
     "units": 932, "unit_groups": 494, "abilities": 588, "status_effects": 41, "encounters": 4817, "encounter_groups": 317,
-    "spawn_tables": 295, "missions": 1310, "levels": 70, "buildings": 225, "jobs": 422, "boss_strikes": 3,
+    # buildings: what the build menus list; 4.21.4 added the holiday charity building (composition 254)
+    "spawn_tables": 295, "missions": 1310, "levels": 70, "buildings": 226, "jobs": 422, "boss_strikes": 3,
 }
 # The bundle's file name carries its content hash, so it changes with every data update (4.21.0 → 4.21.1 did).
 CONFIGS_BUNDLE = re.compile(r"BattleNations_Data/StreamingAssets/aa/StandaloneWindows64/configs_assets_all_[0-9a-f]{32}\.bundle")
