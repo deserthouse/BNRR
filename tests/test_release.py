@@ -11,7 +11,7 @@ import tomllib
 from pathlib import Path
 
 from bnrr.cli import DEFAULT_BUILDS, latest_build
-from bnrr.model import load_snapshot
+from bnrr.model import Model, load_snapshot
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -36,6 +36,22 @@ def test_readmes_name_the_snapshot_version():
         text = (ROOT / name).read_text(encoding="utf-8")
         assert f"**{meta['game_version']}**" in text[:3000], (name, meta["game_version"])
         assert str(meta["steam_build_id"]) in text[:3000], (name, meta["steam_build_id"])
+
+
+# 0.8.1 was about to be tagged with "225 buildings" in both READMEs: the version lines had followed the
+# snapshot, the feature table had not. The counts the READMEs state in prose are pinned the same way.
+SAID_COUNTS = (("README.md", r"(\d+) 个建筑", r"(\d+) 个名称", r"(\d+) 个版本"),
+               ("README_EN.md", r"(\d+) buildings", r"(\d+) names", r"(\d+) versions"))
+
+
+def test_the_counts_the_readmes_state_are_the_snapshot_s():
+    model = Model(load_snapshot(latest_build(DEFAULT_BUILDS)))
+    counts = (len(model.buildings), len(model.unit_groups), len(model.units))
+    for name, *patterns in SAID_COUNTS:
+        text = (ROOT / name).read_text(encoding="utf-8")
+        for pattern, count in zip(patterns, counts):
+            said = re.findall(pattern, text)
+            assert said and set(said) == {str(count)}, (name, pattern, said, count)
 
 
 def test_public_copy_does_not_disclaim_modding():
